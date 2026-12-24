@@ -1,4 +1,5 @@
 'use client';
+import { player } from '@/lib/player';
 import { useCall } from '@/lib/use-call';
 import { useConversation } from '@/lib/use-conversation';
 import { usePathname, useRouter } from 'next/navigation';
@@ -84,7 +85,10 @@ export function StageProvider({ children }: { children: ReactNode }) {
   const type = useCallback(
     (text: string) => {
       if (live) jumpIn();
-      void ask(text);
+      player.stop();
+      // He answers on screen too, without a sound unless the visitor asks for it.
+      if (live) return void ask(text);
+      void ask(text, (answer, finished) => finished && void player.play(answer, { sound: false }));
     },
     [ask, jumpIn, live],
   );

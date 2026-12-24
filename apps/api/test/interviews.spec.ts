@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { ABOUT_ME, preparedAnswer } from '@portfolio/profile';
 import request from 'supertest';
 import { AnswerProvider, ChatMessage } from '../src/ai/answer-provider';
 import { AppModule } from '../src/app.module';
@@ -85,6 +86,20 @@ describe('interviews', () => {
     expect((await ask(await start(), unique())).last.source).toBe('prepared');
     expect(ai.calls).toHaveLength(0);
     Object.assign(config, { aiDailyLimit: limit });
+  });
+
+  it('gives a filmed answer word for word, without asking the AI', async () => {
+    expect(await ask(await start(), 'Tell me about yourself')).toMatchObject({ text: ABOUT_ME, last: { source: 'prepared' } });
+    expect(ai.calls).toHaveLength(0);
+  });
+
+  it('turns down questions that are not about Dinesh, but not work questions that look like them', () => {
+    for (const q of ['What is the bitcoin price today?', "How's the weather?", 'Tell me a joke', 'Who won the match?', 'Write me a poem', 'What is 2+2']) {
+      expect(preparedAnswer(q)).toContain('outside what I talk about');
+    }
+    for (const q of ['Do you write code every day?', 'What did you do in 2022-2024?', 'Have you worked with the stock market?', 'What LLM temperature do you use?']) {
+      expect(preparedAnswer(q)).not.toContain('outside what I talk about');
+    }
   });
 
   it('reports an answer that breaks halfway and does not save it', async () => {

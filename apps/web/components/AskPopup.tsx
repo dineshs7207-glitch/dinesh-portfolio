@@ -4,7 +4,7 @@ import { ChatLog } from './ChatLog';
 import { Chips } from './Chips';
 import { Composer } from './Composer';
 import { CloseIcon } from './icons';
-import { Avatar } from './Avatar';
+import { Avatar, HearButton } from './Avatar';
 import { Layer } from './Layer';
 import { useStage, type Point } from './Stage';
 
@@ -13,7 +13,7 @@ export function AskPopup({ open, from, onClose }: { open: boolean; from?: Point;
   return (
     <Layer open={open} from={from} onClose={onClose} label={`Talk to ${person.name}`} className="popup">
       <div className="portrait">
-        <Avatar mode={conversation.thinking ? 'thinking' : 'ready'} sizes="400px" />
+        <Avatar sizes="400px" />
         <div className="tag"><b>{person.name}</b>AI version</div>
       </div>
       <div className="talk">
@@ -24,6 +24,7 @@ export function AskPopup({ open, from, onClose }: { open: boolean; from?: Point;
         </header>
         <ChatLog />
         {conversation.messages.length === 0 && <Chips />}
+        <HearButton />
         <Composer onCall={onClose} />
       </div>
     </Layer>

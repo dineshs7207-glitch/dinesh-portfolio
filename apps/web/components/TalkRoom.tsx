@@ -2,7 +2,7 @@
 import { person } from '@portfolio/profile';
 import { useEffect, useState } from 'react';
 import { GoLink, ResumeButton } from './actions';
-import { Avatar, type Mode } from './Avatar';
+import { Avatar, HearButton, type Mode } from './Avatar';
 import { CallButtons, CallCaption, callMode, CallState } from './CallControls';
 import { ChatLog } from './ChatLog';
 import { Chips } from './Chips';
@@ -35,7 +35,7 @@ export function TalkRoom() {
 
   return (
     <main id="room" data-mode={mode} data-call={call.live}>
-      <Avatar mode={mode} />
+      <Avatar />
 
       <div className="who glass">
         <h1>{person.name}</h1>
@@ -55,6 +55,7 @@ export function TalkRoom() {
             {messages.length > 0 && <button type="button" className="text" onClick={reset}>Start over</button>}
           </div>
           <div className="ask">
+            <HearButton />
             <Composer />
             <Chips />
           </div>

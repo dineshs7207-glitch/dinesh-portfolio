@@ -81,7 +81,7 @@ export function CallWindow() {
   const mode = callMode(call.status);
   return (
     <aside id="call" ref={element} aria-label={`Call with ${person.name}`} data-mode={mode} data-ended={call.status === 'ended'} style={box}>
-      <Avatar mode={mode} sizes="700px" />
+      <Avatar sizes="700px" />
       <button type="button" className="grab" aria-label="Move the call window. Use the arrow keys." onPointerDown={drag('move')} onKeyDown={keys('move')} />
       <CallState />
       {call.status === 'ended' && <button type="button" className="round" aria-label="Close call window" onClick={call.dismiss}><CloseIcon /></button>}

@@ -1,5 +1,5 @@
 import { HttpException, Injectable, Logger, NotFoundException, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
-import { preparedAnswer, systemPrompt } from '@portfolio/profile';
+import { preparedAnswer, systemPrompt, takesOf } from '@portfolio/profile';
 import { createHash } from 'node:crypto';
 import { AnswerProvider, ChatMessage } from '../ai/answer-provider';
 import { AppConfig } from '../config';
@@ -58,6 +58,13 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
   }
 
   async *answer(id: string, question: string, signal: AbortSignal): AsyncGenerator<AnswerEvent> {
+    // An answer that was filmed is given word for word, so the page can play the film.
+    const prepared = preparedAnswer(question);
+    if (takesOf(prepared).length) {
+      yield* this.finish(id, prepared, 'prepared');
+      return;
+    }
+
     const context = await this.repository.messages(id, CONTEXT_MESSAGES);
     // Only an opening question has no context, so only its answer is safe to share between visitors.
     const cacheKey = context.length === 1 ? this.cacheKey(question) : null;
@@ -86,7 +93,7 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
     }
 
     if (!text.trim()) {
-      yield* this.finish(id, preparedAnswer(question), 'prepared');
+      yield* this.finish(id, prepared, 'prepared');
       return;
     }
     await this.repository.addMessage(id, { role: 'assistant', content: text }, 'ai');

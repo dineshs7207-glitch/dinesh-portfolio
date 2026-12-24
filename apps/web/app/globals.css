@@ -74,7 +74,12 @@ svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:
 /* talking to Dinesh */
 #room{position:fixed;inset:0;overflow:hidden}
 .photo{position:absolute;inset:0}
-.photo img{object-fit:cover;object-position:50% 20%}
+.photo img,.film video{object-fit:cover;object-position:50% 20%}
+.film{position:absolute;inset:0}
+.film[hidden]{display:none}
+.film video{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .26s linear}
+.film [data-on]{opacity:1;z-index:1}
+button.text.hear{display:block;margin:0 auto 10px;padding:0 18px;min-height:44px;border-radius:99px;color:#16203f;background:#fff;box-shadow:0 4px 14px rgba(40,30,20,.22)}
 #room::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,rgba(30,24,20,.42));pointer-events:none}
 #room>*:not(.photo){z-index:1}
 .who{position:absolute;left:28px;top:28px;padding:16px 22px 14px}
@@ -138,7 +143,7 @@ svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:
 #room[data-call=true][data-mode=speaking]::before{box-shadow:inset 0 0 90px rgba(76,112,230,.55)}
 #room[data-call=true][data-mode=listening]::before{box-shadow:inset 0 0 90px rgba(35,150,80,.5)}
 #call{position:fixed;z-index:60;border-radius:26px;overflow:hidden;color:#fff;background:#cdbfae;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 24px 60px rgba(15,18,35,.38);container-type:size}
-#call .photo img{object-position:50% 12%}
+#call .photo img,#call video{object-position:50% 12%}
 #call::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(rgba(15,18,30,.5),transparent 24%,transparent 55%,rgba(15,18,30,.72))}
 #call>*:not(.photo){z-index:1}
 #call[data-mode=speaking]{box-shadow:0 0 0 3px #5b7df0,0 24px 60px rgba(15,18,35,.38)}
@@ -179,7 +184,7 @@ svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .btn[data-saved=true]{background:#17803f;border-color:#2f9e5c}
 .btn:disabled{cursor:default;opacity:.6;transform:none}.btn[data-saved=true]:disabled{opacity:1}
 .popup{z-index:41}.popup .panel{width:min(980px,100%);height:min(680px,100%);display:grid;grid-template:minmax(0,1fr)/minmax(0,.8fr) minmax(0,1fr)}
-.portrait{position:relative}.portrait .photo img{object-position:50% 0}
+.portrait{position:relative}.portrait .photo img,.portrait video{object-position:50% 0}
 .tag{position:absolute;left:18px;bottom:18px;padding:9px 16px;border-radius:16px;background:rgba(18,21,34,.7);color:#fff;font-size:14px}.tag b{display:block;font-size:17px}
 .talk{min-height:0;display:flex;flex-direction:column;gap:12px;padding:20px 22px 22px}
 .talk header{display:flex;align-items:center;gap:8px}.talk header h2{margin-right:auto}
@@ -248,7 +253,7 @@ svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:
 @media(max-width:1080px){.skills{grid-template-columns:repeat(2,minmax(0,1fr))}.side{width:196px}.ask,.oncall{width:44vw}.chat{width:25vw}}
 @media(max-width:860px){
  #room{display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:14px;height:100dvh;background:linear-gradient(#cdbfae 45%,#3a3430 80%)}
- #room .photo img{object-position:50% 0}
+ #room .photo img,#room video{object-position:50% 0}
  #room>.photo{inset:58px 0 auto;height:82%;-webkit-mask:linear-gradient(transparent,#000 40px);mask:linear-gradient(transparent,#000 40px)}
  #room::after{inset:40% 0 0;background:linear-gradient(transparent,rgba(40,34,30,.75) 62%)}
  .who{left:14px;top:14px;padding:10px 15px;border-radius:18px}.who h1{font-size:19px}.who p{font-size:14px;line-height:1.35}.state{font-size:14px;margin-top:2px}

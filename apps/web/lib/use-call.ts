@@ -1,6 +1,7 @@
 'use client';
-import { person } from '@portfolio/profile';
+import { person, takesOf } from '@portfolio/profile';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { player } from './player';
 import { BLOCKED, createRecognition, NO_SPEECH, transcript, type Recognition } from './recognition';
 import { Speaker } from './speaker';
 
@@ -42,6 +43,7 @@ export function useCall(ask: Ask, interrupt: () => void) {
   const hangUp = useCallback((next: 'idle' | 'ended') => {
     run.current++;
     speaker.current?.stop();
+    player.stop();
     ear.current?.abort();
     ear.current = null;
     setStatus(next);
@@ -83,17 +85,27 @@ export function useCall(ask: Ask, interrupt: () => void) {
       setCaption({ who: 'dinesh', text: sentence });
     }));
     voice.unlock();
+    player.unlock();
     mute.current = false;
     setMuted(false);
     setStatus('calling');
+    /** On film with his own lips and hands, or with the browser's voice for an answer that has no film. */
+    const say = async (text: string) => {
+      const filmed = await player.play(text, {
+        sound: true,
+        onStart: () => live() && setStatus('speaking'),
+        onSentence: (sentence) => live() && setCaption({ who: 'dinesh', text: sentence }),
+      });
+      if (filmed || !live()) return;
+      setCaption({ who: 'dinesh', text });
+      voice.feed(text, true);
+      await voice.quiet();
+    };
     try {
       await Promise.all([allowMicrophone(), pause(1600)]);
       if (!live()) return;
       setStartedAt(Date.now());
-      setCaption({ who: 'dinesh', text: person.callGreeting });
-      setStatus('speaking');
-      voice.feed(person.callGreeting, true);
-      await voice.quiet();
+      await say(person.callGreeting);
 
       let failures = 0;
       while (live()) {
@@ -115,12 +127,15 @@ export function useCall(ask: Ask, interrupt: () => void) {
           continue;
         }
         setStatus('thinking');
+        let filmed = '';
         await ask(question, (answer, finished) => {
           if (!live()) return;
+          if (takesOf(answer).length) return void (filmed = answer);
           if (!('speechSynthesis' in window)) setCaption({ who: 'dinesh', text: answer });
           voice.feed(answer, finished);
         });
-        await voice.quiet();
+        if (filmed) await say(filmed);
+        else await voice.quiet();
       }
     } catch (error) {
       if (!live()) return;
@@ -142,6 +157,7 @@ export function useCall(ask: Ask, interrupt: () => void) {
   const jumpIn = useCallback(() => {
     interrupt();
     speaker.current?.stop();
+    player.stop();
   }, [interrupt]);
 
   const live = status !== 'idle' && status !== 'ended';
