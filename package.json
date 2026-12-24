@@ -1,0 +1,14 @@
+{
+  "name": "dinesh-portfolio",
+  "private": true,
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "npm run build -w @portfolio/profile && npm run build -w @portfolio/api && npm run build -w @portfolio/web",
+    "typecheck": "npm run build -w @portfolio/profile && npm run typecheck -w @portfolio/api && npm run typecheck -w @portfolio/web",
+    "test": "npm run build -w @portfolio/profile && npm run test -w @portfolio/api",
+    "test:e2e": "npm run test:e2e -w @portfolio/web",
+    "dev:api": "npm run build -w @portfolio/profile && npm run dev -w @portfolio/api",
+    "dev:web": "npm run dev -w @portfolio/web"
+  }
+}

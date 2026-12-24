@@ -1,0 +1,23 @@
+import { Injectable } from '@nestjs/common';
+
+const positive = (name: string, fallback: number) => {
+  const value = Number(process.env[name] || fallback);
+  if (!Number.isInteger(value) || value < 1) throw new Error(`${name} must be a positive whole number`);
+  return value;
+};
+
+@Injectable()
+export class AppConfig {
+  readonly databaseUrl = process.env.DATABASE_URL ?? 'postgres://portfolio:portfolio@localhost:5432/portfolio';
+  readonly redisUrl = process.env.REDIS_URL ?? 'redis://localhost:6379';
+  readonly questionsPer10Min = positive('QUESTIONS_PER_10_MIN', 20);
+  readonly aiDailyLimit = positive('AI_DAILY_LIMIT', 500);
+  readonly retentionDays = positive('RETENTION_DAYS', 30);
+  readonly azure = {
+    endpoint: process.env.AZURE_OPENAI_ENDPOINT || '',
+    apiKey: process.env.AZURE_OPENAI_API_KEY || '',
+    deployment: process.env.AZURE_OPENAI_DEPLOYMENT || '',
+    apiVersion: process.env.AZURE_OPENAI_API_VERSION || '2024-10-21',
+  };
+  readonly aiEnabled = Boolean(this.azure.endpoint && this.azure.apiKey && this.azure.deployment);
+}

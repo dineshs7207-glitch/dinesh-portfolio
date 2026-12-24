@@ -1,0 +1,52 @@
+services:
+  web:
+    build: { context: ., target: web }
+    ports: ["3000:3000"]
+    environment:
+      API_URL: http://api:4000
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/portfolio"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      api: { condition: service_healthy }
+
+  # No ports: only the web container can reach the API.
+  api:
+    build: { context: ., target: api }
+    environment:
+      DATABASE_URL: postgres://portfolio:${POSTGRES_PASSWORD:?set it in .env}@postgres:5432/portfolio
+      REDIS_URL: redis://redis:6379
+      AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
+      AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
+      AZURE_OPENAI_DEPLOYMENT: ${AZURE_OPENAI_DEPLOYMENT:-}
+      AZURE_OPENAI_API_VERSION: ${AZURE_OPENAI_API_VERSION:-}
+      AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-500}
+      QUESTIONS_PER_10_MIN: ${QUESTIONS_PER_10_MIN:-20}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/v1/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: portfolio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "portfolio"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+
+volumes:
+  postgres:

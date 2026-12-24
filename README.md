@@ -1,1 +1,67 @@
-# dinesh-portfolio
+# Dinesh Sarikonda: interview portfolio
+
+Visitors meet Dinesh on a sofa, ask him anything by typing or talking, and an AI version of him answers in text and out loud. One click opens the full portfolio.
+
+## Stack
+
+| Part | Technology |
+|---|---|
+| Website (`apps/web`) | React 19, Next.js, TypeScript. Next.js API route in front of the backend |
+| API (`apps/api`) | Node.js, NestJS, REST with Swagger, DTO validation, repository pattern |
+| AI | Azure OpenAI, streamed word by word |
+| Data | PostgreSQL (conversations), Redis (rate limits, daily AI budget, answer cache) |
+| Tests | Jest against real PostgreSQL and Redis, Playwright on desktop and phone |
+| Delivery | Docker, GitHub Actions |
+
+`packages/profile` holds every fact from the resume. The website and the AI's instructions both read it, so edit it once.
+
+```
+browser -> Next.js (web) -> NestJS (api) -> Azure OpenAI
+                                |-> PostgreSQL
+                                |-> Redis
+```
+
+## Run it on your computer
+
+Needs only [Node.js](https://nodejs.org) 22 or newer. Double-click `start-windows.bat`, or on a Mac run `bash start-mac.command`. It installs, builds, starts and opens the site. Close the window to stop it.
+
+This way PostgreSQL runs inside the API and saves to `data/`, and a small in-memory store does the job of Redis.
+
+## Run it with Docker
+
+The full setup, with real PostgreSQL and Redis servers, as it would run online:
+
+```bash
+cp .env.example .env      # add the Azure values if you have them; change the password before hosting it
+docker compose up --build
+```
+
+Then open http://localhost:3000. Without the Azure values the site works on prepared answers.
+
+### Turn on the live AI
+
+1. In the Azure portal, create an Azure OpenAI resource and deploy a chat model.
+2. Copy `.env.example` to `.env` and put the endpoint, key and deployment name in it.
+3. Start the site again.
+
+### Develop
+
+Needs Node 22, PostgreSQL and Redis on their usual ports (database, user and password all `portfolio`), or set `DATABASE_URL` and `REDIS_URL`.
+
+```bash
+npm install
+npm run dev:api           # http://localhost:4000, Swagger at /api/docs
+npm run dev:web           # http://localhost:3000
+npm test                  # API tests
+npm run build && npm run test:e2e
+```
+
+`dev:api` reads its settings from environment variables, not from `.env`.
+
+## Good to know
+
+- **Cost guards:** 20 requests per visitor per 10 minutes, and 500 AI answers a day. After that, or if Azure or Redis fails, visitors get prepared answers.
+- **Privacy:** questions and answers are stored without names or addresses, and deleted after 30 days (`RETENTION_DAYS`).
+- **Proxy:** in production, put one HTTPS proxy in front of `web` that sets `X-Forwarded-For`. Browsers only allow the microphone on HTTPS.
+- **Microphone and voice** use the visitor's browser. Typing works everywhere; the microphone does not work in every browser.
+- **`apps/web/public/resume.pdf`** is public. The phone number was left out of it on purpose.

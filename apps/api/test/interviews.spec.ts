@@ -1,0 +1,121 @@
+import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { AnswerProvider, ChatMessage } from '../src/ai/answer-provider';
+import { AppModule } from '../src/app.module';
+import { AppConfig } from '../src/config';
+import { DatabaseService } from '../src/infra/database.service';
+import { InterviewsRepository } from '../src/interviews/interviews.repository';
+import { setup } from '../src/setup';
+
+/** Runs against real PostgreSQL and Redis; only the AI model is replaced. */
+class FakeAi extends AnswerProvider {
+  enabled = true;
+  calls: ChatMessage[][] = [];
+  failAfter = Infinity;
+  async *stream(messages: ChatMessage[]) {
+    this.calls.push(messages);
+    for (const [i, word] of ['I ', 'build ', 'things.'].entries()) {
+      if (i >= this.failAfter) throw new Error('model down');
+      yield word;
+    }
+  }
+}
+
+describe('interviews', () => {
+  let app: INestApplication;
+  let ai: FakeAi;
+  let config: AppConfig;
+  let db: DatabaseService;
+  let visitor: string;
+  const unique = () => `question ${Math.random()}`;
+
+  beforeAll(async () => {
+    ai = new FakeAi();
+    const module = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(AnswerProvider).useValue(ai).compile();
+    app = setup(module.createNestApplication({ logger: false }));
+    await app.init();
+    config = app.get(AppConfig);
+    db = app.get(DatabaseService);
+    await new Promise((r) => setTimeout(r, 200)); // Redis connects in the background
+  });
+  afterAll(() => app.close());
+  beforeEach(() => {
+    visitor = `test-${Math.random()}`;
+    Object.assign(ai, { enabled: true, calls: [], failAfter: Infinity });
+  });
+
+  const http = () => request(app.getHttpServer());
+  const start = async () => (await http().post('/api/v1/interviews').set('x-visitor', visitor).expect(201)).body.id as string;
+  const ask = async (id: string, text: string) => {
+    const res = await http().post(`/api/v1/interviews/${id}/questions`).set('x-visitor', visitor).send({ text })
+      .buffer(true).parse((r, done) => { let s = ''; r.on('data', (d) => (s += d)); r.on('end', () => done(null, s)); });
+    const events = res.status === 200 ? (res.body as string).trim().split('\n').map((l) => JSON.parse(l)) : [];
+    return { status: res.status, last: events.at(-1), text: events.filter((e) => e.type === 'delta').map((e) => e.text).join('') };
+  };
+
+  it('streams an AI answer, saves it, and sends earlier turns as context', async () => {
+    const id = await start();
+    const [first, second] = [unique(), unique()];
+    expect(await ask(id, first)).toEqual({ status: 200, text: 'I build things.', last: { type: 'done', source: 'ai' } });
+    await ask(id, second);
+    expect(ai.calls[1].map((m) => m.content)).toEqual([first, 'I build things.', second]);
+    const { body } = await http().get(`/api/v1/interviews/${id}`).expect(200);
+    expect(body.messages).toHaveLength(4);
+  });
+
+  it('reuses an answer to the same opening question', async () => {
+    const question = unique();
+    await ask(await start(), question);
+    const again = await ask(await start(), `  ${question.toUpperCase()}?? `);
+    expect(again.last).toEqual({ type: 'done', source: 'cache' });
+    expect(ai.calls).toHaveLength(1);
+  });
+
+  it('gives a prepared answer when the AI is off, failing, or over budget', async () => {
+    ai.enabled = false;
+    expect((await ask(await start(), 'What is your tech stack?')).last.source).toBe('prepared');
+    ai.enabled = true;
+    ai.failAfter = 0;
+    expect((await ask(await start(), unique())).last.source).toBe('prepared');
+    ai.failAfter = Infinity;
+    const limit = config.aiDailyLimit;
+    Object.assign(config, { aiDailyLimit: 0 });
+    ai.calls = [];
+    expect((await ask(await start(), unique())).last.source).toBe('prepared');
+    expect(ai.calls).toHaveLength(0);
+    Object.assign(config, { aiDailyLimit: limit });
+  });
+
+  it('reports an answer that breaks halfway and does not save it', async () => {
+    ai.failAfter = 1;
+    const id = await start();
+    expect((await ask(id, unique())).last.type).toBe('error');
+    const { body } = await http().get(`/api/v1/interviews/${id}`);
+    expect(body.messages.map((m: ChatMessage) => m.role)).toEqual(['user']);
+  });
+
+  it('rejects bad input and unknown interviews', async () => {
+    const id = await start();
+    expect((await ask(id, '   ')).status).toBe(400);
+    expect((await ask(id, 'x'.repeat(601))).status).toBe(400);
+    expect((await ask('not-an-id', 'hi')).status).toBe(400);
+    expect((await ask('00000000-0000-4000-8000-000000000000', 'hi')).status).toBe(404);
+  });
+
+  it('limits how fast one visitor can ask', async () => {
+    const limit = config.questionsPer10Min;
+    Object.assign(config, { questionsPer10Min: 2 });
+    const id = await start();
+    expect((await ask(id, unique())).status).toBe(200);
+    expect((await ask(id, unique())).status).toBe(429);
+    Object.assign(config, { questionsPer10Min: limit });
+  });
+
+  it('deletes conversations past the retention period', async () => {
+    const id = await start();
+    await db.query("UPDATE interviews SET created_at = now() - interval '31 days' WHERE id = $1", [id]);
+    await app.get(InterviewsRepository).deleteOlderThan(30);
+    await http().get(`/api/v1/interviews/${id}`).expect(404);
+  });
+});
