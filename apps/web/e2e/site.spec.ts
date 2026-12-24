@@ -34,7 +34,8 @@ test('answers a typed question in text and out loud, and remembers it after a re
   await page.getByLabel('Your question').press('Enter');
   await expect(answers(page).last()).toHaveText('Turn 1. I build finance platforms.');
   await expect(page.locator('#state')).toHaveText('Speaking');
-  expect(await page.evaluate(() => (window as any).said)).toEqual(['Turn 1.', 'I build finance platforms.']);
+  // The last sentence is spoken once the answer is complete, just after its text appears.
+  await expect.poll(() => page.evaluate(() => (window as any).said)).toEqual(['Turn 1.', 'I build finance platforms.']);
   await page.reload();
   await expect(answers(page).last()).toHaveText('Turn 1. I build finance platforms.');
   await page.getByLabel('Your question').fill('And another');
