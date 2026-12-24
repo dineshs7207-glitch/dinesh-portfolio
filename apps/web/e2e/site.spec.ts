@@ -322,6 +322,7 @@ test('works with reduced motion', async ({ page }) => {
   await page.getByRole('link', { name: 'View portfolio' }).click();
   await expect(page).toHaveURL('/portfolio');
   await page.getByRole('button', { name: /^Open project/ }).first().click();
+  await expect(page.locator('.project .panel')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.locator('.project')).toHaveCount(0);
 });
