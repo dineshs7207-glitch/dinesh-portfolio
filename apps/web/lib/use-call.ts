@@ -1,9 +1,8 @@
 'use client';
-import { person, takesOf } from '@portfolio/profile';
+import { callGreeting } from '@portfolio/profile';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { player } from './player';
 import { BLOCKED, createRecognition, NO_SPEECH, transcript, type Recognition } from './recognition';
-import { Speaker } from './speaker';
 
 export type CallStatus = 'idle' | 'calling' | 'listening' | 'thinking' | 'speaking' | 'ended';
 
@@ -12,7 +11,9 @@ export interface Caption {
   text: string;
 }
 
-type Ask = (question: string, onAnswer: (answer: string, finished: boolean) => void) => Promise<void>;
+/** Called as an answer begins and once it has been said, so that the page can follow the conversation. */
+type Guide = (answer: string, question: string, moment: 'begins' | 'said') => void;
+type Ask = (question: string, onAnswer: (answer: string, finished: boolean) => void, spoken: boolean) => Promise<void>;
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 class CallProblem extends Error {}
@@ -29,7 +30,7 @@ async function allowMicrophone() {
 }
 
 /** A spoken conversation: listen, think, answer aloud, listen again, until the visitor hangs up. */
-export function useCall(ask: Ask, interrupt: () => void) {
+export function useCall(ask: Ask, interrupt: () => void, guide: Guide) {
   const [status, setStatus] = useState<CallStatus>('idle');
   const [muted, setMuted] = useState(false);
   const [caption, setCaption] = useState<Caption | null>(null);
@@ -38,11 +39,9 @@ export function useCall(ask: Ask, interrupt: () => void) {
   const run = useRef(0);
   const mute = useRef(false);
   const ear = useRef<Recognition | null>(null);
-  const speaker = useRef<Speaker | null>(null);
 
   const hangUp = useCallback((next: 'idle' | 'ended') => {
     run.current++;
-    speaker.current?.stop();
     player.stop();
     ear.current?.abort();
     ear.current = null;
@@ -80,32 +79,31 @@ export function useCall(ask: Ask, interrupt: () => void) {
     interrupt();
     const id = run.current;
     const live = () => id === run.current;
-    const voice = (speaker.current ??= new Speaker((sentence) => {
-      setStatus('speaking');
-      setCaption({ who: 'dinesh', text: sentence });
-    }));
-    voice.unlock();
     player.unlock();
     mute.current = false;
     setMuted(false);
     setStatus('calling');
-    /** On film with his own lips and hands, or with the browser's voice for an answer that has no film. */
-    const say = async (text: string) => {
+    /** He speaks on film only, so his voice always comes with his face. Anything else (an error) is shown to read. */
+    const say = async (text: string, question = '') => {
       const filmed = await player.play(text, {
         sound: true,
-        onStart: () => live() && setStatus('speaking'),
+        onStart: () => {
+          if (!live()) return;
+          setStatus('speaking');
+          guide(text, question, 'begins');
+        },
         onSentence: (sentence) => live() && setCaption({ who: 'dinesh', text: sentence }),
       });
-      if (filmed || !live()) return;
+      if (!live()) return;
+      if (filmed) return guide(text, question, 'said');
       setCaption({ who: 'dinesh', text });
-      voice.feed(text, true);
-      await voice.quiet();
+      await pause(1500 + text.length * 45);
     };
     try {
       await Promise.all([allowMicrophone(), pause(1600)]);
       if (!live()) return;
       setStartedAt(Date.now());
-      await say(person.callGreeting);
+      await say(callGreeting);
 
       let failures = 0;
       while (live()) {
@@ -127,22 +125,16 @@ export function useCall(ask: Ask, interrupt: () => void) {
           continue;
         }
         setStatus('thinking');
-        let filmed = '';
-        await ask(question, (answer, finished) => {
-          if (!live()) return;
-          if (takesOf(answer).length) return void (filmed = answer);
-          if (!('speechSynthesis' in window)) setCaption({ who: 'dinesh', text: answer });
-          voice.feed(answer, finished);
-        });
-        if (filmed) await say(filmed);
-        else await voice.quiet();
+        let reply = '';
+        await ask(question, (answer) => (reply = answer), true);
+        if (live() && reply) await say(reply, question);
       }
     } catch (error) {
       if (!live()) return;
       setProblem(error instanceof CallProblem ? error.message : 'The call dropped because I could not hear you. Try again, or type instead.');
       hangUp('idle');
     }
-  }, [ask, hangUp, interrupt, listen]);
+  }, [ask, guide, hangUp, interrupt, listen]);
 
   const toggleMute = useCallback(() => {
     mute.current = !mute.current;
@@ -156,7 +148,6 @@ export function useCall(ask: Ask, interrupt: () => void) {
   /** Stops the spoken answer so the visitor can talk. */
   const jumpIn = useCallback(() => {
     interrupt();
-    speaker.current?.stop();
     player.stop();
   }, [interrupt]);
 

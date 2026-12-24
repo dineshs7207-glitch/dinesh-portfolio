@@ -77,8 +77,9 @@ svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .photo img,.film video{object-fit:cover;object-position:50% 20%}
 .film{position:absolute;inset:0}
 .film[hidden]{display:none}
-.film video{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .26s linear}
+.film video{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .26s linear,transform var(--move,0s) cubic-bezier(.4,0,.3,1)}
 .film [data-on]{opacity:1;z-index:1}
+#page .log button.text.see,.layer .log button.text.see{position:static;flex:none;margin:0;align-self:flex-start;padding:0 16px;min-height:44px;border-radius:99px;color:#16203f;background:#fff;box-shadow:0 2px 8px rgba(40,30,20,.18)}
 button.text.hear{display:block;margin:0 auto 10px;padding:0 18px;min-height:44px;border-radius:99px;color:#16203f;background:#fff;box-shadow:0 4px 14px rgba(40,30,20,.22)}
 #room::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,rgba(30,24,20,.42));pointer-events:none}
 #room>*:not(.photo){z-index:1}

@@ -1,21 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
+import script from '../../../packages/profile/src/answers.json';
 
 /** Stand-ins for the browser's speech features, which need a real microphone and speaker. `hear` is what the visitor says next. */
 async function fakeSpeech(page: Page) {
   await page.addInitScript(() => {
     const w = window as any;
-    w.said = [];
     w.hear = [];
-    let queue: any[] = [];
-    const next = () => {
-      const u = queue[0];
-      if (!u) return;
-      u.onstart?.();
-      setTimeout(() => { if (queue[0] === u) { queue.shift(); u.onend?.(); next(); } }, w.sentenceMs ?? 200);
-    };
-    const synth = { getVoices: () => [], cancel: () => { queue = []; }, speak: (u: any) => { if (!u.text) return; w.said.push(u.text); if (queue.push(u) === 1) next(); } };
-    Object.defineProperty(window, 'speechSynthesis', { value: synth });
-    w.SpeechSynthesisUtterance = class { constructor(public text: string) {} };
+    w.said = [];
+    // Everything he can be heard saying is a film playing with its sound on. The browser's own voice must stay unused.
+    document.addEventListener('playing', ({ target }) => { const v = target as HTMLVideoElement; if (!v.muted) w.said.push(v.src.split('/').pop()); }, true);
+    Object.defineProperty(window, 'speechSynthesis', { value: { speak: () => w.said.push('BROWSER VOICE'), getVoices: () => [], cancel: () => undefined } });
     w.SpeechRecognition = class {
       onresult: any; onend: any; continuous = false; on = false;
       start() {
@@ -112,15 +106,17 @@ test('a long chat stays below the face and fades out', async ({ page }) => {
 
 test('a call goes back and forth until the visitor hangs up', async ({ page }) => {
   await page.goto('/');
-  await willHear(page, `first ${Math.random()}`, '', 'second');
+  await willHear(page, `first ${Math.random()} film:hello`, '', 'nothing fits this');
   await startCall(page);
-  await expect(film(page)).toHaveAttribute('src', '/films/greeting-1.mp4');
-  expect(await film(page).evaluate((video: HTMLVideoElement) => video.muted)).toBe(false);
+  await expect(film(page)).toHaveAttribute('src', '/films/greeting.mp4');
   await expect(page.locator('.caption')).toContainText("Hi, this is Dinesh's AI version.");
   await skipGreeting(page);
-  await expect.poll(() => said(page), { timeout: 12_000 }).toEqual([
-    'Turn 1.', 'I build finance platforms.', 'Turn 2.', 'I build finance platforms.',
-  ]);
+  await expect(film(page)).toHaveAttribute('src', '/films/hello.mp4');
+  await expect(page.locator('.caption')).toContainText('Hi, good to meet you.');
+  await page.getByRole('button', { name: 'Jump in' }).click();
+  await expect(film(page)).toHaveAttribute('src', '/films/fallback.mp4');
+  await page.getByRole('button', { name: 'Jump in' }).click();
+  expect(await said(page)).toEqual(['greeting.mp4', 'hello.mp4', 'fallback.mp4']);
   await expect(page.locator('.state')).toContainText('Listening');
   await page.getByRole('button', { name: 'Mute' }).click();
   await expect(page.locator('.state')).toContainText('You are muted');
@@ -135,12 +131,11 @@ test('a call goes back and forth until the visitor hangs up', async ({ page }) =
 
 test('the visitor can jump in while the answer is being spoken', async ({ page }) => {
   await page.goto('/');
-  await page.evaluate(() => { (window as any).sentenceMs = 20_000; });
-  await willHear(page, `jumped ${Math.random()}`);
+  await willHear(page, `jumped ${Math.random()} film:team`);
   await startCall(page);
   await skipGreeting(page);
   await expect(page.locator('.caption')).toContainText('jumped');
-  await expect(page.locator('.caption')).toContainText('Turn 1.');
+  await expect(page.locator('.caption')).toContainText('teams of six');
   await willHear(page, 'and again');
   await page.getByRole('button', { name: 'Jump in' }).click();
   await expect(page.locator('.caption')).toContainText('and again');
@@ -148,27 +143,58 @@ test('the visitor can jump in while the answer is being spoken', async ({ page }
 
 test('he answers on film: silent for a typed question, with his voice on a call', async ({ page }) => {
   await page.goto('/');
-  await expect(film(page)).toHaveAttribute('src', '/films/idle-1.mp4');
-  await box(page).fill('Tell me about yourself');
+  await expect(film(page)).toHaveAttribute('src', '/films/idle.mp4');
+  await box(page).fill('Tell me about yourself film:about');
   await box(page).press('Enter');
-  await expect(film(page)).toHaveAttribute('src', '/films/about-1.mp4');
+  await expect(film(page)).toHaveAttribute('src', '/films/about.mp4');
   const muted = () => film(page).evaluate((video: HTMLVideoElement) => video.muted);
   expect(await muted()).toBe(true);
   await page.getByRole('button', { name: 'Hear me say it' }).click();
   expect(await muted()).toBe(false);
 
-  await willHear(page, 'tell me about yourself');
+  await willHear(page, 'tell me about yourself film:about');
   await startCall(page);
   await skipGreeting(page);
-  await expect(film(page)).toHaveAttribute('src', '/films/about-1.mp4');
+  await expect(film(page)).toHaveAttribute('src', '/films/about.mp4');
   await expect(page.locator('.caption')).toContainText("I'm a full-stack engineer");
   // He carries on in the small window while the page changes, then goes back to listening.
   await page.getByRole('link', { name: 'View portfolio' }).click();
-  await expect(page.locator('#call .film [data-on]').first()).toHaveAttribute('src', '/films/about-1.mp4');
+  await expect(page.locator('#call .film [data-on]').first()).toHaveAttribute('src', '/films/about.mp4');
   expect(await muted()).toBe(false);
   await expect(page.locator('#call .state')).toContainText('Listening', { timeout: 15_000 });
-  await expect(film(page)).toHaveAttribute('src', '/films/idle-1.mp4');
+  await expect(film(page)).toHaveAttribute('src', '/films/idle.mp4');
+  expect(new Set(await said(page))).toEqual(new Set(['about.mp4', 'greeting.mp4']));
+});
+
+test('on a call he opens the project he talks about, and takes the visitor to a section', async ({ page }) => {
+  await page.goto('/');
+  await willHear(page, `the workflow one ${Math.random()} film:vialto`);
+  await startCall(page);
+  await skipGreeting(page);
+  await expect(film(page)).toHaveAttribute('src', '/films/vialto.mp4');
+  await expect(page).toHaveURL('/'); // he finishes on the full screen first
+  await page.getByRole('button', { name: 'Jump in' }).click();
+  await expect(page).toHaveURL('/portfolio?project=vialto');
+  await expect(page.getByRole('dialog', { name: /AI workflow automation/ })).toBeVisible();
+  await expect(page.locator('#wash')).toBeHidden();
+  await willHear(page, `your certificates ${Math.random()} film:certificates`);
+  await expect(page.locator('#call .film [data-on]').first()).toHaveAttribute('src', '/films/certificates.mp4');
+  await expect(page.locator('.project')).toHaveCount(0);
+  await expect(page.locator('#education')).toBeInViewport();
+});
+
+test('a typed answer offers the way to what it is about', async ({ page }) => {
+  await page.goto('/');
+  await box(page).fill(`Trades ${Math.random()} film:betterment`);
+  await box(page).press('Enter');
+  await page.getByRole('button', { name: 'Open this project' }).click();
+  await expect(page).toHaveURL('/portfolio?project=betterment');
+  await expect(page.getByRole('dialog', { name: /Trade validation/ })).toBeVisible();
   expect(await said(page)).toEqual([]);
+});
+
+test('every filmed answer has its film', async ({ request }) => {
+  for (const { id } of script) expect((await request.head(`/films/${id}.mp4`)).status(), id).toBe(200);
 });
 
 test('a blocked microphone ends the call with a reason', async ({ page }) => {
@@ -206,8 +232,8 @@ test('the call follows the visitor into the portfolio, and can be moved, resized
   expect(grown.height).toBeCloseTo(moved.height + 24, 0);
 
   await page.getByRole('button', { name: /^Open project/ }).first().click();
-  await willHear(page, `about this ${Math.random()}`);
-  await expect.poll(() => said(page)).toContain('Turn 1.');
+  await willHear(page, `about this ${Math.random()} film:cafe`);
+  await expect.poll(() => said(page)).toContain('cafe.mp4');
   await call.getByRole('button', { name: 'End call' }).click();
   await expect(call).toContainText('Call ended');
   await call.getByRole('button', { name: 'Call again' }).click();

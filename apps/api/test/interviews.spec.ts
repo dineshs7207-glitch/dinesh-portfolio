@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { ABOUT_ME, preparedAnswer } from '@portfolio/profile';
+import { answerText, preparedAnswer } from '@portfolio/profile';
 import request from 'supertest';
 import { AnswerProvider, ChatMessage } from '../src/ai/answer-provider';
 import { AppModule } from '../src/app.module';
@@ -14,6 +14,11 @@ class FakeAi extends AnswerProvider {
   enabled = true;
   calls: ChatMessage[][] = [];
   failAfter = Infinity;
+  choice = 'none';
+  async choose() {
+    if (this.failAfter === 0) throw new Error('model down');
+    return this.choice;
+  }
   async *stream(messages: ChatMessage[]) {
     this.calls.push(messages);
     for (const [i, word] of ['I ', 'build ', 'things.'].entries()) {
@@ -43,13 +48,13 @@ describe('interviews', () => {
   afterAll(() => app.close());
   beforeEach(() => {
     visitor = `test-${Math.random()}`;
-    Object.assign(ai, { enabled: true, calls: [], failAfter: Infinity });
+    Object.assign(ai, { enabled: true, calls: [], failAfter: Infinity, choice: 'none' });
   });
 
   const http = () => request(app.getHttpServer());
   const start = async () => (await http().post('/api/v1/interviews').set('x-visitor', visitor).expect(201)).body.id as string;
-  const ask = async (id: string, text: string) => {
-    const res = await http().post(`/api/v1/interviews/${id}/questions`).set('x-visitor', visitor).send({ text })
+  const ask = async (id: string, text: string, asked: { spoken?: boolean; viewing?: string } = {}) => {
+    const res = await http().post(`/api/v1/interviews/${id}/questions`).set('x-visitor', visitor).send({ text, ...asked })
       .buffer(true).parse((r, done) => { let s = ''; r.on('data', (d) => (s += d)); r.on('end', () => done(null, s)); });
     const events = res.status === 200 ? (res.body as string).trim().split('\n').map((l) => JSON.parse(l)) : [];
     return { status: res.status, last: events.at(-1), text: events.filter((e) => e.type === 'delta').map((e) => e.text).join('') };
@@ -88,9 +93,28 @@ describe('interviews', () => {
     Object.assign(config, { aiDailyLimit: limit });
   });
 
-  it('gives a filmed answer word for word, without asking the AI', async () => {
-    expect(await ask(await start(), 'Tell me about yourself')).toMatchObject({ text: ABOUT_ME, last: { source: 'prepared' } });
+  it('gives the filmed answer the AI chooses, word for word', async () => {
+    ai.choice = 'team';
+    expect(await ask(await start(), unique())).toMatchObject({ text: answerText('team'), last: { source: 'ai' } });
     expect(ai.calls).toHaveLength(0);
+  });
+
+  it('only gives filmed answers on a call, even when nothing fits', async () => {
+    expect((await ask(await start(), unique(), { spoken: true })).text).toBe(answerText('fallback'));
+    ai.enabled = false;
+    expect((await ask(await start(), 'Do you know Angular?', { spoken: true })).text).toBe(answerText('frontend'));
+    expect(ai.calls).toHaveLength(0);
+  });
+
+  it('explains the project on the screen, asks which one otherwise, and tells it in full when asked', async () => {
+    ai.enabled = false;
+    const id = await start();
+    expect((await ask(id, 'I see a project in your profile, can you explain it?')).text).toBe(answerText('projects'));
+    expect((await ask(id, 'the payments one')).text).toBe(answerText('new-york'));
+    expect((await ask(id, 'Can you explain this project?', { viewing: 'vialto', spoken: true })).text).toBe(answerText('vialto'));
+    const full = (await ask(id, 'Explain this entire project', { viewing: 'vialto' })).text;
+    for (const part of ['questionnaire', 'Orkes Conductor', 'What I did', '70% less manual effort']) expect(full).toContain(part);
+    await http().post(`/api/v1/interviews/${id}/questions`).set('x-visitor', visitor).send({ text: 'hi', viewing: 'made-up' }).expect(400);
   });
 
   it('turns down questions that are not about Dinesh, but not work questions that look like them', () => {

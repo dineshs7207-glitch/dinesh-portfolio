@@ -67,5 +67,6 @@ npm run build && npm run test:e2e
 - **Cost guards:** 20 requests per visitor per 10 minutes, and 500 AI answers a day. After that, or if Azure or Redis fails, visitors get prepared answers.
 - **Privacy:** questions and answers are stored without names or addresses, and deleted after 30 days (`RETENTION_DAYS`).
 - **Proxy:** in production, put one HTTPS proxy in front of `web` that sets `X-Forwarded-For`. Browsers only allow the microphone on HTTPS.
-- **Dictation, calls and the voice** use the visitor's browser, best in Chrome and Edge. Some browsers send the sound to their maker to turn it into text. Typing works everywhere.
+- **Every spoken answer is a film** in `apps/web/public/films`, named after its entry in `packages/profile/src/answers.json`. The AI picks the one that fits. Change the words there and that film must be made again. Typed questions that no film covers get a written answer.
+- **Dictation and listening on a call** use the visitor's browser, best in Chrome and Edge. Some browsers send the sound to their maker to turn it into text. Typing works everywhere.
 - **`apps/web/public/resume.pdf`** is public. The phone number was left out of it on purpose.

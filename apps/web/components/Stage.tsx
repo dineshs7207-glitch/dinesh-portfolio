@@ -1,4 +1,5 @@
 'use client';
+import { addressOf, answerIdOf, placeFor, wantsToGo, type Place } from '@portfolio/profile';
 import { player } from '@/lib/player';
 import { useCall } from '@/lib/use-call';
 import { useConversation } from '@/lib/use-conversation';
@@ -25,6 +26,8 @@ interface Stage {
   /** Sends a typed message. The answer is written, never spoken. */
   type(text: string): void;
   go(href: string, from: Point): void;
+  /** Opens a project or a section, from wherever the visitor is. */
+  visit(place: Place, from: Point): void;
   openAsk(from: Point, question?: string): void;
   openResume(from: Point): void;
 }
@@ -41,7 +44,6 @@ export function StageProvider({ children }: { children: ReactNode }) {
   const path = usePathname();
   const conversation = useConversation();
   const { ask, interrupt } = conversation;
-  const call = useCall(ask, interrupt);
   const [popup, setPopup] = useState<{ name: 'ask' | 'resume' | null; from?: Point }>({ name: null });
   const [heading, setHeading] = useState<string | null>(null);
   const wash = useRef<HTMLDivElement>(null);
@@ -81,6 +83,42 @@ export function StageProvider({ children }: { children: ReactNode }) {
     [router],
   );
 
+  const here = useRef(path);
+  useEffect(() => {
+    here.current = path;
+  }, [path]);
+
+  const visit = useCallback(
+    (place: Place, from: Point) => {
+      const address = addressOf(place);
+      if (here.current !== '/portfolio') return void go(address, from);
+      setPopup((now) => ({ ...now, name: null }));
+      if (window.location.pathname + window.location.search !== address) window.history[place.project ? 'pushState' : 'replaceState'](null, '', address);
+      // Once an open project has closed, the page can scroll again.
+      if (place.section) setTimeout(() => document.getElementById(place.section!)?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }), 120);
+    },
+    [go],
+  );
+
+  /**
+   * On a call he shows what he talks about. From the room he finishes his answer first, because there he fills the
+   * screen; in the portfolio the page moves as he starts, unless it is still on its way.
+   */
+  const shown = useRef(false);
+  const guide = useCallback(
+    (answer: string, question: string, moment: 'begins' | 'said') => {
+      if (moment === 'begins') shown.current = false;
+      const place = placeFor(answerIdOf(answer));
+      const inRoom = here.current === '/';
+      if (!place || shown.current || (moment === 'begins' && (inRoom || arrived.current))) return;
+      if (inRoom && !place.project && !wantsToGo(question)) return;
+      shown.current = true;
+      visit(place, { x: innerWidth / 2, y: innerHeight / 2 });
+    },
+    [visit],
+  );
+  const call = useCall(ask, interrupt, guide);
+
   const { live, jumpIn } = call;
   const type = useCallback(
     (text: string) => {
@@ -102,7 +140,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
 
   const away = path !== '/' || (heading !== null && heading !== '/');
   return (
-    <StageContext value={{ conversation, call, type, go, openAsk, openResume }}>
+    <StageContext value={{ conversation, call, type, go, visit, openAsk, openResume }}>
       <div id="page">{children}</div>
       <div id="wash" ref={wash} hidden aria-hidden="true" />
       <AskPopup open={popup.name === 'ask'} from={popup.from} onClose={close} />

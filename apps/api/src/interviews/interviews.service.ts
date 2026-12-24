@@ -1,7 +1,7 @@
 import { HttpException, Injectable, Logger, NotFoundException, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
-import { preparedAnswer, systemPrompt, takesOf } from '@portfolio/profile';
+import { answerText, chooserPrompt, preparedAnswer, systemPrompt } from '@portfolio/profile';
 import { createHash } from 'node:crypto';
-import { AnswerProvider, ChatMessage } from '../ai/answer-provider';
+import { AnswerProvider, Asked, ChatMessage } from '../ai/answer-provider';
 import { AppConfig } from '../config';
 import { RedisService } from '../infra/redis.service';
 import { AnswerSource, InterviewsRepository } from './interviews.repository';
@@ -57,17 +57,15 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
     await this.repository.addMessage(id, { role: 'user', content: question });
   }
 
-  async *answer(id: string, question: string, signal: AbortSignal): AsyncGenerator<AnswerEvent> {
-    // An answer that was filmed is given word for word, so the page can play the film.
-    const prepared = preparedAnswer(question);
-    if (takesOf(prepared).length) {
-      yield* this.finish(id, prepared, 'prepared');
-      return;
-    }
-
+  /**
+   * Prefers an answer that was filmed, given word for word so the page can play the film.
+   * On a call every answer is a filmed one: he is never heard without being seen to say it.
+   */
+  async *answer(id: string, question: string, signal: AbortSignal, asked: Asked = {}): AsyncGenerator<AnswerEvent> {
+    const { spoken } = asked;
     const context = await this.repository.messages(id, CONTEXT_MESSAGES);
     // Only an opening question has no context, so only its answer is safe to share between visitors.
-    const cacheKey = context.length === 1 ? this.cacheKey(question) : null;
+    const cacheKey = context.length === 1 ? this.cacheKey(question, asked) : null;
     const cached = cacheKey && this.ai.enabled ? await this.redis.get(cacheKey).catch(() => null) : null;
     if (cached) {
       yield* this.finish(id, cached, 'cache');
@@ -77,7 +75,14 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
     let text = '';
     if (await this.withinAiBudget()) {
       try {
-        for await (const delta of this.ai.stream(context, signal)) {
+        const filmed = answerText(await this.ai.choose(context, signal, asked)) ?? (spoken ? answerText('fallback') : undefined);
+        if (signal.aborted) return;
+        if (filmed) {
+          if (cacheKey) await this.redis.set(cacheKey, filmed, DAY).catch(() => undefined);
+          yield* this.finish(id, filmed, 'ai');
+          return;
+        }
+        for await (const delta of this.ai.stream(context, signal, asked)) {
           text += delta;
           yield { type: 'delta', text: delta };
         }
@@ -93,7 +98,7 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
     }
 
     if (!text.trim()) {
-      yield* this.finish(id, prepared, 'prepared');
+      yield* this.finish(id, preparedAnswer(question, asked), 'prepared');
       return;
     }
     await this.repository.addMessage(id, { role: 'assistant', content: text }, 'ai');
@@ -126,8 +131,8 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
     return count <= this.config.aiDailyLimit;
   }
 
-  private cacheKey(question: string) {
+  private cacheKey(question: string, { spoken = false, viewing }: Asked) {
     const normal = question.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-    return `answer:${createHash('sha256').update(`${systemPrompt}\n${normal}`).digest('hex')}`;
+    return `answer:${createHash('sha256').update(`${systemPrompt}\n${chooserPrompt(spoken, viewing)}\n${viewing}\n${normal}`).digest('hex')}`;
   }
 }

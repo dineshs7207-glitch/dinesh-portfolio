@@ -29,8 +29,8 @@ export const startInterview = async (): Promise<string> => (await (await call(''
 export const loadInterview = async (id: string): Promise<Message[]> => (await (await call(`/${id}`)).json()).messages;
 
 /** Calls onText with the whole answer so far each time more of it arrives. Resolves with the finished answer. */
-export async function askQuestion(id: string, text: string, signal: AbortSignal, onText: (answer: string) => void) {
-  const response = await call(`/${id}/questions`, { method: 'POST', body: JSON.stringify({ text }), signal });
+export async function askQuestion(id: string, text: string, signal: AbortSignal, onText: (answer: string) => void, asked: { spoken: boolean; viewing?: string }) {
+  const response = await call(`/${id}/questions`, { method: 'POST', body: JSON.stringify({ text, ...asked }), signal });
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = '';
   let answer = '';

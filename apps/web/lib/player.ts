@@ -1,4 +1,4 @@
-import { idleFilms, takesOf } from '@portfolio/profile';
+import { answerIdOf, hasOwnCamera, idleFilm } from '@portfolio/profile';
 
 const FADE = 260;
 
@@ -20,7 +20,7 @@ class Player {
   private videos: HTMLVideoElement[] = [];
   private front?: HTMLVideoElement;
   private readonly slots: HTMLElement[] = [];
-  private readonly last = new Map<string, string>();
+  private idles = 0;
   private run = 0;
   private finish?: () => void;
   private silent = false;
@@ -94,12 +94,12 @@ class Player {
     }
   }
 
-  /** Never the same film twice in a row when there is another. */
-  private pick(key: string, takes: string[]) {
-    const fresh = takes.filter((take) => take !== this.last.get(key));
-    const take = (fresh.length ? fresh : takes)[Math.floor(Math.random() * (fresh.length || takes.length))];
-    this.last.set(key, take);
-    return take;
+  /** The camera: `cut` jumps to the new framing as an edit would, otherwise it glides there. */
+  private frame(video: HTMLVideoElement, zoom: number, x = 50, cut = false, seconds = 5) {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    video.style.setProperty('--move', cut || calm ? '0s' : `${seconds}s`);
+    video.style.transformOrigin = `${x}% 24%`;
+    video.style.transform = calm || zoom === 1 ? '' : `scale(${zoom})`;
   }
 
   /** Loads a film behind the one on show, then fades to it. */
@@ -109,6 +109,7 @@ class Player {
     next.src = `/films/${file}`;
     next.muted = !sound;
     next.currentTime = 0;
+    this.frame(next, 1, 50, true);
     await next.play();
     if (!live()) {
       if (next !== this.front) next.pause();
@@ -125,12 +126,15 @@ class Player {
   }
 
   private idle() {
-    if (!idleFilms.length || !this.slots.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return this.rest();
+    if (!this.slots.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return this.rest();
     const run = ++this.run;
     const live = () => run === this.run;
-    void this.show(this.pick('idle', idleFilms), false, live)
+    void this.show(idleFilm, false, live)
       .then((video) => {
-        if (video) video.onended = () => live() && this.idle();
+        if (!video) return;
+        const drift = [[1.05, 50], [1, 50], [1.08, 42], [1.03, 58]][this.idles++ % 4];
+        this.frame(video, drift[0], drift[1], false, 8);
+        video.onended = () => live() && this.idle();
       })
       .catch(() => live() && this.rest());
   }
@@ -146,16 +150,16 @@ class Player {
   /** Resolves with true when the answer has been said or stopped, false when there is no film of it. */
   async play(text: string, { sound, onStart, onSentence }: Options): Promise<boolean> {
     this.stop();
-    const takes = takesOf(text);
+    const film = answerIdOf(text);
     const still = !sound && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!takes.length || still || (!sound && !this.slots.length)) return false;
+    if (!film || still || (!sound && !this.slots.length)) return false;
     this.build();
     const run = ++this.run;
     const live = () => run === this.run;
     const ended = new Promise<void>((resolve) => (this.finish = resolve));
     let video: HTMLVideoElement | null;
     try {
-      video = await this.show(this.pick(text, takes), sound, live);
+      video = await this.show(`${film}.mp4`, sound, live);
     } catch {
       if (!live()) return true;
       this.finish = undefined;
@@ -173,7 +177,13 @@ class Player {
       let at = (video.currentTime / video.duration) * text.length;
       let i = 0;
       while (i < parts.length - 1 && at > parts[i].length) at -= parts[i++].length;
-      if (i !== shown) onSentence?.(parts[(shown = i)]);
+      if (i === shown) return;
+      onSentence?.(parts[(shown = i)]);
+      if (hasOwnCamera(film)) return;
+      // Move in slowly while he starts, then change the shot when a new sentence does.
+      if (i === 0) this.frame(video, 1.1);
+      else if (i % 2) this.frame(video, 1.26, i % 4 === 1 ? 46 : 54, true);
+      else this.frame(video, 1, 50, true);
     };
     video.onended = video.onerror = () => live() && this.done();
     await ended;

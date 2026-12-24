@@ -78,7 +78,7 @@ export default function Portfolio() {
             </ul>
           </section>
 
-          <section>
+          <section id="education">
             <h2>Education and certifications</h2>
             <div className="edu">
               {[education, certifications].map((group, i) => (

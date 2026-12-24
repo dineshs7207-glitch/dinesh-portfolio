@@ -1,14 +1,16 @@
-import { person } from './facts';
-import { ABOUT_ME } from './answers';
+import { answerText, type AnswerId } from './answers';
+import script from './answers.json';
 
-/** Dinesh on film. Files are in apps/web/public/films and every one starts and ends in the pose of still.jpg. */
-export const idleFilms = ['idle-1.mp4'];
+const ids = new Map<string, AnswerId>(script.map(({ id, text }) => [text, id]));
 
-/** Word for word what each film says, with its takes. Change the words and the film must be made again. */
-export const answerFilms: { text: string; takes: string[] }[] = [
-  { text: person.callGreeting, takes: ['greeting-1.mp4'] },
-  { text: ABOUT_ME, takes: ['about-1.mp4'] },
-];
+/** Which filmed answer has exactly these words. An answer is only ever played with its own film. */
+export const answerIdOf = (text: string) => ids.get(text);
 
-/** The takes for exactly these words, so an answer can never be mouthed wrongly. */
-export const takesOf = (text: string) => answerFilms.find((film) => film.text === text)?.takes ?? [];
+/** Films are in apps/web/public/films. Every one starts and ends in the pose of still.jpg. */
+export const idleFilm = 'idle.mp4';
+
+/** Shot with a moving camera or a second one. The player moves the camera on the others. */
+const ownCamera = new Set<AnswerId>(['team', 'contact', 'stack', 'projects', 'site', 'fallback', 'thanks', 'how-are-you', 'hello', 'testing', 'backend']);
+export const hasOwnCamera = (id: AnswerId) => ownCamera.has(id);
+
+export const callGreeting = answerText('greeting')!;

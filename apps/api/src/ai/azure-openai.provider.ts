@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { systemPrompt } from '@portfolio/profile';
+import { chooserPrompt, projects, systemPrompt } from '@portfolio/profile';
 import { AzureOpenAI } from 'openai';
 import { AppConfig } from '../config';
-import { AnswerProvider, ChatMessage } from './answer-provider';
+import { AnswerProvider, Asked, ChatMessage } from './answer-provider';
 
 @Injectable()
 export class AzureOpenAiProvider extends AnswerProvider {
@@ -17,14 +17,26 @@ export class AzureOpenAiProvider extends AnswerProvider {
     if (this.enabled) this.client = new AzureOpenAI({ ...config.azure, timeout: 30_000, maxRetries: 1 });
   }
 
-  async *stream(messages: ChatMessage[], signal: AbortSignal) {
+  async choose(messages: ChatMessage[], signal: AbortSignal, { spoken = false, viewing }: Asked) {
+    let name = '';
+    for await (const text of this.complete(chooserPrompt(spoken, viewing), messages, signal)) name += text;
+    return name.trim();
+  }
+
+  stream(messages: ChatMessage[], signal: AbortSignal, { viewing }: Asked) {
+    const project = projects.find(({ id }) => id === viewing);
+    const now = project ? `\n\nRIGHT NOW the visitor has this project open: ${project.company}. "This" or "it" means that one.` : '';
+    return this.complete(systemPrompt + now, messages, signal);
+  }
+
+  private async *complete(system: string, messages: ChatMessage[], signal: AbortSignal) {
     if (!this.client) throw new Error('Azure OpenAI is not configured');
     const chunks = await this.client.chat.completions.create(
       {
         model: this.deployment,
         stream: true,
         max_completion_tokens: 1000,
-        messages: [{ role: 'system', content: systemPrompt }, ...messages],
+        messages: [{ role: 'system', content: system }, ...messages],
       },
       { signal },
     );

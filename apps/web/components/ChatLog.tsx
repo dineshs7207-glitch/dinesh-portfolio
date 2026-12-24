@@ -1,11 +1,20 @@
 'use client';
-import { person } from '@portfolio/profile';
+import { answerAbout, answerIdOf, person, placeFor, projects } from '@portfolio/profile';
 import { useEffect, useRef } from 'react';
-import { useStage } from './Stage';
+import { centre, useStage } from './Stage';
+
+/** Where the last answer can be seen on the site. */
+function SeeIt({ answer }: { answer: string }) {
+  const { visit } = useStage();
+  const about = projects.find((project) => answer.startsWith(project.about[0])); // a project told in full
+  const place = placeFor(about ? answerAbout(about.id) : answerIdOf(answer));
+  return place && <button type="button" className="text see" onClick={(event) => visit(place, centre(event))}>{place.label}</button>;
+}
 
 /** Messages stay at the bottom; older ones fade out towards the top. */
 export function ChatLog() {
   const { messages } = useStage().conversation;
+  const last = messages.at(-1);
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
@@ -17,6 +26,7 @@ export function ChatLog() {
       {messages.map((message, i) => (
         <p key={i} className={message.role === 'user' ? 'q' : 'a'}>{message.content || <span className="dots" aria-label="Typing"><i /><i /><i /></span>}</p>
       ))}
+      {last?.role === 'assistant' && <SeeIt answer={last.content} />}
     </div>
   );
 }

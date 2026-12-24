@@ -1,4 +1,5 @@
 'use client';
+import { projects } from '@portfolio/profile';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, askQuestion, loadInterview, startInterview, type Message } from './conversation-api';
 
@@ -17,6 +18,12 @@ const recall = () => {
   } catch {
     return null;
   }
+};
+
+/** The project on the visitor's screen. Read from the address, and only passed on when it is a real one. */
+const viewing = () => {
+  const id = new URLSearchParams(window.location.search).get('project');
+  return projects.find((project) => project.id === id)?.id;
 };
 
 type OnAnswer = (answer: string, finished: boolean) => void;
@@ -50,7 +57,7 @@ export function useConversation() {
   }, []);
 
   const ask = useCallback(
-    async (question: string, onAnswer?: OnAnswer) => {
+    async (question: string, onAnswer?: OnAnswer, spoken = false) => {
       const text = question.trim();
       if (!text) return;
       interrupt();
@@ -67,7 +74,7 @@ export function useConversation() {
           setThinking(false);
           show(answer);
           onAnswer?.(answer, false);
-        });
+        }, { spoken, viewing: viewing() });
       };
       try {
         const answer = await send().catch((error) => {

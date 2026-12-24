@@ -45,7 +45,6 @@ export const person = {
   headline: 'I build finance platforms and the AI that runs their paperwork.',
   intro:
     'Senior full-stack engineer with 5+ years across fintech, wealth management, public-sector finance and healthcare. React and Angular in front, Node.js and NestJS behind, on Azure, AWS and GCP.',
-  callGreeting: "Hi, this is Dinesh's AI version. Good to meet you. Ask me about my projects, the tools I use, or where I've worked.",
   greeting:
     "Hi, I'm the AI version of Dinesh. Let's talk. Type a message, or call me and we'll speak.",
 };

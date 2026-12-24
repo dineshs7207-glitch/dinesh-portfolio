@@ -43,7 +43,7 @@ export class InterviewsController {
     });
     res.flushHeaders();
     try {
-      for await (const event of this.interviews.answer(id, body.text, abort.signal)) {
+      for await (const event of this.interviews.answer(id, body.text, abort.signal, body)) {
         if (abort.signal.aborted) break;
         res.write(`${JSON.stringify(event)}\n`);
       }

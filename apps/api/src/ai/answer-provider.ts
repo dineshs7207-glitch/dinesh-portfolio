@@ -3,8 +3,16 @@ export interface ChatMessage {
   content: string;
 }
 
+/** How a question was asked: aloud on a call, and with which project open on the screen. */
+export interface Asked {
+  spoken?: boolean;
+  viewing?: string;
+}
+
 /** The interview only knows this interface, so the model vendor can change without touching it. */
 export abstract class AnswerProvider {
   abstract readonly enabled: boolean;
-  abstract stream(messages: ChatMessage[], signal: AbortSignal): AsyncIterable<string>;
+  /** The name of the filmed answer that fits the last message, or something else when none does. */
+  abstract choose(messages: ChatMessage[], signal: AbortSignal, asked: Asked): Promise<string>;
+  abstract stream(messages: ChatMessage[], signal: AbortSignal, asked: Asked): AsyncIterable<string>;
 }
