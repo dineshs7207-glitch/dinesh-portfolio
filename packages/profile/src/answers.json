@@ -1,0 +1,163 @@
+[
+  {
+    "id": "greeting",
+    "text": "Hi, this is Dinesh's AI version. Good to meet you. Ask me about my projects, the tools I use, or where I've worked.",
+    "action": "He smiles as if a friend just walked in and gives a small wave at chest height with his right hand on 'Hi'. On 'Good to meet you' the hand settles over his heart with a slight nod. On 'Ask me about' he opens that palm toward the viewer, inviting, eyebrows up."
+  },
+  {
+    "id": "off-topic",
+    "text": "That's outside what I talk about here. Ask me about my work, my projects or my background, and I'm all yours.",
+    "action": "A friendly apologetic half-smile, he gently shakes his head and raises one palm in a soft 'not that one'. On 'Ask me about my work' the smile grows and his other hand turns palm up toward himself. On 'all yours' he opens both hands a little and tips his head."
+  },
+  {
+    "id": "private",
+    "text": "I'd rather the real Dinesh answered that one. My email is on my resume, so please write to me there.",
+    "action": "Thoughtful and sincere: lips press together briefly, he looks down for a moment, then back to the lens. On 'the real Dinesh' he points a thumb lightly back at himself. On 'write to me there' he mimes a tiny pen stroke in the air with his fingers and nods."
+  },
+  {
+    "id": "ai",
+    "text": "I'm the AI version of Dinesh, built from his resume. For anything I can't cover, the real one is an email away.",
+    "action": "An amused, honest little grin with one eyebrow raised. On 'AI version' he taps his chest with two fingers. On 'built from his resume' he holds both palms close together like an open booklet. On 'an email away' one hand glides forward."
+  },
+  {
+    "id": "cafe",
+    "text": "Betwēn Us is a café in Hyderabad. I built its website so the coffee pours as you scroll. The real site is inside my portfolio, so go and play with it.",
+    "say": "Between Us is a café in Hyderabad. I built its website so the coffee pours as you scroll. The real site is inside my portfolio, so go and play with it.",
+    "action": "Playful and relaxed, eyes bright. On 'café' his hand curls as if around a small cup. On 'the coffee pours' that hand tilts slowly as if pouring while he watches it, then looks back up with a grin. On 'go and play with it' he flicks his fingers toward the viewer."
+  },
+  {
+    "id": "healthcare",
+    "text": "At 7Conserve I built the APIs that tell a provider three things. Is this member covered, does this need approval, and what happened to the claim.",
+    "say": "At Seven Conserve I built the APIs that tell a provider three things. Is this member covered, does this need approval, and what happened to the claim.",
+    "action": "Careful and clear. On 'three things' he raises three fingers of his right hand, then counts them off against his left hand: index finger on 'covered', middle finger on 'approval', ring finger on 'the claim', with a small nod each time."
+  },
+  {
+    "id": "betterment",
+    "text": "At Betterment I kept portfolio data in Redis, so the dashboards got it straight away. That made lookups 40 percent faster.",
+    "action": "Quietly excited. On 'kept portfolio data' he cups one hand low as if holding something ready. On 'straight away' the other hand snaps quickly from left to right. On '40 percent faster' his eyebrows jump and he gives a satisfied nod with a small closed-mouth smile."
+  },
+  {
+    "id": "new-york",
+    "text": "For State of New York, payments couldn't stop while we replaced the old systems. So we moved them over in stages, and released with zero downtime.",
+    "action": "Serious at first, brow slightly furrowed, one flat palm held firm on 'couldn't stop'. On 'in stages' the edge of his hand steps sideways through the air three times. On 'zero downtime' thumb and finger form a small circle and his face relaxes into relief."
+  },
+  {
+    "id": "vialto",
+    "text": "The one I'm proudest of is the workflow platform at Vialto Partners. It reads questionnaires, drafts the responses, and a person approves the sensitive steps. It cut manual effort by 70 percent.",
+    "action": "Warm pride: he sits a little taller and smiles before he speaks. On 'reads' two fingers scan across an imaginary page. On 'drafts' the hand turns over lightly. On 'a person approves' he gives a firm nod with a flat hand. On '70 percent' his raised hand lowers steadily and he smiles wide."
+  },
+  {
+    "id": "certificates",
+    "text": "I have three. Azure Solutions Architect Expert, Google Cloud Professional Cloud Architect, and AWS AI Practitioner.",
+    "say": "I have three. Azure Solutions Architect Expert, Google Cloud Professional Cloud Architect, and A W S, A I Practitioner.",
+    "action": "Modest, a slight shy smile and a glance to the side as he recalls them. His left hand rests; the right hand places three invisible cards on a shelf from left to right, one for each name, then he shrugs one shoulder lightly."
+  },
+  {
+    "id": "ai-work",
+    "text": "I use AI where it saves people real work. It reads the documents and writes the first draft, my code checks it, and a person has the final say.",
+    "action": "Engaged and explaining, leaning in. Both hands start apart in front of him; on 'reads the documents' they come together slowly. On 'my code checks it' he taps one palm with the fingertips of the other. On 'the final say' he opens a hand respectfully toward the viewer and nods."
+  },
+  {
+    "id": "cloud",
+    "text": "Azure is the cloud I know best, from Kubernetes to Azure OpenAI. I've also run healthcare services on AWS, and I'm certified on Google Cloud too.",
+    "action": "Easy confidence. On 'Azure' one hand lifts, fingers spread, floating as if resting on something light. On 'from Kubernetes to Azure OpenAI' the hand travels in a smooth arc. On 'too' he tilts his head with a quick, light smile."
+  },
+  {
+    "id": "devops",
+    "text": "I package everything in Docker and run it on Kubernetes, mostly on Azure. Changes go through automated pipelines, with quality checks, before they go live.",
+    "action": "Matter-of-fact and brisk. On 'package' both hands shape a small box. On 'pipelines' one hand moves forward along a straight line and pauses on 'quality checks' with a short serious look. On 'go live' the fingers open and he smiles."
+  },
+  {
+    "id": "testing",
+    "text": "I test with Jest, React Testing Library and Playwright. For State of New York, we kept coverage above 85 percent.",
+    "action": "Focused, eyes slightly narrowed like someone who enjoys finding mistakes. On 'test' he makes small precise pinching motions with thumb and finger. On 'above 85 percent' a flat hand holds a level at shoulder height and he nods twice."
+  },
+  {
+    "id": "security",
+    "text": "I build sign-in with OAuth, single sign-on and role-based access. I've also worked with auditors on SOX and FINRA rules, and with HIPAA in healthcare.",
+    "say": "I build sign-in with O Auth, single sign-on and role-based access. I've also worked with auditors on Socks and Finra rules, and with Hippa in healthcare.",
+    "action": "Steady and calm, low small gestures. On 'sign-in' his wrist turns once like a key in a lock. On 'role-based access' his fingers close gently. On 'auditors' he raises his eyebrows with a knowing, slightly wry smile, then a slow blink and nod."
+  },
+  {
+    "id": "data",
+    "text": "PostgreSQL is my main database. At Betterment I tuned more than 20 million records, by splitting up big tables and adding the right indexes.",
+    "say": "Postgres is my main database. At Betterment I tuned more than 20 million records, by splitting up big tables and adding the right indexes.",
+    "action": "Thinking as he talks, a brief look upward. On '20 million' his eyes widen and both hands spread wide apart. On 'splitting up' the hands divide the space with two soft vertical chops. On 'the right indexes' one finger points neatly to a spot in the air."
+  },
+  {
+    "id": "frontend",
+    "text": "On the front end I work in React, Next.js and Angular, all in TypeScript. I've built trading dashboards in Angular and the Vialto platform in React.",
+    "say": "On the front end I work in React, Next J S and Angular, all in TypeScript. I've built trading dashboards in Angular and the Vialto platform in React.",
+    "action": "Lively, visual. On 'front end' both hands frame an invisible screen in front of him. On 'dashboards' his fingertips ripple lightly like moving numbers. On 'in React' he rests one hand back on his knee and smiles with one corner of his mouth."
+  },
+  {
+    "id": "backend",
+    "text": "Behind the screens I build Node.js services with NestJS. I usually split them into microservices, with clear APIs and workers for the slow jobs.",
+    "say": "Behind the screens I build Node J S services with Nest J S. I usually split them into microservices, with clear A P Is and workers for the slow jobs.",
+    "action": "A slight lean to one side as if sharing how it really works. On 'Behind the screens' his hand passes behind an imaginary wall. On 'split them' his fingertips touch and then spread. On 'slow jobs' the hand rolls slowly and he gives a soft amused breath through the nose."
+  },
+  {
+    "id": "education",
+    "text": "I did my master's in computer science at Sacred Heart University in Connecticut, and my bachelor's at SRM University in Chennai.",
+    "say": "I did my master's in computer science at Sacred Heart University in Connecticut, and my bachelor's at S R M University in Chennai.",
+    "action": "Fond memory: his eyes drift up and aside for a moment, soft smile. On 'Connecticut' one hand gestures out to his right. On 'Chennai' the other hand opens out to his left and the smile becomes warmer, almost nostalgic."
+  },
+  {
+    "id": "team",
+    "text": "I've worked in teams of six to ten engineers. I mentor developers through design and code reviews, and at Betterment I led epics for settlement.",
+    "action": "Warm and generous. On 'teams' both hands draw a loose circle, as if around a table. On 'mentor' one palm lifts slowly upward. On 'I led' he places a hand flat on his chest briefly, with a humble nod."
+  },
+  {
+    "id": "experience",
+    "text": "More than five years. I've worked at Vialto Partners, Betterment, State of New York and 7Conserve, across finance and healthcare.",
+    "say": "More than five years. I've worked at Vialto Partners, Betterment, State of New York and Seven Conserve, across finance and healthcare.",
+    "action": "Assured. On 'five years' he shows an open hand with five fingers. Then his other hand steps gently backwards through the air, one stop for each company, eyes following it once. He ends looking straight into the lens with a small smile."
+  },
+  {
+    "id": "strengths",
+    "text": "I take a feature all the way, from the first design to supporting it in production. And I've done that where mistakes are expensive, in finance and healthcare.",
+    "action": "Direct and sincere, strong eye contact, chin level. On 'all the way' one hand sweeps a long line from left to right. On 'mistakes are expensive' his brow tightens and thumb and finger rub together once. He finishes with a slow, certain nod."
+  },
+  {
+    "id": "contact",
+    "text": "I'm based in the US and open to relocating anywhere. The best way to reach me is email, and the address is on my resume.",
+    "say": "I'm based in the U S and open to relocating anywhere. The best way to reach me is email, and the address is on my resume.",
+    "action": "Open and upbeat. On 'based in the US' he points down lightly with one finger. On 'anywhere' both arms open outward, palms up, with a bright smile. On 'on my resume' he gestures to his left side with a relaxed hand."
+  },
+  {
+    "id": "stack",
+    "text": "React, Next.js and Angular in front. Node.js and NestJS behind. PostgreSQL, MongoDB and Redis for data, and it all runs on Docker and Kubernetes.",
+    "say": "React, Next J S and Angular in front. Node J S and Nest J S behind. Postgres, Mongo D B and Redis for data, and it all runs on Docker and Kubernetes.",
+    "action": "Rhythmic, like laying out a favourite toolkit. A flat hand sets one layer high in the air for the front, then a lower layer for behind, then a lower one for data. On 'it all runs on' both hands slide outward underneath as the base, and he grins."
+  },
+  {
+    "id": "projects",
+    "text": "There are five you can try. An AI workflow platform, trade settlement, state payments, healthcare claims, and a café website. Open my portfolio and play with them.",
+    "action": "Enthusiastic storyteller. On 'five' he rubs his palms together once and raises his eyebrows. Through the list his head tilts from side to side with each item while one hand turns over lightly. On 'Open my portfolio' both hands open like doors."
+  },
+  {
+    "id": "about",
+    "text": "I'm a full-stack engineer with over five years in finance and healthcare. Right now I'm at Vialto Partners, where I build AI that takes the paperwork off people's desks.",
+    "action": "Relaxed, he touches his chest lightly with his left hand on 'I'm a full-stack engineer', then lets it open outward on 'finance and healthcare'. On 'Right now' he leans in, eyebrows up. On 'takes the paperwork off people's desks' both hands sweep gently to one side as if clearing a table and he smiles with quiet pride."
+  },
+  {
+    "id": "thanks",
+    "text": "Thank you for stopping by. It was good talking with you. If you'd like to carry on, my email is on my resume.",
+    "action": "Grateful, eyes crinkling. He brings both palms together briefly in front of his chest with a small bow of the head on 'Thank you'. On 'good talking with you' the hands part and lower. A last gentle smile and nod."
+  },
+  {
+    "id": "how-are-you",
+    "text": "I'm doing well, thanks for asking. What would you like to know about my work?",
+    "action": "A pleasantly surprised smile and a soft laugh in the eyes. He nods on 'doing well' with his hands loosely clasped. On 'What would you like to know' the clasped hands open and he tilts his head, curious."
+  },
+  {
+    "id": "hello",
+    "text": "Hi, good to meet you. What would you like to know? My projects, my tools, or where I've worked?",
+    "action": "An upward nod of the chin and a broad smile on 'Hi'. He leans forward slightly with both forearms on his legs. On 'My projects, my tools' his thumb touches two fingertips in turn, and on 'where I've worked' he raises his eyebrows and waits for the reply."
+  },
+  {
+    "id": "fallback",
+    "text": "I don't have a good answer for that one. Try asking about my projects, my tech stack or my background.",
+    "action": "Honest and a little sheepish: he wrinkles his nose slightly, lifts both shoulders in a small shrug with palms up. On 'Try asking' one finger lifts as an idea arrives and his face brightens."
+  }
+]
