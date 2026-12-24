@@ -1,0 +1,109 @@
+'use client';
+import { useCall } from '@/lib/use-call';
+import { useConversation } from '@/lib/use-conversation';
+import { usePathname, useRouter } from 'next/navigation';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { AskPopup } from './AskPopup';
+import { CallWindow } from './CallWindow';
+import { ResumeDialog } from './ResumeDialog';
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** The middle of what was clicked, so that panels and colour can grow out of it. */
+export function centre(event: MouseEvent<HTMLElement>): Point {
+  const box = event.currentTarget.getBoundingClientRect();
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+}
+
+interface Stage {
+  conversation: ReturnType<typeof useConversation>;
+  call: ReturnType<typeof useCall>;
+  /** Sends a typed message. The answer is written, never spoken. */
+  type(text: string): void;
+  go(href: string, from: Point): void;
+  openAsk(from: Point, question?: string): void;
+  openResume(from: Point): void;
+}
+
+const StageContext = createContext<Stage | null>(null);
+export const useStage = () => useContext(StageContext)!;
+
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EASE = 'cubic-bezier(.65,0,.2,1)';
+
+/** Everything that outlives a page: the conversation, the call, the popups and the blue wash between pages. */
+export function StageProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const path = usePathname();
+  const conversation = useConversation();
+  const { ask, interrupt } = conversation;
+  const call = useCall(ask, interrupt);
+  const [popup, setPopup] = useState<{ name: 'ask' | 'resume' | null; from?: Point }>({ name: null });
+  const [heading, setHeading] = useState<string | null>(null);
+  const wash = useRef<HTMLDivElement>(null);
+  const arrived = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    arrived.current?.();
+  }, [path]);
+
+  const go = useCallback(
+    async (href: string, { x, y }: Point) => {
+      if (arrived.current) return;
+      const arrival = new Promise<void>((resolve) => {
+        arrived.current = resolve;
+        setTimeout(resolve, 8000); // never leave the page covered
+      });
+      setHeading(href);
+      setPopup({ name: null });
+      const cover = wash.current!;
+      const moving = !calm();
+      if (moving) {
+        cover.hidden = false;
+        const grow = [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(150vmax at ${x}px ${y}px)` }];
+        await cover.animate(grow, { duration: 650, easing: EASE, fill: 'forwards' }).finished;
+      }
+      router.push(href);
+      await arrival;
+      arrived.current = null;
+      setHeading(null);
+      if (moving) {
+        const lift = [{ transform: 'none', borderRadius: '0' }, { transform: 'translateY(-101%)', borderRadius: '0 0 50% 50% / 0 0 18% 18%' }];
+        await cover.animate(lift, { duration: 750, easing: EASE, fill: 'forwards' }).finished;
+        cover.hidden = true;
+        cover.getAnimations().forEach((animation) => animation.cancel());
+      }
+    },
+    [router],
+  );
+
+  const { live, jumpIn } = call;
+  const type = useCallback(
+    (text: string) => {
+      if (live) jumpIn();
+      void ask(text);
+    },
+    [ask, jumpIn, live],
+  );
+
+  const openAsk = (from: Point, question?: string) => {
+    setPopup({ name: 'ask', from });
+    if (question) type(question);
+  };
+  const openResume = (from: Point) => setPopup({ name: 'resume', from });
+  const close = () => setPopup((now) => ({ ...now, name: null }));
+
+  const away = path !== '/' || (heading !== null && heading !== '/');
+  return (
+    <StageContext value={{ conversation, call, type, go, openAsk, openResume }}>
+      <div id="page">{children}</div>
+      <div id="wash" ref={wash} hidden aria-hidden="true" />
+      <AskPopup open={popup.name === 'ask'} from={popup.from} onClose={close} />
+      <ResumeDialog open={popup.name === 'resume'} from={popup.from} onClose={close} />
+      {away && call.status !== 'idle' && <CallWindow />}
+    </StageContext>
+  );
+}

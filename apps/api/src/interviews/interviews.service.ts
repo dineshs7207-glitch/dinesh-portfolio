@@ -101,7 +101,7 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
   }
 
   private async requireInterview(id: string) {
-    if (!(await this.repository.exists(id))) throw new NotFoundException('Interview not found');
+    if (!(await this.repository.exists(id))) throw new NotFoundException('Conversation not found');
   }
 
   private async limitVisitor(visitor: string) {

@@ -1,31 +1,27 @@
-import { DownloadIcon, PlusIcon } from '@/components/icons';
-import { certifications, education, headlineNumbers, jobs, person, projects, skills } from '@portfolio/profile';
+import { AskButton, GoLink, ResumeButton } from '@/components/actions';
+import { PlusIcon } from '@/components/icons';
+import { Work } from '@/components/Work';
+import { certifications, education, headlineNumbers, jobs, person, skills } from '@portfolio/profile';
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import Link from 'next/link';
+import { Suspense } from 'react';
 
 export const metadata: Metadata = { title: 'Portfolio', description: person.intro };
-
-const ResumeButton = () => (
-  <a className="btn" href="/resume.pdf" download="Dinesh-Sarikonda-Resume.pdf">
-    Download resume <DownloadIcon />
-  </a>
-);
 
 export default function Portfolio() {
   return (
     <div id="site">
       <div className="wrap">
         <nav className="nav glass" aria-label="Sections">
-          <Link className="me" href="/portfolio">
+          <GoLink className="me" href="/" label="Back to the start">
             <Image src="/face.jpg" alt="" width={40} height={40} />
             {person.name}
-          </Link>
+          </GoLink>
           <a href="#work">Work</a>
           <a href="#experience">Experience</a>
           <a href="#skills">Skills</a>
           <a href="#contact">Contact</a>
-          <Link className="btn dark" href="/">Talk to me</Link>
+          <AskButton className="btn dark">Let's talk</AskButton>
         </nav>
 
         <main>
@@ -38,12 +34,12 @@ export default function Portfolio() {
                 <ResumeButton />
               </div>
             </div>
-            <Link className="shot glass" href="/">
-              <div>
+            <AskButton className="shot glass">
+              <span className="frame">
                 <Image src="/room.jpg" alt={`${person.name} seated on a white sofa`} fill priority sizes="(max-width: 860px) 100vw, 600px" />
-              </div>
+              </span>
               <span className="btn">Ask me anything</span>
-            </Link>
+            </AskButton>
           </div>
 
           <ul className="nums glass">
@@ -54,28 +50,7 @@ export default function Portfolio() {
 
           <section id="work">
             <h2>Work I&apos;m proud of</h2>
-            {projects.map((project) => (
-              <article className="job glass" key={project.id}>
-                <div>
-                  <small>{project.company}</small>
-                  <h3>{project.title}</h3>
-                  <p>{project.summary}</p>
-                  <div className="stat">
-                    {project.stats.map(([value, label]) => (
-                      <div key={label}><b>{value}</b>{label}</div>
-                    ))}
-                  </div>
-                  <div className="row">
-                    <Link className="btn" href={`/?ask=${project.id}`}>Ask me about this</Link>
-                  </div>
-                </div>
-                <ul className="flow">
-                  {project.flow.map(([step, tech]) => (
-                    <li key={step}>{step}<span>{tech}</span></li>
-                  ))}
-                </ul>
-              </article>
-            ))}
+            <Suspense><Work /></Suspense>
           </section>
 
           <section id="experience">
@@ -126,7 +101,7 @@ export default function Portfolio() {
                 <a href={person.linkedin}>linkedin.com/in/dineshsarikonda</a>
               </p>
               <div className="row">
-                <Link className="btn dark" href="/">Talk to me</Link>
+                <AskButton className="btn dark">Let's talk</AskButton>
                 <ResumeButton />
               </div>
             </div>

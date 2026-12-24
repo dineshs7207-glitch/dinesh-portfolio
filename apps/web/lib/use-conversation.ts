@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, askQuestion, loadInterview, startInterview, type Message } from './interview-api';
+import { ApiError, askQuestion, loadInterview, startInterview, type Message } from './conversation-api';
 
 const KEY = 'interview-id';
 const remember = (id: string | null) => {
@@ -19,8 +19,10 @@ const recall = () => {
   }
 };
 
-/** The conversation: restores it after a reload, asks questions, and lets a new question interrupt an answer. */
-export function useInterview(onAnswer: (text: string, finished: boolean) => void) {
+type OnAnswer = (answer: string, finished: boolean) => void;
+
+/** The conversation, shared by chat and calls. Restores it after a reload and lets a new question interrupt an answer. */
+export function useConversation() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [thinking, setThinking] = useState(false);
   const id = useRef<string | null>(null);
@@ -48,7 +50,7 @@ export function useInterview(onAnswer: (text: string, finished: boolean) => void
   }, []);
 
   const ask = useCallback(
-    async (question: string) => {
+    async (question: string, onAnswer?: OnAnswer) => {
       const text = question.trim();
       if (!text) return;
       interrupt();
@@ -64,7 +66,7 @@ export function useInterview(onAnswer: (text: string, finished: boolean) => void
           if (abort.signal.aborted) return;
           setThinking(false);
           show(answer);
-          onAnswer(answer, false);
+          onAnswer?.(answer, false);
         });
       };
       try {
@@ -73,14 +75,17 @@ export function useInterview(onAnswer: (text: string, finished: boolean) => void
           id.current = null; // the saved conversation has expired: start a fresh one
           return send();
         });
-        if (!abort.signal.aborted) onAnswer(answer, true);
+        if (!abort.signal.aborted) onAnswer?.(answer, true);
       } catch (error) {
-        show(error instanceof TypeError ? 'I lost the connection for a moment. Please ask me again.' : (error as Error).message);
+        if (abort.signal.aborted) return;
+        const message = error instanceof TypeError ? 'I lost the connection for a moment. Please ask me again.' : (error as Error).message;
+        show(message);
+        onAnswer?.(message, true);
       } finally {
         if (!abort.signal.aborted) setThinking(false);
       }
     },
-    [interrupt, onAnswer],
+    [interrupt],
   );
 
   const reset = useCallback(() => {

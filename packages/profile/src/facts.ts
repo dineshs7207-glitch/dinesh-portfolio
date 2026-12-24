@@ -8,6 +8,24 @@ export interface Project {
   stats: [value: string, label: string][];
   flow: [step: string, tech: string][];
   question: string;
+  about: string[];
+  did: string[];
+  stack: string[];
+  try: Live | Demo;
+}
+
+/** A public website, shown running beside the project's write-up. */
+export interface Live {
+  kind: 'site';
+  url: string;
+  source: string;
+  image: string;
+}
+
+/** A small working model with made-up data, for systems that belong to an employer. */
+export interface Demo {
+  kind: 'cases' | 'trades' | 'payments' | 'claims';
+  hint: string;
 }
 
 export interface Job {
@@ -27,15 +45,16 @@ export const person = {
   headline: 'I build finance platforms and the AI that runs their paperwork.',
   intro:
     'Senior full-stack engineer with 5+ years across fintech, wealth management, public-sector finance and healthcare. React and Angular in front, Node.js and NestJS behind, on Azure, AWS and GCP.',
+  callGreeting: "Hi, this is Dinesh's AI version. What would you like to talk about?",
   greeting:
-    "Hello, I'm the AI version of Dinesh. Ask me any interview question, or open my portfolio to see the full work.",
+    "Hi, I'm the AI version of Dinesh. Let's talk. Type a message, or call me and we'll speak.",
 };
 
 export const suggestedQuestions = [
   'Tell me about yourself',
   'What is your tech stack?',
   'What project are you proudest of?',
-  'Why should we hire you?',
+  'How do you use AI in your work?',
 ];
 
 export const headlineNumbers: [string, string][] = [
@@ -46,6 +65,39 @@ export const headlineNumbers: [string, string][] = [
 ];
 
 export const projects: Project[] = [
+  {
+    id: 'betwen-us',
+    company: 'Betwēn Us, a café in Hyderabad',
+    title: 'A café website that moves as you scroll',
+    summary:
+      'A motion-led site with a film of a coffee being poured, a drink picker and the full 90-item menu with search and filters.',
+    stats: [['90', 'menu items, searchable'], ['Two taps', 'to order, call or get directions']],
+    flow: [
+      ['Coffee pours as you scroll', 'GSAP, ScrollTrigger'],
+      ['Pick a drink', 'React, Framer Motion'],
+      ['Search the menu', 'Next.js, TypeScript'],
+      ['Goes live on every push', 'GitHub Actions'],
+    ],
+    question: 'Tell me about the Betwēn Us café website.',
+    about: [
+      'Betwēn Us is a café in Kondapur, Hyderabad. The site is meant to feel like the place: calm, warm and a little playful.',
+      'The motion tells the story, and the useful things stay close. Menu, ordering, calling and directions are never more than two taps away.',
+    ],
+    did: [
+      'Tied a short coffee film to the scroll, so the visitor pours the cup.',
+      'Built a drink picker with arrows, swipe and thumbnails.',
+      'Built the menu page with tabs, filters, live search and links you can share.',
+      'Kept it usable without motion, by keyboard and on small phones.',
+      'Set up GitHub Actions to check, build and publish every change.',
+    ],
+    stack: ['Next.js 14', 'React 18', 'TypeScript', 'Tailwind CSS', 'GSAP', 'Lenis', 'Framer Motion', 'GitHub Actions'],
+    try: {
+      kind: 'site',
+      url: 'https://dineshs7207-glitch.github.io/BetweenUs/',
+      source: 'https://github.com/dineshs7207-glitch/BetweenUs',
+      image: '/projects/betwen-us.jpg',
+    },
+  },
   {
     id: 'vialto',
     company: 'Vialto Partners',
@@ -61,6 +113,18 @@ export const projects: Project[] = [
       ['A person approves', 'Human in the loop'],
     ],
     question: 'Tell me about the AI workflow platform you built at Vialto Partners.',
+    about: [
+      'Vialto Partners handles global mobility, tax and immigration cases. Each case starts with a long questionnaire and ends with documents that have to be right.',
+      'This platform runs that path. Software does the reading, routing and drafting, and a person approves the sensitive steps.',
+    ],
+    did: [
+      'Built the workflow automation platform with Node.js, NestJS and Orkes Conductor, with automated retries.',
+      'Built document pipelines that combine OCR, Azure OpenAI and backend validation.',
+      'Integrated case records, with state kept consistent in PostgreSQL.',
+      'Deployed on AKS with Redis and API Management, cutting operating costs by 30%.',
+    ],
+    stack: ['React 19', 'Next.js', 'NestJS', 'Orkes Conductor', 'Azure OpenAI', 'OCR', 'PostgreSQL', 'Kafka', 'AKS'],
+    try: { kind: 'cases', hint: 'Pick a case, run it, then approve the draft or send it back.' },
   },
   {
     id: 'betterment',
@@ -76,6 +140,19 @@ export const projects: Project[] = [
       ['Advisor sees it live', 'Angular, NgRx, Redis'],
     ],
     question: 'How did you make portfolio lookups 40% faster at Betterment?',
+    about: [
+      'Betterment is a digital wealth manager. A trade has to pass its checks, clear, settle and match the ledger before anyone can trust the number on a dashboard.',
+      'I worked on the services along that path, and on the dashboards where advisors and portfolio managers see the result.',
+    ],
+    did: [
+      'Led epics for transaction matching, settlement reconciliation and ledger balancing across custodians.',
+      'Designed the microservices with Domain-Driven Design and CQRS.',
+      'Cached portfolio data in Redis, which made lookups 40% faster.',
+      'Tuned datasets of more than 20 million records with partitioning and composite indexes.',
+      'Built anomaly detection with Azure Cognitive Services to flag suspicious transactions.',
+    ],
+    stack: ['Angular 15', 'NgRx', 'RxJS', 'NestJS', 'PostgreSQL', 'SQL Server', 'Redis', 'Azure Service Bus', 'Terraform'],
+    try: { kind: 'trades', hint: 'Place an order and watch it get checked, cleared and settled. Try one that is too big.' },
   },
   {
     id: 'state-of-ny',
@@ -91,6 +168,47 @@ export const projects: Project[] = [
       ['Watched in production', 'AppDynamics'],
     ],
     question: 'How did you get zero-downtime releases for State of NY?',
+    about: [
+      'The accounting and treasury applications were old, and payments could not stop while they were being replaced.',
+      'We moved them into Node.js microservices in stages, and released new versions while payments kept running.',
+    ],
+    did: [
+      'Modernized accounting and treasury applications into Node.js microservices.',
+      'Used ActiveMQ to decouple the payment services.',
+      'Released through Docker on Azure Kubernetes Service with Jenkins and Azure DevOps pipelines.',
+      'Built Angular dashboards for fund disbursements, revenue and budgets.',
+      'Kept test coverage above 85%, and worked with auditors on GAAP, SOX and NIST standards.',
+    ],
+    stack: ['Angular', 'NestJS', 'ActiveMQ', 'Docker', 'AKS', 'Jenkins', 'Azure DevOps', 'Azure Machine Learning', 'AppDynamics'],
+    try: { kind: 'payments', hint: 'Release version 2 while payments are running. Tap a server to stop it.' },
+  },
+  {
+    id: 'healthcare',
+    company: '7Conserve IT Solutions, healthcare client',
+    title: 'Member eligibility, prior authorization and claims',
+    summary:
+      'Enrollment, claims and provider systems brought up to date, with APIs that answer eligibility and authorization questions in real time.',
+    stats: [['HIPAA', 'compliant on AWS'], ['Real-time', 'eligibility checks']],
+    flow: [
+      ['Member is checked', 'NestJS, PostgreSQL'],
+      ['Authorization is checked', 'REST APIs'],
+      ['Claim is decided', 'Node.js, Express'],
+      ['Provider is notified', 'Lambda, SQS'],
+    ],
+    question: 'What did you build for the healthcare client?',
+    about: [
+      'A provider needs to know three things quickly: is this member covered, does this service need approval first, and what happened to the claim.',
+      'I built APIs that answer those questions, and the dashboards that providers and care coordinators use.',
+    ],
+    did: [
+      'Built NestJS APIs for eligibility, prior authorization and claims submission.',
+      'Built responsive, accessible React dashboards for providers and care coordinators.',
+      'Sent claim and eligibility updates through AWS Lambda and Amazon SQS.',
+      'Ran the services on Amazon ECS with Fargate, in line with HIPAA.',
+      'Tuned PostgreSQL queries, indexes and schemas to cut report latency.',
+    ],
+    stack: ['React', 'NestJS', 'Express', 'PostgreSQL', 'ECS Fargate', 'Lambda', 'SQS', 'S3', 'CloudWatch'],
+    try: { kind: 'claims', hint: 'Choose a member and a service, then submit the claim.' },
   },
 ];
 

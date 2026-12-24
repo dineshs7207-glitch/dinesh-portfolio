@@ -1,6 +1,10 @@
-# Dinesh Sarikonda: interview portfolio
+# Dinesh Sarikonda: let's talk
 
-Visitors meet Dinesh on a sofa, ask him anything by typing or talking, and an AI version of him answers in text and out loud. One click opens the full portfolio.
+Visitors meet Dinesh on a sofa and talk to an AI version of him.
+
+- **Message:** type, or press the microphone and speak. Speech is typed into the box, and nothing is sent until the visitor presses send. Answers to messages are silent.
+- **Call:** press the phone button for a spoken, back-and-forth call that lasts until someone hangs up. Open the portfolio during a call and it becomes a small window to drag and resize.
+- **Portfolio:** every project opens as a write-up beside something to use. Betwēn Us is the live website; the employer projects are small demos with made-up data.
 
 ## Stack
 
@@ -63,5 +67,5 @@ npm run build && npm run test:e2e
 - **Cost guards:** 20 requests per visitor per 10 minutes, and 500 AI answers a day. After that, or if Azure or Redis fails, visitors get prepared answers.
 - **Privacy:** questions and answers are stored without names or addresses, and deleted after 30 days (`RETENTION_DAYS`).
 - **Proxy:** in production, put one HTTPS proxy in front of `web` that sets `X-Forwarded-For`. Browsers only allow the microphone on HTTPS.
-- **Microphone and voice** use the visitor's browser. Typing works everywhere; the microphone does not work in every browser.
+- **Dictation, calls and the voice** use the visitor's browser, best in Chrome and Edge. Some browsers send the sound to their maker to turn it into text. Typing works everywhere.
 - **`apps/web/public/resume.pdf`** is public. The phone number was left out of it on purpose.
