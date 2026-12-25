@@ -174,6 +174,16 @@ describe('interviews', () => {
     expect((await ask(id, 'Do you know Angular?', { spoken: true })).last.source).toBe('prepared');
   });
 
+  it('asks to hear it again when the model can make nothing of it, and never says the code word', async () => {
+    ai.talksFreely = true;
+    ai.words = ['AG', 'AIN', '. I am guessing now that they meant something. '];
+    const id = await start();
+    const told = async () => (await ask(id, 'table seven green running', { spoken: true })).text;
+    const [one, two] = [await told(), await told()];
+    expect(answerIdOf(one)).toBe('say-again');
+    expect(answerIdOf(two)).toBe('say-again-help');
+  });
+
   it('can only be heard saying what he has just said', async () => {
     const voice = createServer((_, res) => res.end(Buffer.concat([Buffer.from('RIFF\xff\xff\xff\xffWAVEfmt ', 'latin1'), Buffer.alloc(20), Buffer.from('data\xff\xff\xff\xff', 'latin1'), Buffer.alloc(100)]))).listen(0);
     Object.assign(config, { voiceUrl: `http://127.0.0.1:${(voice.address() as AddressInfo).port}` });
@@ -350,7 +360,7 @@ describe('talking with him', () => {
   it('makes nothing up about his life or his tools, and asks something back only now and then', () => {
     const settled = (text: string) => answerIdOf(settledAnswer(text, { spoken: true, said: [] }) ?? '');
     expect(['Do you have a dog?', 'what is your shoe size', 'are you married', 'Did the owners like it?'].map(settled)).toEqual(['not-known', 'not-known', 'not-known', 'not-known']);
-    expect(settled('blue the for carrot when')).toBe('fallback');
+    expect(settled('blue the for carrot when')).toBe('say-again');
     expect(['who is this for and how does it work', 'what are you good at', 'do you know Java'].map(settled)).toEqual([undefined, undefined, undefined]);
     expect(notesFor('do you know Java?')).toContain('not worked with Java');
     expect(notesFor('do you know JavaScript?')).toBe('');
@@ -359,6 +369,18 @@ describe('talking with him', () => {
     expect(mayAsk(['Sure. Want to see it?', 'It took a while.', 'Mostly React.'])).toBe(true);
     expect(asksTooMuch('What about you?', ['Really?'], 'It was fun.')).toBe(true);
     expect(asksTooMuch('Which one do you mean?', ['Really?'], '')).toBe(false);
+  });
+
+  it('matches what it heard to what he knows, and asks nicely when nothing fits', () => {
+    const asked = (text: string, said: string[] = []) => settledAnswer(text, { spoken: true, said });
+    for (const [heard, meant] of [['open the sartifications', 'certificates'], ['tell me about your eggs perience', 'your experience'], ['show me the ad you caisson', 'education'], ['your tech stag', 'tech stack']]) expect(mend(heard)).toContain(meant);
+    for (const fine of ['are you satisfied with it', 'the location of the office', 'take stock of it', 'she was certified']) expect(mend(fine)).toBe(fine);
+    expect(answerIdOf(asked('open the kitchen')!)).toBe('which-place');
+    expect(asked('open something interesting')).toBeUndefined();
+    const first = asked('blue the for carrot when')!;
+    expect(first).toMatch(/^Sorry, can you repeat/);
+    expect(answerIdOf(asked('blue the for carrot when', [first])!)).toBe('say-again-help');
+    expect(answerIdOf(asked('blue the for carrot when', [first, 'Mostly React.'])!)).toBe('say-again');
   });
 
   it('lets the visitor finish the sentence', () => {

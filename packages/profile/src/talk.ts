@@ -1,5 +1,7 @@
-import { answerText, sayAgain, subjectOf, waysToSay, type Context } from './answers';
+import { answerIdOf } from './films';
+import { answerText, sayAgain, subjectOf, type Context } from './answers';
 import { certifications, education, jobs, person, projects, skills, type Project } from './facts';
+import { mend } from './mend';
 import { projectMeant } from './names';
 
 /**
@@ -17,7 +19,7 @@ How you talk:
 - Never say the same thing twice. Asked again, tell a different detail. Start every answer with different words.
 - React like a person before or while you answer: be amused, surprised or pleased when it fits. Be curious about them too, but only ask something back when your notes say so. A question ends the answer, and is about what they just said.
 - Words in square brackets before a question are your own notes. Use them, and never mention them.
-- They speak to you through a microphone, often with an accent, so words may be misheard. Go by what they most likely mean, and never point out a wrong word. If it makes no sense at all, ask back warmly about the part you did hear, and guess what they meant.
+- They speak to you through a microphone, often with an accent, so words may be misheard. Go by what they most likely mean, and never point out a wrong word. If it is only a jumble of words with no meaning you can find, answer with the single word AGAIN and nothing else. Never guess what a jumble means. Greetings, small talk and short remarks are not a jumble.
 - Only say what the facts below say. Never make up a hobby, a number, a date, a company, a story or an opinion about a person. If the facts don't cover it, say so honestly in a light way, never with the same words twice. Saying you don't know is always better than guessing. Then tell them the closest thing you do know. Offer your email only once in a conversation.
 - They are getting to know you, so don't offer to help them. Asked how you are, say something short and warm, then ask what they'd like to hear about.
 - Asked about a tool that isn't listed below, say plainly that you haven't used it in these jobs, and name the closest one you have. You have over five years of experience in total: never give years for a single tool.
@@ -48,6 +50,16 @@ const PERSONAL = /\b(you|your)\b.*\b(dogs?|cats?|pets?|shoes?|married|single|wif
 const OPINION = /\b(did|do|does|were|are|was) (the |your |his |their )?(\w+ )?(owners?|clients?|customers?|users?|people|they|boss|manager|caf[eé]|team)\b.*\b(like[ds]?|love[ds]?|enjoy\w*|happy|pleased|satisfied|impressed|think|say)\b|\b(what|how) (was|is|were) (the |their )?(feedback|reaction|reviews?)\b/i;
 /** Two little words that never stand together: "blue the for carrot when". That was noise, not a question. */
 const NOISE = /\b(the|a|an|my|your)\s+(the|a|an|for|of|and|or|to|is|are|when|by|with|from|because)\b|\b(for|of|with|from)\s+(of|when|is|are)\b/i;
+/** "Open the kitchen": an order to go somewhere that is not on this site. */
+const NOWHERE = /^(?:(?:ok|okay|hey|so|now|please|can you|could you|just|dinesh|i want to|let's)[ ,]+)*(?:(?:open|go to|take me to|bring me to|navigate to|move to|jump to)(?: up)? (?!.*\b(?:something|anything|what|how|why|source|about)\b)(?:[\w']+ ?){1,4}|show me (?:the |your )?(?:[\w']+ ){1,2}(?:page|section|project|app))[.?!]*$/i;
+/** He did not understand. The second time in a row he makes it easier for them. */
+export function pardon(said: string[] = []): string {
+  const last = answerIdOf(said.at(-1) ?? '');
+  return sayAgain(last === 'say-again' || last === 'say-again-help' || last === 'which-place' ? 'say-again-help' : 'say-again', said);
+}
+/** What the model answers when it can make nothing of the question. */
+export const LOST = /^\W*AGAIN\b/;
+
 /** Languages and tools people ask about that he has not worked with. */
 const OTHERS = ['Java', 'Kotlin', 'Swift', 'Rust', 'Golang', 'PHP', 'Laravel', 'Ruby', 'Rails', 'C#', '.NET', 'C++', 'Scala', 'Django', 'Flask', 'Spring Boot', 'Vue', 'Svelte', 'Flutter', 'Salesforce', 'SAP', 'WordPress', 'Tableau', 'Snowflake', 'Unity', 'COBOL'];
 const plain = (word: string) => word.replace(/[.+#]/g, '\\$&');
@@ -58,7 +70,8 @@ const notMine = OTHERS.filter((tool) => !new RegExp(`(?<![\\w.])${plain(tool)}(?
 export function settledAnswer(question: string, context: Context): string | undefined {
   const id = START.test(question) ? 'private' : subjectOf(question, context);
   if ((id === 'not-known' || id === 'fallback') && (PERSONAL.test(question) || OPINION.test(question))) return sayAgain('not-known', context.said, context.spoken);
-  if (id === 'fallback' && NOISE.test(question)) return sayAgain('fallback', [...waysToSay('fallback').slice(0, 3), ...(context.said ?? [])]); // the first three say "I don't know", not "say that again"
+  if (id === 'fallback' && NOISE.test(question)) return pardon(context.said);
+  if (id === 'fallback' && NOWHERE.test(mend(question).trim())) return sayAgain('which-place', context.said);
   if (id === 'private' || id === 'ai' || id.startsWith('show-') || POLITICS.test(question)) {
     return sayAgain(answerText(id) && id !== 'fallback' ? id : 'off-topic', context.said, context.spoken);
   }

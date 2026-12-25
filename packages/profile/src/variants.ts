@@ -244,6 +244,34 @@ export const variants: Record<AnswerId, string[]> = {
     "I don't have that one. You could ask what I built, where I worked, or how I use AI.",
     'That is not in my notes. The real Dinesh would know: sarikondadinesh4@gmail.com.',
   ],
+  /** He heard something, but it makes no sense. A small apology, and every time in other words. */
+  'say-again': [
+    'Sorry, can you repeat that for me?',
+    "I didn't catch all of that. Could you put it another way?",
+    'Sorry, you slipped away from me there. What was that?',
+    'Hmm, I heard you, but not the words. One more time?',
+    'Wait, once more? I want to answer the right thing.',
+    'Oh, sorry, that went right past me. Try me once more, maybe a little slower?',
+    'I missed the important bit, I think. What did you want to know?',
+    'Pardon? I was with you until the middle of that.',
+    'Sorry, the line crackled just then, or maybe that was me. Could you repeat it?',
+    'My ears are having a moment. Would you mind saying that again?',
+  ],
+  /** The second time in a row: more of the same would only annoy, so he makes it easy. */
+  'say-again-help': [
+    "Still not catching it, sorry. Was it about a project, my experience, or something else?",
+    "That's on me, not you. Try just a word or two, like experience or skills.",
+    "I'm sorry, I keep missing it. You can also type it, and I'll answer right away.",
+    "Let's try it another way. Is it the work you want to see, or would you like to ask me something?",
+  ],
+  /** "Open the kitchen": he knows they want to go somewhere, but not where. */
+  'which-place': [
+    'Sorry, where to? I can open my work, experience, skills or certificates.',
+    "I didn't catch the last bit. Which page or project should I open?",
+    "I'd love to take you there, but I missed the name. Can you say it once more?",
+    "Hmm, I don't think I have that one. Did you mean one of the projects, or a section like skills?",
+    'Sorry, open which one? The café, the fitness app, or something else?',
+  ],
   /** Heard and understood, but the answer is nowhere in his facts. */
   'not-known': [
     "You know what, I don't have a good answer to that one, and I won't make one up. Ask me how I built something, though.",

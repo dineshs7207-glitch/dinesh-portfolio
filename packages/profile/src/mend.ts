@@ -3,7 +3,7 @@
  * that sound like, or are nearly, something he knows become that word. Ordinary English words are left alone.
  */
 const WORDS = `scroll down project projects portfolio website screenshots screenshot resume contact education experience skills skill
-certificates explain question questions fitness workout exercise balam betterment vialto nexora healthcare cafe coffee between
+certificates certification certifications explain question questions fitness workout exercise balam betterment vialto nexora healthcare cafe coffee between
 conserve government payments treasury trading investment medical insurance immigration workflow continue previous another
 navigate bottom faster slower everything entire through section github angular react typescript javascript kubernetes docker
 postgres redis kafka azure mongodb microservices architecture database`.split(/\s+/);
@@ -42,6 +42,11 @@ const HEARD: [RegExp, string][] = [
   [/\b(?:skil+s?|skeel+s?|is ?kills|schools|scales) section\b/gi, 'skills section'],
   [/\b(my|your|the|to) (?:skeels?|skils?|iskills?|eskills?|kills)\b/gi, '$1 skills'],
   [/\b(?:walk|work|wok|vok|vork) me (?:through|threw|thru|to|true|tru)\b/gi, 'walk me through'],
+  [/\b(?:eggs?|x|ex|axe|hex) ?s?(?:perien[cs]e?|pirience|peerience|periance|perions|peer ?ience|experience)\b/gi, 'experience'],
+  [/\b(?:edu|ad|at|et|head) ?(?:you|u|jew|ju)? ?(?:caisson|cation|kation|kesan|caution|cashin)\b/gi, 'education'],
+  [/\b(?:sir|sur|sar|ser|shirt|cert|satis?) ?(?:tif\w*|if i ?c\w*|ificat\w*)(?: ?(?:cates?|cats?|kits?|cations?))?\b/gi, 'certificates'],
+  [/\b(?:tech|tek|tack|deck) (?:stag|stuck|stake|stake|steak|stacked|stock|tack)\b/gi, 'tech stack'],
+  [/\bhole (?=project|thing|story|site|website)/gi, 'whole '],
   [/\b(?:hang|hung|hank) (?:up|app|of)\b/gi, 'hang up'],
 ];
 

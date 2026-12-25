@@ -3,7 +3,7 @@
  * Build packages/profile first. OLLAMA_URL and VOICE_URL say where they run: node scripts/talk-check.mjs gemma4:e2b@3 llama3.2:3b@2 (@ sets the threads)
  */
 import { createRequire } from 'node:module';
-const { mend, notesToSelf, settledAnswer, asksTooMuch, saidBefore, talkPrompt, fitToSay, sentencesIn, MOST_SENTENCES } = createRequire(import.meta.url)('../packages/profile');
+const { mend, notesToSelf, settledAnswer, asksTooMuch, saidBefore, pardon, LOST, talkPrompt, fitToSay, sentencesIn, MOST_SENTENCES } = createRequire(import.meta.url)('../packages/profile');
 const OLLAMA = process.env.OLLAMA_URL ?? 'http://localhost:11434';
 const VOICE = process.env.VOICE_URL;
 /** Each talk: the project that is open, then what the visitor says, mistakes of the speech recognition included. */
@@ -14,6 +14,9 @@ const talks = [
   ['vialto', 'So how does it actually work?', 'What if the AI makes a mistake?', 'what was your part in it'],
   ['betterment', 'How did you make the look ups faster?', 'Can you explain that in simple words?'],
   ['', 'Do you know Java?', 'Which project are you proudest of and why?', 'What would your team say about you?', 'what sertificates do you have'],
+  ['', 'table seven green running', 'purple monkey seven dish', 'that is really cool', 'I run a small bakery', 'is it raining there', 'floor window eating sixteen paper'],
+  ['', 'open the kitchen', 'what about scaling', 'my name is Ramesh', 'clouds he would running fast tree', 'sounds good to me', 'tell me something interesting'],
+  ['vialto', 'explain the retry thing', 'and after that', 'cheese laptop is when banana goes', 'who checks it at the end'],
   ['', 'Hi, I am Priya, I hire for a bank.', 'Tell me about your payments work', 'Tell me about your payments work', 'What is your shoe size?', 'Do you have a dog?', 'blue the for carrot when'],
 ];
 const seconds = (since) => `${((Date.now() - since) / 1000).toFixed(1)}s`;
@@ -68,12 +71,14 @@ for (const choice of process.argv.slice(2)) {
           const event = JSON.parse(line);
           if (event.done) end = event;
           pending += event.message?.content ?? '';
+          if (!said.length && LOST.test(pending)) continue;
           const { whole, rest } = sentencesIn(pending, !said.length);
           pending = rest;
           whole.forEach(say);
         }
       }
-      if (!enough()) say(pending);
+      if (!said.length && LOST.test(pending)) said.push(`${pardon(before)} (AGAIN)`);
+      else if (!enough()) say(pending);
       const written = seconds(asked);
       await queue;
       messages.push({ role: 'assistant', content: said.join(' ') });
