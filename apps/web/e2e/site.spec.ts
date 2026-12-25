@@ -378,7 +378,9 @@ test('the projects turn like cards, by arrow, dot, key and drag', async ({ page,
 
 test('a skill area opens with its ratings, and the next one follows', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /^Frontend/ }).click();
+  const card = page.getByRole('button', { name: /^Frontend/ });
+  await card.hover({ force: true }); // the row drifts until the mouse is over it
+  await card.click();
   await expect(page).toHaveURL(/see=frontend/);
   const dialog = page.getByRole('dialog', { name: 'Frontend' });
   await expect(dialog.locator('.rating', { hasText: 'Angular' })).toContainText('88 out of 100');
