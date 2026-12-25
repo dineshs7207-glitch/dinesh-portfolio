@@ -39,7 +39,7 @@ CERTIFICATIONS: ${certifications.map((c) => `${c.title} (${c.issuer})`).join('; 
 const first = new Map([...script, ...shows].map(({ id, text }) => [id, text]));
 first.set('projects', `${cuts.work.text} ${cuts.which.text}`); // the film says how many there were then
 export const answerText = (id: AnswerId) => first.get(id) ?? variants[id]?.[0];
-const waysToSay = (id: AnswerId) => [...(first.has(id) ? [first.get(id)!] : []), ...(variants[id] ?? [])];
+export const waysToSay = (id: AnswerId) => [...(first.has(id) ? [first.get(id)!] : []), ...(variants[id] ?? [])];
 export const answerIds = new Map<string, AnswerId>();
 for (const id of [...first.keys(), ...Object.keys(variants)]) for (const text of waysToSay(id)) if (!answerIds.has(text)) answerIds.set(text, id);
 

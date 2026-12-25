@@ -1,4 +1,4 @@
-import { answerText, sayAgain, subjectOf, type Context } from './answers';
+import { answerText, sayAgain, subjectOf, waysToSay, type Context } from './answers';
 import { certifications, education, jobs, person, projects, skills, type Project } from './facts';
 import { projectMeant } from './names';
 
@@ -44,6 +44,8 @@ const START = /\b(can|could|would|will|are) you\b.*\b(start|join)\b.*\b(monday|t
 
 /** Private little things nobody told him. A small model invents a dog, or the lack of one. */
 const PERSONAL = /\b(you|your)\b.*\b(dogs?|cats?|pets?|shoes?|married|single|wife|husband|girlfriend|boyfriend|partner|kids?|children|sisters?|brothers?|siblings?|parents|family|hobb(y|ies)|for fun|(free|spare) time|weekends?|birthday|born|how old|tall|height|weigh|favou?rite (food|dish|colou?r|movie|film|song|music|band|book|animal|sport|team|place|drink|actor|singer|game|holiday|season))\b|\b(how (old|tall)|when) (are|were) you( born)?\W*$/i;
+/** What others thought is not his to tell, and a small model always says they loved it. */
+const OPINION = /\b(did|do|does|were|are|was) (the |your |his |their )?(\w+ )?(owners?|clients?|customers?|users?|people|they|boss|manager|caf[eé]|team)\b.*\b(like[ds]?|love[ds]?|enjoy\w*|happy|pleased|satisfied|impressed|think|say)\b|\b(what|how) (was|is|were) (the |their )?(feedback|reaction|reviews?)\b/i;
 /** Two little words that never stand together: "blue the for carrot when". That was noise, not a question. */
 const NOISE = /\b(the|a|an|my|your)\s+(the|a|an|for|of|and|or|to|is|are|when|by|with|from|because)\b|\b(for|of|with|from)\s+(of|when|is|are)\b/i;
 /** Languages and tools people ask about that he has not worked with. */
@@ -55,8 +57,8 @@ const notMine = OTHERS.filter((tool) => !new RegExp(`(?<![\\w.])${plain(tool)}(?
 /** Subjects where a made-up answer could do harm, and the ones that run something on the page. These stay word for word. */
 export function settledAnswer(question: string, context: Context): string | undefined {
   const id = START.test(question) ? 'private' : subjectOf(question, context);
-  if ((id === 'not-known' || id === 'fallback') && PERSONAL.test(question)) return sayAgain('not-known', context.said, context.spoken);
-  if (id === 'fallback' && NOISE.test(question)) return sayAgain('fallback', context.said, context.spoken);
+  if ((id === 'not-known' || id === 'fallback') && (PERSONAL.test(question) || OPINION.test(question))) return sayAgain('not-known', context.said, context.spoken);
+  if (id === 'fallback' && NOISE.test(question)) return sayAgain('fallback', [...waysToSay('fallback').slice(0, 3), ...(context.said ?? [])]); // the first three say "I don't know", not "say that again"
   if (id === 'private' || id === 'ai' || id.startsWith('show-') || POLITICS.test(question)) {
     return sayAgain(answerText(id) && id !== 'fallback' ? id : 'off-topic', context.said, context.spoken);
   }
@@ -77,6 +79,7 @@ export function notesFor(question: string, viewing?: string): string {
   if (/\bcertifi/i.test(question)) return `[Your certificates: ${certifications.map((c) => c.title).join('; ')}. Name them.]`;
   const tool = notMine.find(([, named]) => named.test(question))?.[0];
   if (tool) return `[You have not worked with ${tool}. Say that plainly, then name the closest thing you do use.]`;
+  if (/\b(team|colleagues?|boss|manager)\b.*\b(say|think|describe)\b/i.test(question)) return '[You cannot speak for them. Say what you do in a team: mentor other engineers in code reviews.]';
   const id = projectMeant(question) ?? viewing;
   const project = projects.find((item) => item.id === id);
   if (!project) return '';
@@ -87,7 +90,6 @@ export function notesFor(question: string, viewing?: string): string {
   if (!notes.length) notes.push(project.about[1], ...project.did.slice(0, 2));
   let text = `[We have ${project.company} open.`;
   for (const note of notes) if (text.length + note.length < 520) text += ` ${note}`;
-  if (/\b(like[ds]?|love[ds]?|happy|feedback|reviews?|reactions?|said|think|thought)\b/i.test(question)) text += ' You were never told what people thought of it, so say that.';
   return `${text}]`;
 }
 for (const project of projects) for (const number of numbers(JSON.stringify([project.about, project.did, project.stats, project.stack, project.flow]))) known.add(number);

@@ -349,7 +349,7 @@ describe('talking with him', () => {
 
   it('makes nothing up about his life or his tools, and asks something back only now and then', () => {
     const settled = (text: string) => answerIdOf(settledAnswer(text, { spoken: true, said: [] }) ?? '');
-    expect(['Do you have a dog?', 'what is your shoe size', 'are you married'].map(settled)).toEqual(['not-known', 'not-known', 'not-known']);
+    expect(['Do you have a dog?', 'what is your shoe size', 'are you married', 'Did the owners like it?'].map(settled)).toEqual(['not-known', 'not-known', 'not-known', 'not-known']);
     expect(settled('blue the for carrot when')).toBe('fallback');
     expect(['who is this for and how does it work', 'what are you good at', 'do you know Java'].map(settled)).toEqual([undefined, undefined, undefined]);
     expect(notesFor('do you know Java?')).toContain('not worked with Java');
