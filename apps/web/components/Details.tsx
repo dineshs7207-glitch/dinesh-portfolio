@@ -1,39 +1,21 @@
 'use client';
-import { certifications, education, skills, usedAt, type Certificate, type SkillArea } from '@portfolio/profile';
+import { certifications, education, skills, type Certificate, type SkillArea } from '@portfolio/profile';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { Graduation } from './Graduation';
-import { CheckIcon, LeftIcon, OpenIcon, RightIcon } from './icons';
+import { LeftIcon, OpenIcon, RightIcon } from './icons';
 import { Layer } from './Layer';
-import { Logo } from './Logo';
+import { Rating } from './Rating';
 import { origin } from './SeeCard';
 
-/** Every tool in one area against the places it was used. */
+/** Every tool in one area, with how he rates himself in it. */
 function Skill({ area }: { area: SkillArea }) {
-  const places = usedAt.filter(({ code }) => code !== 'W' || area.tools.some(([, codes]) => codes.includes('W')));
   return (
     <>
       <ul className="metrics">{area.metrics.map(([value, label]) => <li key={label}><b>{value}</b>{label}</li>)}</ul>
-      <table className="matrix">
-        <caption>Where I used each one</caption>
-        <thead>
-          <tr>
-            <th scope="col">Tool</th>
-            {places.map(({ code, name, logo }) => <th scope="col" key={code}><Logo id={logo} /><span>{name}</span></th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {area.tools.map(([tool, codes], row) => (
-            <tr key={tool} style={{ '--row': row } as CSSProperties}>
-              <th scope="row">{tool}</th>
-              {places.map(({ code, name }) => (
-                <td key={code}>{codes.includes(code) ? <i className="used" role="img" aria-label={`Used at ${name}`}><CheckIcon /></i> : <i aria-hidden="true" />}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <h3>How I rate myself, out of 100</h3>
+      <div className="ratings">{area.tools.map(([tool, level], row) => <Rating key={tool} name={tool} level={level} row={row} bar />)}</div>
       <h3>Also</h3>
       <ul className="tags">{area.also.map((name) => <li key={name}>{name}</li>)}</ul>
     </>
@@ -66,10 +48,10 @@ export function Details() {
 
   const close = () => {
     if (origin.pushed) window.history.back();
-    else window.history.replaceState(null, '', '/portfolio');
+    else window.history.replaceState(null, '', '/');
     origin.pushed = false;
   };
-  const step = (by: number) => group && window.history.replaceState(null, '', `/portfolio?see=${group[(group.indexOf(id!) + by + group.length) % group.length]}`);
+  const step = (by: number) => group && window.history.replaceState(null, '', `/?see=${group[(group.indexOf(id!) + by + group.length) % group.length]}`);
 
   const area = skills.find((item) => item.id === shown);
   const degree = education.find((item) => item.id === shown);

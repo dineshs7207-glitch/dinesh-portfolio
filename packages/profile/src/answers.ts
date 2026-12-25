@@ -1,5 +1,5 @@
 import script from './answers.json';
-import { certifications, education, jobs, person, projects, skills, usedAt } from './facts';
+import { certifications, education, jobs, person, projects, skills } from './facts';
 import { answerAbout, projectOf } from './places';
 import { quipFor } from './quips';
 import { showIdOf, shows, wantsToWatch } from './tours';
@@ -20,10 +20,10 @@ ${projects
   .map((p) => `${p.company}: ${p.title}. ${p.summary} ${p.about.join(' ')} How it works: ${p.flow.map((f) => `${f[0]} (${f[1]})`).join(', then ')}. What I did: ${p.did.join(' ')} Results: ${p.stats.map((s) => s.join(' ')).join(', ')}. Built with: ${p.stack.join(', ')}. On the site: ${p.try.kind === 'site' ? 'the live website runs beside the write-up' : p.try.hint}`)
   .join('\n')}
 
-THIS WEBSITE: The first page is a room where visitors type to you or call you. "View portfolio" opens the portfolio: the five projects under "Work I'm proud of", each opening beside something to try (the real café site, or a small working model with made-up data), then Experience, What I work with, Education and certifications, and Contact. "Download resume" gives the PDF. On a call you stay in a small window while they look around, and you open the project you talk about. Asked to show a project working, you run its model on the screen and explain each step. Tapping a skill area shows which tool was used at which company; tapping a degree or certificate opens it. The site itself is built with Next.js, React and TypeScript, a NestJS API, PostgreSQL, Redis and Azure OpenAI; your answers on film were made with AI from Dinesh's photo and voice.
+THIS WEBSITE: The home page is the portfolio: the five projects under "Work I'm proud of", each opening beside something to try (the real café site, or a small working model with made-up data), then Experience, What I work with, Education and certifications, and Contact. Your photo beside your name, or "Ask me anything", opens a room where visitors type to you or call you; the phone button in the header calls you straight away. "Download resume" gives the PDF. If nobody talks on a call for 20 seconds, it pauses until they carry on. On a call you stay in a small window while they look around, and you open the project you talk about. Asked to show a project working, you run its model on the screen and explain each step. Tapping a skill area shows how you rate yourself in each tool, from 0 to 100; tapping a degree or certificate opens it. The site itself is built with Next.js, React and TypeScript, a NestJS API, PostgreSQL, Redis and Azure OpenAI; your answers on film were made with AI from Dinesh's photo and voice.
 
 SKILLS
-${skills.map((s) => `${s.name}: ${s.short}. Used at: ${s.tools.map(([tool, codes]) => `${tool} (${usedAt.filter((u) => codes.includes(u.code)).map((u) => u.name).join(', ')})`).join('; ')}`).join('\n')}
+${skills.map((s) => `${s.name}: ${s.short}. How you rate yourself out of 100: ${s.tools.map(([tool, level]) => `${tool} ${level}`).join(', ')}`).join('\n')}
 
 EDUCATION: ${education.map((e) => `${e.title}, ${e.where}, ${e.years}`).join('; ')}
 CERTIFICATIONS: ${certifications.map((c) => `${c.title} (${c.issuer})`).join('; ')}`;

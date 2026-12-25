@@ -55,6 +55,36 @@ export function Deck({ label, names, children }: { label: string; names: string[
     track.current!.scrollTo({ left: middle(all[Math.max(0, Math.min(all.length - 1, i))]), behavior: calm() ? 'auto' : 'smooth' });
   };
 
+  // Over the cards a mouse wheel turns them, one at a time. After the last one (or before the first) the page scrolls on.
+  const wheel = useRef<(event: WheelEvent) => void>(undefined);
+  const turned = useRef({ at: 0, to: 0, sum: 0 });
+  useEffect(() => {
+    wheel.current = (event) => {
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      const box = track.current!.getBoundingClientRect();
+      const by = Math.sign(event.deltaY);
+      // Turn only when the middle of the card is around the middle of the screen, so that it can be seen turning.
+      const centre = box.top + box.height / 2;
+      if (centre < innerHeight * 0.2 || centre > innerHeight * 0.85) return;
+      const last = turned.current;
+      const moving = event.timeStamp - last.at < 650;
+      const from = moving ? last.to : active;
+      if (!moving && !names[from + by]) return void (last.sum = 0);
+      event.preventDefault();
+      if (moving) return;
+      last.sum = Math.sign(last.sum) === by ? last.sum + event.deltaY : event.deltaY;
+      if (Math.abs(last.sum) < 30) return;
+      turned.current = { at: event.timeStamp, to: from + by, sum: 0 };
+      goTo(from + by);
+    };
+  });
+  useEffect(() => {
+    const list = track.current!;
+    const onWheel = (event: WheelEvent) => wheel.current!(event);
+    list.addEventListener('wheel', onWheel, { passive: false });
+    return () => list.removeEventListener('wheel', onWheel);
+  }, []);
+
   const onKeyDown = (event: KeyboardEvent) => {
     const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (!by) return;

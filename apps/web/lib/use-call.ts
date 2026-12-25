@@ -1,10 +1,11 @@
 'use client';
-import { callGreeting } from '@portfolio/profile';
+import { answerIdOf, callGreeting, moodOf } from '@portfolio/profile';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ANTICS, face } from './face';
 import { player } from './player';
 import { BLOCKED, createRecognition, NO_SPEECH, transcript, type Recognition } from './recognition';
 
-export type CallStatus = 'idle' | 'calling' | 'listening' | 'thinking' | 'speaking' | 'ended';
+export type CallStatus = 'idle' | 'calling' | 'listening' | 'thinking' | 'speaking' | 'paused' | 'ended';
 
 export interface Caption {
   who: 'you' | 'dinesh';
@@ -16,6 +17,10 @@ type Guide = (answer: string, question: string, moment: 'begins' | 'said') => vo
 type Ask = (question: string, onAnswer: (answer: string, finished: boolean) => void, spoken: boolean) => Promise<void>;
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Seconds of silence before he starts fooling about, does it again, and pauses the call. */
+const QUIET = { first: 6, second: 13, pause: 20 };
+
 class CallProblem extends Error {}
 
 /** Shows the browser's permission question while it rings, then lets go of the microphone again. */
@@ -39,9 +44,14 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
   const run = useRef(0);
   const mute = useRef(false);
   const ear = useRef<Recognition | null>(null);
+  const paused = useRef(false);
+  const heardAt = useRef(0);
+  const antic = useRef(0);
 
   const hangUp = useCallback((next: 'idle' | 'ended') => {
     run.current++;
+    paused.current = false;
+    face.clear();
     player.stop();
     ear.current?.abort();
     ear.current = null;
@@ -59,7 +69,11 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
         recognition.onresult = ({ results }) => {
           if (ear.current !== recognition) return;
           heard = transcript(results);
-          if (heard) setCaption({ who: 'you', text: heard });
+          if (!heard) return;
+          heardAt.current = Date.now();
+          if (face.now?.act === 'snack') void face.show('shock', 900); // caught with the cookie
+          else face.clear();
+          setCaption({ who: 'you', text: heard });
         };
         recognition.onerror = ({ error }) => {
           if (error === 'not-allowed') reject(new CallProblem(BLOCKED));
@@ -71,6 +85,37 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
       }),
     [],
   );
+
+  /** The visitor has gone quiet. He tries to get their attention, then pauses so the microphone isn't left on. */
+  useEffect(() => {
+    if (status !== 'listening') return;
+    heardAt.current = Date.now();
+    let done = 0;
+    const timer = setInterval(() => {
+      const quiet = (Date.now() - heardAt.current) / 1000;
+      if (quiet < QUIET.first) return void (done = 0);
+      if (quiet >= QUIET.pause) {
+        paused.current = true;
+        const recognition = ear.current;
+        ear.current = null;
+        recognition?.abort();
+        face.clear();
+        setStatus('paused');
+        setCaption({ who: 'dinesh', text: 'It went quiet, so I paused the call. Carry on whenever you like.' });
+      } else if (done === 0 || (done === 1 && quiet >= QUIET.second)) {
+        done++;
+        const { act, line } = ANTICS[antic.current++ % ANTICS.length];
+        void face.show(act, 5200);
+        setCaption({ who: 'dinesh', text: line });
+      }
+    }, 250);
+    return () => clearInterval(timer);
+  }, [status]);
+
+  const resume = useCallback(() => {
+    setCaption(null);
+    paused.current = false; // the conversation below is still waiting
+  }, []);
 
   const start = useCallback(async () => {
     setProblem('');
@@ -109,6 +154,10 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
 
       let failures = 0;
       while (live()) {
+        if (paused.current) {
+          await pause(150);
+          continue;
+        }
         setStatus('listening');
         if (mute.current) {
           await pause(150);
@@ -132,7 +181,9 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
         }
         setStatus('thinking');
         let reply = '';
-        await ask(question, (answer) => (reply = answer), true);
+        const mood = moodOf(question);
+        await Promise.all([ask(question, (answer) => (reply = answer), true), mood && face.show(mood)]);
+        if (live() && !mood && answerIdOf(reply) === 'fallback') await face.show('shrug');
         if (live() && reply) await say(reply, question);
       }
     } catch (error) {
@@ -158,5 +209,5 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
   }, [interrupt]);
 
   const live = status !== 'idle' && status !== 'ended';
-  return { status, live, muted, caption, startedAt, problem, start, end: () => hangUp('ended'), dismiss: () => hangUp('idle'), toggleMute, jumpIn };
+  return { status, live, muted, caption, startedAt, problem, start, end: () => hangUp('ended'), dismiss: () => hangUp('idle'), toggleMute, jumpIn, resume };
 }

@@ -5,6 +5,10 @@ const config: NextConfig = {
   output: process.env.STANDALONE ? 'standalone' : undefined, // set by the Dockerfile
   outputFileTracingRoot: join(__dirname, '../..'),
   poweredByHeader: false,
+  /** The portfolio used to have its own address. Shared links to it still work. */
+  async redirects() {
+    return [{ source: '/portfolio', destination: '/', permanent: false }];
+  },
   async headers() {
     return [
       {

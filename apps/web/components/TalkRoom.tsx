@@ -63,7 +63,7 @@ export function TalkRoom() {
       )}
 
       <nav className="side" aria-label="Portfolio and resume">
-        <GoLink className="btn dark" href="/portfolio">View portfolio <OpenIcon /></GoLink>
+        <GoLink className="btn dark" href="/">View portfolio <OpenIcon /></GoLink>
         <ResumeButton />
       </nav>
     </main>

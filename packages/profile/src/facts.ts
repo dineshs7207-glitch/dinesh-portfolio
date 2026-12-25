@@ -275,23 +275,14 @@ export const jobs: Job[] = [
   },
 ];
 
-/** The places a skill was used. Letters keep the lists below short: V Vialto, B Betterment, N State of NY, C 7Conserve, W the cafe website. */
-export const usedAt = [
-  { code: 'V', name: 'Vialto Partners', logo: 'vialto' },
-  { code: 'B', name: 'Betterment', logo: 'betterment' },
-  { code: 'N', name: 'State of NY', logo: 'state-of-ny' },
-  { code: 'C', name: '7Conserve', logo: '7conserve' },
-  { code: 'W', name: 'Café website', logo: 'betwen-us' },
-];
-
 export interface SkillArea {
   id: string;
   name: string;
   /** The line on the card, and what the AI reads. */
   short: string;
   metrics: [value: string, label: string][];
-  /** Taken from the tech stack of each job on the resume. */
-  tools: [name: string, usedAt: string][];
+  /** How comfortable he is with each one, from 0 to 100. His own estimate: change the numbers here. */
+  tools: [name: string, level: number][];
   also: string[];
 }
 
@@ -300,8 +291,8 @@ export const skills: SkillArea[] = [
     id: 'frontend',
     name: 'Frontend',
     short: 'React (up to 19), Next.js, Angular 12 to 15, TypeScript, NgRx, RxJS, React Query, Material UI',
-    metrics: [['React 19', 'in production at Vialto'], ['Angular 12 to 15', 'on finance dashboards'], ['40%', 'faster portfolio lookups']],
-    tools: [['React', 'VCW'], ['Next.js', 'VW'], ['Angular', 'BN'], ['TypeScript', 'VBNW'], ['JavaScript (ES6+)', 'C'], ['NgRx and RxJS', 'B'], ['Bootstrap', 'VBNC'], ['Tailwind, GSAP', 'W']],
+    metrics: [['React 19', 'in production'], ['Angular 12 to 15', 'on finance dashboards'], ['40%', 'faster portfolio lookups']],
+    tools: [['React', 95], ['Next.js', 90], ['Angular', 88], ['TypeScript', 95], ['JavaScript', 95], ['NgRx and RxJS', 85], ['Bootstrap', 85], ['Tailwind, GSAP', 80]],
     also: ['React Query', 'Material UI', 'HTML5', 'CSS3'],
   },
   {
@@ -309,7 +300,7 @@ export const skills: SkillArea[] = [
     name: 'Backend',
     short: 'Node.js, NestJS, Express, REST APIs, WebSockets, background workers, OpenAPI',
     metrics: [['4 of 4', 'jobs on Node.js and NestJS'], ['70%', 'less manual effort'], ['2x', 'transaction volume']],
-    tools: [['Node.js', 'VBNC'], ['NestJS', 'VBNC'], ['Express', 'VBNC'], ['REST APIs', 'VBNC'], ['Azure API Management', 'VBN'], ['Background workers', 'V']],
+    tools: [['Node.js', 95], ['NestJS', 95], ['Express', 90], ['REST APIs', 95], ['Azure API Management', 85], ['Background workers', 88]],
     also: ['WebSockets', 'Swagger and OpenAPI', 'API versioning'],
   },
   {
@@ -317,7 +308,7 @@ export const skills: SkillArea[] = [
     name: 'AI and automation',
     short: 'Azure OpenAI, document pipelines, OCR, Orkes Conductor, Azure Machine Learning, Cognitive Services',
     metrics: [['70%', 'less manual effort'], ['60%', 'faster case processing']],
-    tools: [['Azure OpenAI', 'V'], ['OCR pipelines', 'V'], ['Orkes Conductor', 'V'], ['Azure Cognitive Services', 'B'], ['Azure Machine Learning', 'N']],
+    tools: [['Azure OpenAI', 90], ['OCR pipelines', 85], ['Orkes Conductor', 88], ['Azure Cognitive Services', 78], ['Azure Machine Learning', 75]],
     also: ['People approving the sensitive steps'],
   },
   {
@@ -325,7 +316,7 @@ export const skills: SkillArea[] = [
     name: 'Architecture',
     short: 'Microservices, Domain-Driven Design, CQRS, event-driven design, Clean Architecture',
     metrics: [['Zero', 'downtime releases'], ['30%', 'lower operating costs']],
-    tools: [['Microservices', 'VBNC'], ['Event-driven design', 'VBNC'], ['Domain-Driven Design', 'B'], ['CQRS', 'B'], ['Clean Architecture', 'V'], ['SOLID principles', 'VN'], ['Repository pattern', 'VNC']],
+    tools: [['Microservices', 93], ['Event-driven design', 90], ['Domain-Driven Design', 85], ['CQRS', 82], ['Clean Architecture', 88], ['SOLID principles', 92], ['Repository pattern', 92]],
     also: ['Design reviews'],
   },
   {
@@ -333,7 +324,7 @@ export const skills: SkillArea[] = [
     name: 'Data and messaging',
     short: 'PostgreSQL, MongoDB, SQL Server, Redis, Kafka, Azure Service Bus, ActiveMQ, SQS',
     metrics: [['20M+', 'records indexed and tuned'], ['40%', 'faster lookups with Redis']],
-    tools: [['PostgreSQL', 'VBNC'], ['SQL Server', 'BN'], ['MongoDB', 'V'], ['Redis', 'VB'], ['Apache Kafka', 'V'], ['Azure Service Bus', 'B'], ['ActiveMQ', 'N'], ['Amazon SQS', 'C']],
+    tools: [['PostgreSQL', 93], ['SQL Server', 85], ['MongoDB', 82], ['Redis', 88], ['Apache Kafka', 80], ['Azure Service Bus', 85], ['ActiveMQ', 78], ['Amazon SQS', 78]],
     also: ['Schema design', 'Query tuning', 'Stored procedures'],
   },
   {
@@ -341,15 +332,15 @@ export const skills: SkillArea[] = [
     name: 'Cloud and DevOps',
     short: 'Azure, AWS and GCP, Docker, Kubernetes, Helm, Terraform, GitLab CI/CD, Azure DevOps, Jenkins',
     metrics: [['30%', 'lower cloud costs'], ['Zero', 'downtime releases'], ['3', 'cloud certifications']],
-    tools: [['Azure', 'VBN'], ['AWS', 'C'], ['Docker', 'VBN'], ['Kubernetes (AKS)', 'VBN'], ['Azure DevOps', 'VBN'], ['Helm, GitLab CI/CD', 'V'], ['Terraform', 'B'], ['Jenkins', 'N'], ['GitHub Actions', 'W']],
+    tools: [['Azure', 93], ['AWS', 80], ['Docker', 92], ['Kubernetes (AKS)', 87], ['Azure DevOps', 88], ['Helm, GitLab CI/CD', 82], ['Terraform', 80], ['Jenkins', 80], ['GitHub Actions', 82]],
     also: ['Google Cloud (certified)'],
   },
   {
     id: 'security',
     name: 'Security and compliance',
     short: 'OAuth 2.0, JWT, OpenID Connect, RBAC, SSO, PCI DSS, SOX, FINRA, HIPAA',
-    metrics: [['SOX', 'State of NY'], ['FINRA', 'Betterment'], ['HIPAA', 'healthcare']],
-    tools: [['OAuth 2.0', 'VBN'], ['JWT', 'N'], ['Azure AD, RBAC, SSO', 'V'], ['PCI DSS', 'B'], ['SEC 17a-4, FINRA 4511', 'B'], ['SOX, GAAP, NIST', 'N'], ['HIPAA', 'C']],
+    metrics: [['SOX', 'public finance'], ['FINRA', 'wealth management'], ['HIPAA', 'healthcare']],
+    tools: [['OAuth 2.0', 92], ['JWT', 92], ['Azure AD, RBAC, SSO', 90], ['PCI DSS', 80], ['SEC 17a-4, FINRA 4511', 82], ['SOX, GAAP, NIST', 82], ['HIPAA', 82]],
     also: ['OpenID Connect'],
   },
   {
@@ -357,7 +348,7 @@ export const skills: SkillArea[] = [
     name: 'Testing',
     short: 'Jest, React Testing Library, Playwright, Mocha, Jasmine, Postman, SonarQube',
     metrics: [['85%+', 'test coverage'], ['25%', 'better code quality']],
-    tools: [['Jest', 'VB'], ['React Testing Library', 'V'], ['Playwright', 'B'], ['Mocha and Chai', 'NC'], ['Jasmine and Karma', 'N'], ['Postman', 'V'], ['SonarQube', 'VBN']],
+    tools: [['Jest', 92], ['React Testing Library', 88], ['Playwright', 85], ['Mocha and Chai', 85], ['Jasmine and Karma', 80], ['Postman', 90], ['SonarQube', 88]],
     also: ['Quality gates in CI'],
   },
   {
@@ -365,7 +356,7 @@ export const skills: SkillArea[] = [
     name: 'Observability',
     short: 'Grafana, Azure Monitor, Splunk, AppDynamics, CloudWatch',
     metrics: [['5', 'monitoring tools'], ['4 of 4', 'jobs, watched in production']],
-    tools: [['Grafana', 'V'], ['Azure Monitor', 'V'], ['Splunk', 'B'], ['AppDynamics', 'N'], ['Amazon CloudWatch', 'C']],
+    tools: [['Grafana', 85], ['Azure Monitor', 86], ['Splunk', 82], ['AppDynamics', 80], ['Amazon CloudWatch', 80]],
     also: ['Production support', 'Root-cause analysis'],
   },
 ];

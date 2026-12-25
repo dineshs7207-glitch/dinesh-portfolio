@@ -2,6 +2,7 @@
 import { player } from '@/lib/player';
 import { person } from '@portfolio/profile';
 import Image from 'next/image';
+import { Comic } from './Comic';
 import { useStage } from './Stage';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
@@ -14,6 +15,7 @@ export function Avatar({ sizes = '(max-width: 860px) 400vw, 100vw' }: { sizes?: 
   return (
     <div className="photo" ref={slot}>
       <Image src="/still.jpg" alt={`${person.name} in a navy shirt, seated on a white sofa and facing you`} fill priority sizes={sizes} draggable={false} />
+      <Comic />
     </div>
   );
 }

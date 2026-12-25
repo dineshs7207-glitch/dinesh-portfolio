@@ -1,10 +1,13 @@
 # Dinesh Sarikonda: let's talk
 
-Visitors meet Dinesh on a sofa and talk to an AI version of him.
+The home page is his portfolio. His photo, or "Ask me anything", leads to a room (`/talk`) where visitors talk to an AI version of him.
 
 - **Message:** type, or press the microphone and speak. Speech is typed into the box, and nothing is sent until the visitor presses send. Answers to messages are silent.
-- **Call:** press the phone button for a spoken, back-and-forth call that lasts until someone hangs up. Open the portfolio during a call and it becomes a small window to drag and resize.
+- **Call:** press the phone button, in the header or in the room, for a spoken, back-and-forth call. In the portfolio it is a small window to drag and resize. After 6 seconds of silence he starts fooling about, and after 20 the call pauses until the visitor carries on (`QUIET` in `apps/web/lib/use-call.ts`).
+- **Expressions:** a funny, tough or unrelated question turns him into his comic self for a moment before he answers. The words that trigger each one are in `packages/profile/src/moods.ts`, the drawings in `apps/web/public/comic`.
 - **Portfolio:** every project opens as a write-up beside something to use. Betwēn Us is the live website; the employer projects are small demos with made-up data. Ask him to show one working and he runs it himself, explaining each step (`packages/profile/src/tours.ts`).
+- **The elephant:** drag it anywhere, press it, then Start. It plays hide and seek behind the cards until Stop (`apps/web/components/Buddy.tsx`).
+- **The end is the beginning:** scroll past the end and the page starts again.
 - **Getting around:** say or type "next project", "go back", "scroll down" or "show me your certificates".
 - **Small talk:** typed questions that have nothing to do with work get a dry reply (`packages/profile/src/quips.ts`).
 
@@ -66,6 +69,8 @@ npm run build && npm run test:e2e
 
 ## Good to know
 
+- **Skill ratings** (0 to 100) are Dinesh's own estimates. Change them in `packages/profile/src/facts.ts`.
+- **The big picture on the home page** plays the films listed as `heroFilms` in `packages/profile/src/films.ts`, one after another.
 - **Cost guards:** 20 requests per visitor per 10 minutes, and 500 AI answers a day. After that, or if Azure or Redis fails, visitors get prepared answers.
 - **Privacy:** questions and answers are stored without names or addresses, and deleted after 30 days (`RETENTION_DAYS`).
 - **Proxy:** in production, put one HTTPS proxy in front of `web` that sets `X-Forwarded-For`. Browsers only allow the microphone on HTTPS.

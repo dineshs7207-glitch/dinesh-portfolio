@@ -12,7 +12,7 @@ export function SeeCard({ id, children }: { id: string; children: ReactNode }) {
     <button type="button" className="see-card glass" onClick={(event) => {
       origin.from = centre(event);
       origin.pushed = true;
-      window.history.pushState(null, '', `/portfolio?see=${id}`);
+      window.history.pushState(null, '', `/?see=${id}`);
     }}>
       <span>{children}</span>
       <span className="round go" aria-hidden="true"><RightIcon /></span>

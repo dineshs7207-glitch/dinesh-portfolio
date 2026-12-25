@@ -1,5 +1,6 @@
 'use client';
-import { addressOf, answerIdOf, commandOf, placeFor, projects, wantsToGo, type Place } from '@portfolio/profile';
+import { addressOf, answerIdOf, commandOf, moodOf, placeFor, projects, wantsToGo, type Place } from '@portfolio/profile';
+import { face } from '@/lib/face';
 import { player } from '@/lib/player';
 import { useCall } from '@/lib/use-call';
 import { useConversation } from '@/lib/use-conversation';
@@ -101,7 +102,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
   const visit = useCallback(
     async (place: Place, from: Point) => {
       const address = addressOf(place);
-      if (here.current !== '/portfolio') {
+      if (here.current !== '/') {
         await go(address, from);
         if (place.tour) startTour(place.project!);
         return;
@@ -125,7 +126,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
     (answer: string, question: string, moment: 'begins' | 'said') => {
       if (moment === 'begins') shown.current = false;
       const place = placeFor(answerIdOf(answer), question);
-      const inRoom = here.current === '/';
+      const inRoom = here.current === '/talk';
       if (!place || shown.current || (moment === 'begins' && (inRoom || arrived.current))) return;
       if (inRoom && !place.project && !wantsToGo(question)) return;
       shown.current = true;
@@ -140,22 +141,24 @@ export function StageProvider({ children }: { children: ReactNode }) {
       const command = commandOf(text);
       if (!command) return false;
       if (command === 'resume') setPopup({ name: 'resume', from: middle() });
-      else if (command === 'home') {
-        if (here.current === '/') return false;
-        void go('/', middle());
-      } else if (command === 'portfolio') {
-        if (here.current === '/portfolio') window.history.replaceState(null, '', '/portfolio');
-        else void go('/portfolio', middle());
+      else if (command === 'talk') {
+        if (here.current === '/talk') return false;
+        void go('/talk', middle());
+      } else if (command === 'home') {
+        if (here.current === '/') {
+          window.history.replaceState(null, '', '/');
+          setTimeout(() => scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }), 120);
+        } else void go('/', middle());
       } else {
-        if (here.current !== '/portfolio') return false;
+        if (here.current !== '/') return false;
         const query = new URLSearchParams(window.location.search);
         const at = projects.findIndex(({ id }) => id === query.get('project'));
         if (command === 'back') {
           if (!query.size) return false;
-          window.history.replaceState(null, '', '/portfolio');
+          window.history.replaceState(null, '', '/');
         } else if (command === 'next' || command === 'previous') {
           const step = command === 'next' ? 1 : projects.length - 1;
-          window.history.replaceState(null, '', `/portfolio?project=${projects[at < 0 ? 0 : (at + step) % projects.length].id}`);
+          window.history.replaceState(null, '', `/?project=${projects[at < 0 ? 0 : (at + step) % projects.length].id}`);
         } else {
           const by = innerHeight * (command === 'down' ? 0.75 : -0.75);
           (document.querySelector('.layer[data-open=true] .readme') ?? window).scrollBy({ top: by, behavior: calm() ? 'auto' : 'smooth' });
@@ -168,7 +171,12 @@ export function StageProvider({ children }: { children: ReactNode }) {
   );
   const call = useCall(ask, interrupt, guide, obey);
 
-  const { live, jumpIn } = call;
+  const { live, jumpIn, problem } = call;
+  // Called from the header, a call that can't start says why where the visitor can type instead.
+  useEffect(() => {
+    if (problem && here.current !== '/talk') setPopup({ name: 'ask', from: middle() });
+  }, [problem]);
+
   const typed = useRef(0);
   const type = useCallback(
     (text: string) => {
@@ -176,11 +184,14 @@ export function StageProvider({ children }: { children: ReactNode }) {
       if (live) jumpIn();
       player.stop();
       if (obey(text)) return void setPopup((now) => (now.name === 'ask' ? { ...now, name: null } : now));
+      const mood = moodOf(text);
+      let reacted: Promise<void> = mood ? face.show(mood) : Promise.resolve();
       if (live) return void ask(text);
       // He answers on screen too, without a sound unless the visitor asks for it.
       void ask(text, (answer, finished) => {
         if (!finished) return;
-        void player.play(answer, { sound: false });
+        if (!mood && answerIdOf(answer) === 'fallback') reacted = face.show('shrug');
+        void reacted.then(() => turn === typed.current && player.play(answer, { sound: false }));
         // Asked to show a project working, he goes there and starts, once there was time to read his reply.
         const place = placeFor(answerIdOf(answer), text);
         if (place?.tour) setTimeout(() => turn === typed.current && void visit(place, middle()), 1600);
@@ -196,7 +207,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
   const openResume = (from: Point) => setPopup({ name: 'resume', from });
   const close = () => setPopup((now) => ({ ...now, name: null }));
 
-  const away = path !== '/' || (heading !== null && heading !== '/');
+  const away = path !== '/talk' || (heading !== null && heading !== '/talk');
   return (
     <StageContext value={{ conversation, call, type, go, visit, tour, startTour, endTour, openAsk, openResume }}>
       <div id="page">{children}</div>

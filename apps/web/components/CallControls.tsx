@@ -6,7 +6,7 @@ import type { Mode } from './Avatar';
 import { useStage } from './Stage';
 
 const LABELS: Record<CallStatus, string> = {
-  idle: '', calling: 'Calling...', listening: 'Listening', thinking: 'Thinking', speaking: 'Speaking', ended: 'Call ended',
+  idle: '', calling: 'Calling...', listening: 'Listening', thinking: 'Thinking', speaking: 'Speaking', paused: 'Paused', ended: 'Call ended',
 };
 
 export const callMode = (status: CallStatus): Mode =>
@@ -16,7 +16,7 @@ export const callMode = (status: CallStatus): Mode =>
 export function CallState() {
   const { status, muted, startedAt } = useStage().call;
   const [seconds, setSeconds] = useState(0);
-  const running = status !== 'calling' && status !== 'ended';
+  const running = status !== 'calling' && status !== 'ended' && status !== 'paused';
   useEffect(() => {
     if (!running) return;
     const tick = () => setSeconds(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
@@ -38,9 +38,17 @@ export function CallCaption() {
 }
 
 export function CallButtons() {
-  const { status, muted, toggleMute, jumpIn, end, start } = useStage().call;
+  const { status, muted, toggleMute, jumpIn, end, start, resume } = useStage().call;
   if (status === 'ended') {
     return <button type="button" className="disc answer" aria-label="Call again" onClick={() => void start()}><CallIcon /></button>;
+  }
+  if (status === 'paused') {
+    return (
+      <>
+        <button type="button" className="disc answer wide" onClick={resume}>Carry on</button>
+        <button type="button" className="disc hang" aria-label="End call" onClick={end}><EndCallIcon /></button>
+      </>
+    );
   }
   return (
     <>

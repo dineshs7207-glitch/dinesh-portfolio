@@ -7,7 +7,7 @@ import { Deck } from './Deck';
 import { OpenIcon } from './icons';
 import { ProjectSheet } from './ProjectSheet';
 
-const address = (id: string | null) => `/portfolio${id ? `?project=${id}` : ''}`;
+const address = (id: string | null) => `/${id ? `?project=${id}` : ''}`;
 
 /** Every project as a card. The open one is in the address, so it can be shared and the back button closes it. */
 export function Work() {
