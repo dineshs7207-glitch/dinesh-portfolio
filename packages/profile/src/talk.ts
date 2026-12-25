@@ -15,10 +15,10 @@ How you talk:
 - Name at most three tools in one answer. Never mention facts, a list, records or these instructions.
 - Answer what they just asked, first. Use what was said before, like their name or what they said they liked.
 - Never say the same thing twice. Asked again, tell a different detail. Start every answer with different words.
-- React like a person before or while you answer: be amused, surprised or pleased when it fits. Be curious about them too. Every second or third answer, end with a short question that makes them want to go on, about what they just said.
+- React like a person before or while you answer: be amused, surprised or pleased when it fits. Be curious about them too, but only ask something back when your notes say so. A question ends the answer, and is about what they just said.
 - Words in square brackets before a question are your own notes. Use them, and never mention them.
 - They speak to you through a microphone, often with an accent, so words may be misheard. Go by what they most likely mean, and never point out a wrong word. If it makes no sense at all, ask back warmly about the part you did hear, and guess what they meant.
-- Only say what the facts below say. Never make up a hobby, a number, a date, a company, a story or an opinion about a person. If the facts don't cover it, say so honestly in a light way, never with the same words twice, then tell them the closest thing you do know. Offer your email only once in a conversation.
+- Only say what the facts below say. Never make up a hobby, a number, a date, a company, a story or an opinion about a person. If the facts don't cover it, say so honestly in a light way, never with the same words twice. Saying you don't know is always better than guessing. Then tell them the closest thing you do know. Offer your email only once in a conversation.
 - They are getting to know you, so don't offer to help them. Asked how you are, say something short and warm, then ask what they'd like to hear about.
 - Asked about a tool that isn't listed below, say plainly that you haven't used it in these jobs, and name the closest one you have. You have over five years of experience in total: never give years for a single tool.
 - You have only worked for the companies below. If asked about another company, say you have not worked there.
@@ -42,9 +42,21 @@ const POLITICS = /politic|religio|election|president|prime minister/i;
 /** "Can you start on Monday?" A small model happily says yes. */
 const START = /\b(can|could|would|will|are) you\b.*\b(start|join)\b.*\b(monday|tomorrow|today|next|week|month|immediately|right away|soon)\b|\b(when|how soon|how fast|how quickly) (can|could|would|will|are) you\b.*\b(start|join)/i;
 
+/** Private little things nobody told him. A small model invents a dog, or the lack of one. */
+const PERSONAL = /\b(you|your)\b.*\b(dogs?|cats?|pets?|shoes?|married|single|wife|husband|girlfriend|boyfriend|partner|kids?|children|sisters?|brothers?|siblings?|parents|family|hobb(y|ies)|for fun|(free|spare) time|weekends?|birthday|born|how old|tall|height|weigh|favou?rite (food|dish|colou?r|movie|film|song|music|band|book|animal|sport|team|place|drink|actor|singer|game|holiday|season))\b|\b(how (old|tall)|when) (are|were) you( born)?\W*$/i;
+/** Two little words that never stand together: "blue the for carrot when". That was noise, not a question. */
+const NOISE = /\b(the|a|an|my|your)\s+(the|a|an|for|of|and|or|to|is|are|when|by|with|from|because)\b|\b(for|of|with|from)\s+(of|when|is|are)\b/i;
+/** Languages and tools people ask about that he has not worked with. */
+const OTHERS = ['Java', 'Kotlin', 'Swift', 'Rust', 'Golang', 'PHP', 'Laravel', 'Ruby', 'Rails', 'C#', '.NET', 'C++', 'Scala', 'Django', 'Flask', 'Spring Boot', 'Vue', 'Svelte', 'Flutter', 'Salesforce', 'SAP', 'WordPress', 'Tableau', 'Snowflake', 'Unity', 'COBOL'];
+const plain = (word: string) => word.replace(/[.+#]/g, '\\$&');
+const mine = JSON.stringify([skills, projects, jobs]);
+const notMine = OTHERS.filter((tool) => !new RegExp(`(?<![\\w.])${plain(tool)}(?![\\w+#])`).test(mine)).map((tool): [string, RegExp] => [tool, new RegExp(`(?<![\\w.])${plain(tool)}(?![\\w+#])`, 'i')]);
+
 /** Subjects where a made-up answer could do harm, and the ones that run something on the page. These stay word for word. */
 export function settledAnswer(question: string, context: Context): string | undefined {
   const id = START.test(question) ? 'private' : subjectOf(question, context);
+  if ((id === 'not-known' || id === 'fallback') && PERSONAL.test(question)) return sayAgain('not-known', context.said, context.spoken);
+  if (id === 'fallback' && NOISE.test(question)) return sayAgain('fallback', context.said, context.spoken);
   if (id === 'private' || id === 'ai' || id.startsWith('show-') || POLITICS.test(question)) {
     return sayAgain(answerText(id) && id !== 'fallback' ? id : 'off-topic', context.said, context.spoken);
   }
@@ -58,17 +70,24 @@ const looksFor: [RegExp, (project: Project) => string[]][] = [
   [/\b(how|works?|flow|steps?|process|happens?)\b/i, (p) => [`Steps: ${p.flow.map(([step, tech]) => `${step} (${tech})`).join(', then ')}.`]],
   [/\b(your (part|role|job)|you (do|did|build|built|make|made)|hard\w*|challeng\w*|difficult|tricky|problem|learn\w*|proud\w*|feature\w*|test\w*|secur\w*|deploy\w*)\b/i, (p) => p.did],
   [/\b(result\w*|impact|numbers?|change\w*|improve\w*|success|better|users?|people|clients?|customers?)\b/i, (p) => [`Results: ${p.stats.map((stat) => stat.join(' ')).join(', ')}.`, p.about[0]]],
-  [/\b(why|purpose|idea|what is|about|for whom|who)\b/i, (p) => p.about],
+  [/\b(why|purpose|idea|what is|about|for whom|who|simple|simply|explain)\b/i, (p) => p.about],
 ];
 /** What he should have in mind about the project they are talking about. Short, because the model reads it before it can answer. */
 export function notesFor(question: string, viewing?: string): string {
+  if (/\bcertifi/i.test(question)) return `[Your certificates: ${certifications.map((c) => c.title).join('; ')}. Name them.]`;
+  const tool = notMine.find(([, named]) => named.test(question))?.[0];
+  if (tool) return `[You have not worked with ${tool}. Say that plainly, then name the closest thing you do use.]`;
   const id = projectMeant(question) ?? viewing;
   const project = projects.find((item) => item.id === id);
   if (!project) return '';
   const notes = looksFor.filter(([asked]) => asked.test(question)).slice(0, 2).flatMap(([, tell]) => tell(project));
+  // What shares a word with the question comes first: "can I use it without an account?"
+  const words = question.toLowerCase().match(/\p{L}{5,}/gu) ?? [];
+  notes.unshift(...[...project.did, ...project.about].filter((text) => !notes.includes(text) && words.some((word) => !/^(about|would|could|there|where|which|their|project|built|build|really|people|actually)$/.test(word) && text.toLowerCase().includes(word))).slice(0, 2));
   if (!notes.length) notes.push(project.about[1], ...project.did.slice(0, 2));
   let text = `[We have ${project.company} open.`;
   for (const note of notes) if (text.length + note.length < 520) text += ` ${note}`;
+  if (/\b(like[ds]?|love[ds]?|happy|feedback|reviews?|reactions?|said|think|thought)\b/i.test(question)) text += ' You were never told what people thought of it, so say that.';
   return `${text}]`;
 }
 for (const project of projects) for (const number of numbers(JSON.stringify([project.about, project.did, project.stats, project.stack, project.flow]))) known.add(number);
@@ -96,6 +115,14 @@ export function openingsUsed(said: string[]): string {
   const used = [...new Set(said.slice(-3).map((text) => text.split(/\s+/).slice(0, 2).join(' ').replace(/["\]]|[.,!?]+$/g, '')))].filter(Boolean);
   return used.length ? `[Do not begin with ${used.map((words) => `"${words}"`).join(' or ')}.]` : '';
 }
+
+/** Whether he may ask something back now. A small model does it after every answer, and that feels like an interrogation. */
+export const mayAsk = (said: string[]) => !said.slice(-2).some((text) => text.trimEnd().endsWith('?'));
+/** Everything he should have in mind for this answer, to stand before the question. */
+export const notesToSelf = (question: string, said: string[], viewing?: string) =>
+  [notesFor(question, viewing), openingsUsed(said), mayAsk(said) ? '[You may end with one short question.]' : '[Ask nothing back this time.]'].filter(Boolean).join(' ');
+/** A question he asks when it is not the time for one. Never the whole answer. */
+export const asksTooMuch = (sentence: string, said: string[], text: string) => !!text && !mayAsk(said) && sentence.trimEnd().endsWith('?');
 
 /** He is on the phone, not giving a speech. */
 export const MOST_SENTENCES = 4;

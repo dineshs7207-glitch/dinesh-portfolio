@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { answerIdOf, answerText, commandOf, interruption, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows, thinking, thinkingFor, sentencesIn, guidedAnswer, notesFor, projects, stopsNow, walks, lineKey, lineOf, mend, bestHeard, openingsUsed, saidBefore } from '@portfolio/profile';
+import { answerIdOf, answerText, commandOf, interruption, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows, thinking, thinkingFor, sentencesIn, guidedAnswer, notesFor, projects, stopsNow, walks, lineKey, lineOf, mend, bestHeard, openingsUsed, saidBefore, asksTooMuch, mayAsk, settledAnswer } from '@portfolio/profile';
 import request from 'supertest';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -345,6 +345,20 @@ describe('talking with him', () => {
     }
     expect(notesFor('what did you build it with?', 'balam')).toContain('React Native');
     expect(notesFor('who are you?')).toBe('');
+  });
+
+  it('makes nothing up about his life or his tools, and asks something back only now and then', () => {
+    const settled = (text: string) => answerIdOf(settledAnswer(text, { spoken: true, said: [] }) ?? '');
+    expect(['Do you have a dog?', 'what is your shoe size', 'are you married'].map(settled)).toEqual(['not-known', 'not-known', 'not-known']);
+    expect(settled('blue the for carrot when')).toBe('fallback');
+    expect(['who is this for and how does it work', 'what are you good at', 'do you know Java'].map(settled)).toEqual([undefined, undefined, undefined]);
+    expect(notesFor('do you know Java?')).toContain('not worked with Java');
+    expect(notesFor('do you know JavaScript?')).toBe('');
+    expect(notesFor('Can I use it without an account?', 'balam')).toContain('without an account');
+    expect(mayAsk(['Sure. Want to see it?', 'It took a while.'])).toBe(false);
+    expect(mayAsk(['Sure. Want to see it?', 'It took a while.', 'Mostly React.'])).toBe(true);
+    expect(asksTooMuch('What about you?', ['Really?'], 'It was fun.')).toBe(true);
+    expect(asksTooMuch('Which one do you mean?', ['Really?'], '')).toBe(false);
   });
 
   it('lets the visitor finish the sentence', () => {

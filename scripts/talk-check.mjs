@@ -3,7 +3,7 @@
  * Build packages/profile first. OLLAMA_URL and VOICE_URL say where they run: node scripts/talk-check.mjs gemma4:e2b@3 llama3.2:3b@2 (@ sets the threads)
  */
 import { createRequire } from 'node:module';
-const { mend, notesFor, openingsUsed, talkPrompt, fitToSay, sentencesIn, MOST_SENTENCES } = createRequire(import.meta.url)('../packages/profile');
+const { mend, notesToSelf, settledAnswer, asksTooMuch, saidBefore, talkPrompt, fitToSay, sentencesIn, MOST_SENTENCES } = createRequire(import.meta.url)('../packages/profile');
 const OLLAMA = process.env.OLLAMA_URL ?? 'http://localhost:11434';
 const VOICE = process.env.VOICE_URL;
 /** Each talk: the project that is open, then what the visitor says, mistakes of the speech recognition included. */
@@ -30,11 +30,18 @@ for (const choice of process.argv.slice(2)) {
     const messages = [{ role: 'system', content: talkPrompt }];
     for (const words of questions) {
       const content = mend(words);
-      messages.push({ role: 'user', content: [notesFor(content, open), openingsUsed(messages.filter(({ role }) => role === 'assistant').map((m) => m.content)), content].filter(Boolean).join(' ') });
+      const before = messages.filter(({ role }) => role === 'assistant').map((m) => m.content);
+      const settled = settledAnswer(words, { viewing: open, spoken: true, said: before });
+      if (settled) {
+        messages.push({ role: 'user', content }, { role: 'assistant', content: settled });
+        console.log(`Q ${open} ${words} | prepared | A: ${settled}`);
+        continue;
+      }
+      messages.push({ role: 'user', content: `${notesToSelf(content, before, open)} ${content}` });
       const asked = Date.now();
       const response = await fetch(`${OLLAMA}/api/chat`, {
         method: 'POST',
-        body: JSON.stringify({ model, messages, stream: true, think: false, keep_alive: '5m', options: { num_ctx: 4096, num_predict: 110, temperature: 0.7, repeat_penalty: 1.1, num_thread: Number(threads) || undefined } }),
+        body: JSON.stringify({ model, messages, stream: true, think: false, keep_alive: '5m', options: { num_ctx: 4096, num_predict: 110, temperature: 0.5, repeat_penalty: 1.1, num_thread: Number(threads) || undefined } }),
       });
       const said = [];
       const dropped = [];
@@ -46,7 +53,7 @@ for (const choice of process.argv.slice(2)) {
       let end = {};
       const say = (sentence) => {
         const line = fitToSay(sentence, content);
-        if (!line) return void (sentence.trim() && dropped.push(sentence));
+        if (!line || saidBefore(line, [...before, ...said]) || asksTooMuch(line, before, said.join(' '))) return void (sentence.trim() && dropped.push(sentence));
         said.push(line);
         if (VOICE) queue = queue.then(async () => (sounds.push(await speak(line)), (heard ||= seconds(asked))));
       };
