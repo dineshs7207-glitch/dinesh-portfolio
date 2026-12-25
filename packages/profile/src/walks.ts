@@ -1,5 +1,7 @@
 import { jobs, type Project } from './facts';
 import type { AnswerId } from './lines';
+import { projectMeant } from './names';
+import { storyWalks } from './stories';
 
 /** What he goes through, in order, when the visitor wants to hear all of a section. */
 export const walks: Record<AnswerId, AnswerId[]> = {
@@ -7,16 +9,19 @@ export const walks: Record<AnswerId, AnswerId[]> = {
   'walk-experience': jobs.map(({ logo }) => `at-${logo}`),
   'walk-skills': ['frontend', 'backend', 'architecture', 'ai-work', 'data', 'messaging', 'cloud', 'devops', 'security', 'testing', 'observability'],
   'walk-education': ['education', 'certificates'],
+  'walk-certificates': ['certificates'],
+  ...storyWalks,
 };
 walks['walk-site'] = [...walks['walk-work'], 'go-experience', 'go-skills', 'go-education', 'go-contact'];
 
 /** After these answers he has asked "all of them, or one?". */
 const offers: Record<AnswerId, AnswerId> = {
   projects: 'walk-work', experience: 'walk-experience', 'go-experience': 'walk-experience', 'go-skills': 'walk-skills', 'go-education': 'walk-education',
+  'went-work': 'walk-work', 'went-projects': 'walk-work', 'went-experience': 'walk-experience', 'went-skills': 'walk-skills', 'went-education': 'walk-education', 'went-certificates': 'walk-certificates',
 };
 export const walkFor = (id?: AnswerId): AnswerId | undefined => (id ? offers[id] : undefined);
 
-const EXPERIENCE = /\b(experiences?|jobs|career|compan(y|ies)|employers?|work history)\b/i;
+const EXPERIENCE = /\b(experiences?|jobs|career|compan(y|ies)|employers?|work history)\b|\bwhere (you|you've|you have) worked\b/i;
 const EDUCATION = /\b(education|degrees?|studies|certificat\w*)\b/i;
 const SKILLS = /\b(skills?|technolog(y|ies)|tools|tech stack)\b/i;
 
@@ -30,6 +35,11 @@ export function walkAsked(text: string): AnswerId | 'this' | undefined {
   if (EDUCATION.test(text)) return 'walk-education';
   if (/^\W*((please|yes|ok(ay)?|sure|can you|could you|just|explain|tell me|show me|go through|walk me through|give me|i want|about)\W+)*(all|everything|every ?one|both|each one|the (whole|entire|full|complete)( (thing|list|story|lot))?)\b( of (them|it|those|that))?( (please|then|one by one|in order))*\W*$/i.test(text)) return 'this';
 }
+
+/** Taken there on a call, he says where they are going, and asks what they want once it is open. */
+export const arrivals: Record<AnswerId, AnswerId> = {
+  projects: 'went-work', 'go-experience': 'went-experience', 'go-skills': 'went-skills', 'go-education': 'went-education', certificates: 'went-certificates', 'go-contact': 'went-contact',
+};
 
 const NUMBERS = [/\bfirst\b|\bnumber one\b/i, /\bsecond\b|\bnumber two\b/i, /\bthird\b|\bnumber three\b/i, /\bfourth\b|\bnumber four\b/i, /\bfifth\b|\bnumber five\b/i, /\bsixth\b|\bnumber six\b/i, /\bseventh\b|\bnumber seven\b/i];
 /** "The second one", of what he has just offered. */
@@ -46,13 +56,15 @@ export function companyOf(text: string): AnswerId | undefined {
 }
 
 const GO = /^\W*((ok(ay)?|hey|please|now|so|can you|could you|will you|i want to|i('d| would) like to|let'?s|let me|dinesh)\W+)*(go|take me|bring me|move|jump|scroll|navigate|head|show|open|see|view|visit|look at|get)\b/i;
-const ALONE = /^\W*(the |your |my )?(work|projects?|(work )?experience|skills|education|degrees|contact)( section| page)?( please)?\W*$/i;
+const ALONE = /^\W*(the |your |my )?(work|projects?|(work )?experience|skills|education|degrees|certificat(es|ions)|contact)( section| page)?( please)?\W*$/i;
 /** "Go to work", "show me your skills", or just "experience". */
 export function sectionAsked(text: string): AnswerId | undefined {
   if (!GO.test(text) && !ALONE.test(text)) return;
+  if (projectMeant(text) && !EXPERIENCE.test(text)) return; // that is one project, not all of them
   if (EXPERIENCE.test(text)) return 'go-experience';
   if (/\b(education|degrees)\b/i.test(text)) return 'go-education';
   if (SKILLS.test(text)) return 'go-skills';
+  if (/\bcertif/i.test(text)) return 'certificates';
   if (/\b(contact|email|linked ?in|reach you)\b/i.test(text)) return 'go-contact';
   if (/\b(work|projects?)\b/i.test(text)) return 'projects';
 }

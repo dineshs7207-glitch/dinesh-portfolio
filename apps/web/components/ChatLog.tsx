@@ -1,14 +1,14 @@
 'use client';
 import { answerAbout, answerIdOf, person, placeFor, projects } from '@portfolio/profile';
 import { useEffect, useRef } from 'react';
-import { centre, useStage } from './Stage';
+import { useStage } from './Stage';
 
 /** Where the last answer can be seen on the site. */
 function SeeIt({ answer, question }: { answer: string; question?: string }) {
   const { visit } = useStage();
   const about = projects.find((project) => answer.startsWith(project.about[0])); // a project told in full
   const place = placeFor(about ? answerAbout(about.id) : answerIdOf(answer), question);
-  return place && <button type="button" className="text see" onClick={(event) => visit(place, centre(event))}>{place.label}</button>;
+  return place && <button type="button" className="text see" onClick={() => visit(place)}>{place.label}</button>;
 }
 
 /** Messages stay at the bottom; older ones fade out towards the top. */

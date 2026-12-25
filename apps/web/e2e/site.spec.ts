@@ -25,10 +25,11 @@ async function fakeSpeech(page: Page) {
           if (!words) return this.end(); // the browser gave up
           w.SpeechRecognition.busy = true;
           // "a ... b" is said with a pause in the middle.
-          const [first, second] = words.split(' ... ');
+          const late = words.includes(' .... '); // so long a pause that he has begun to think
+          const [first, second] = words.split(/ \.{3,4} /);
           step(80, () => hear(first.slice(0, 6), false));
           step(200, () => hear(first, true));
-          if (second) step(1300, () => hear(words.replace(' ... ', ' '), true));
+          if (second) step(late ? 3600 : 1300, () => hear(`${first} ${second}`, true));
           if (!this.continuous) step(second ? 1450 : 350, () => this.end());
         };
         step(100, () => listen()); // by then the page shows whether he is speaking
@@ -223,7 +224,6 @@ test('on a call he opens the project he talks about, and takes the visitor to a 
   await page.getByRole('button', { name: 'Jump in' }).click();
   await expect(page).toHaveURL('/?project=vialto');
   await expect(page.getByRole('dialog', { name: /AI workflow automation/ })).toBeVisible();
-  await expect(page.locator('#wash')).toBeHidden();
   await willHear(page, `your certificates ${Math.random()} film:certificates`);
   await expect(page.locator('#call .film [data-on]').first()).toHaveAttribute('src', '/films/certificates.mp4');
   await expect(page.locator('.project')).toHaveCount(0);
@@ -260,10 +260,10 @@ test('the call follows the visitor into the portfolio, and can be moved, resized
   await page.getByRole('link', { name: 'View portfolio' }).click();
   await expect(page).toHaveURL('/');
   const call = page.locator('#call');
-  await expect(page.locator('#wash')).toBeHidden();
   await expect(call.locator('.state')).toContainText('Listening');
 
   const size = () => call.evaluate((el) => { const { left, top, width, height } = el.getBoundingClientRect(); return { left, top, width, height }; });
+  await page.waitForTimeout(1200); // the window is still on its way to its corner
   const start = await size();
   await page.mouse.move(start.left + 40, start.top + 60);
   await page.mouse.down();
@@ -474,6 +474,7 @@ test('on a call he follows instructions, and shows the open project working', as
   await expect(page).toHaveURL('/');
   await page.getByRole('button', { name: /^Open project/ }).first().click();
   await expect(page).toHaveURL(/project=betwen-us/);
+  await expect(page.locator('#call')).toContainText(/Betwēn Us/, { timeout: 15_000 }); // he introduces it first
   await willHear(page, 'next project', 'show me how it works film:show-vialto', 'go back');
   await expect(page).toHaveURL(/project=vialto/, { timeout: 20_000 });
   await expect(page.locator('.telling')).toContainText('step 1 of 6', { timeout: 15_000 });
@@ -673,7 +674,7 @@ test('a call waits until the visitor has finished the sentence', async ({ page }
   await willHear(page, 'can you tell me about your ... team film:team');
   await startCall(page);
   await skipGreeting(page);
-  await expect(page.locator('.caption')).toContainText('teams of six');
+  await expect(page.locator('.caption')).toContainText('teams of six', { timeout: 12_000 });
   expect(await said(page)).toEqual(['greeting.mp4', 'team.mp4']);
   await page.getByRole('button', { name: 'End call' }).click();
   await expect(page.locator('.log .q')).toHaveCount(1);
@@ -806,4 +807,71 @@ test('a project with an ad plays it first, silently in the row and aloud when op
   await expect.poll(() => film.evaluate((video: HTMLVideoElement) => !video.paused && !video.muted)).toBe(true);
   await page.getByLabel('Next screenshot').click();
   await expect.poll(() => film.evaluate((video: HTMLVideoElement) => video.paused)).toBe(true);
+});
+
+test('on a call the visitor steers by voice: glide, stop, a project by its nickname, and the walk through it', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.route('**/api/interviews/speech/**', (route) => route.fulfill({ status: 204 }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Call me now' }).click();
+  const call = page.locator('#call');
+  const say = async (words: string) => {
+    await expect(async () => {
+      const jump = call.getByRole('button', { name: 'Jump in' });
+      if (await jump.isVisible()) await jump.click({ timeout: 1000 });
+      await expect(call.locator('.state')).toContainText('Listening', { timeout: 1000 });
+    }).toPass({ timeout: 25_000 });
+    await willHear(page, words);
+  };
+  const top = () => page.evaluate(() => scrollY);
+  await say('oh okay, scroll down');
+  await expect.poll(top).toBeGreaterThan(60);
+  await willHear(page, 'oh wait, please wait here');
+  await page.waitForTimeout(2200);
+  const stopped = await top();
+  await page.waitForTimeout(700);
+  expect(Math.abs((await top()) - stopped)).toBeLessThan(2);
+  await say('scroll up');
+  await expect.poll(top).toBeLessThan(stopped - 40);
+
+  await say('right now I want to view one of the project, the cafe project');
+  await expect(page).toHaveURL(/project=betwen-us/, { timeout: 15_000 });
+  await expect(call).toContainText(/walk you through|walk-through|take you through|show you around|whole tour/, { timeout: 15_000 });
+  await say('walk me through the entire project');
+  const read = page.locator('.project .readme');
+  await expect.poll(() => read.evaluate((element) => element.scrollTop), { timeout: 45_000 }).toBeGreaterThan(200);
+  await say('okay, I want to see the fitness project');
+  await expect(page).toHaveURL(/project=balam/, { timeout: 15_000 });
+  await expect(page.getByRole('dialog', { name: /Home workouts/ })).toBeVisible();
+  await expect(call).toContainText('Balam', { timeout: 15_000 });
+});
+
+test('a project opened by hand during a call is introduced too', async ({ page }) => {
+  await page.route('**/api/interviews/speech/**', (route) => route.fulfill({ status: 204 }));
+  await page.goto('/projects');
+  await page.getByRole('button', { name: 'Call me now' }).click();
+  await expect(page.locator('#call .state')).toContainText('Speaking', { timeout: 15_000 });
+  await page.locator('.tile button, .tile a').first().click();
+  await expect(page).toHaveURL(/project=/);
+  await expect(page.locator('#call')).toContainText(/question|ask/, { timeout: 30_000 });
+});
+
+test('when the visitor goes on talking while he thinks, he drops his answer and hears them out', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a phone listens or plays, not both');
+  const asked: string[] = [];
+  await page.route('**/api/interviews/speech/**', (route) => route.fulfill({ status: 204 }));
+  await page.route('**/api/interviews/*/questions', async (route) => {
+    const { text } = route.request().postDataJSON();
+    asked.push(text);
+    await new Promise((done) => setTimeout(done, 3000));
+    await route.fulfill({ contentType: 'application/x-ndjson', body: `{"type":"delta","text":"Answer to: ${text}"}\n{"type":"done","source":"ai"}\n` }).catch(() => undefined);
+  });
+  await page.goto('/talk');
+  await willHear(page, 'I was wondering about your last job .... and who you worked with there');
+  await startCall(page);
+  await skipGreeting(page);
+  await expect(page.locator('.caption')).toContainText('Answer to: I was wondering about your last job and who you worked with there', { timeout: 25_000 });
+  expect(asked).toEqual(['I was wondering about your last job', 'I was wondering about your last job and who you worked with there']);
+  await page.getByRole('button', { name: 'End call' }).click();
+  await expect(page.locator('.log .q')).toHaveCount(1);
 });

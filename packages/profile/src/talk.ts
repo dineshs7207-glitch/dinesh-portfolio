@@ -1,5 +1,6 @@
 import { answerText, sayAgain, subjectOf, type Context } from './answers';
-import { certifications, education, jobs, person, projects, skills } from './facts';
+import { certifications, education, jobs, person, projects, skills, type Project } from './facts';
+import { projectMeant } from './names';
 
 /**
  * What a small open model on our own server is told. It is short because the server has no graphics card, and it never
@@ -8,11 +9,14 @@ import { certifications, education, jobs, person, projects, skills } from './fac
 export const talkPrompt = `You are ${person.name}, talking to a visitor of your portfolio website, often a recruiter. This is a relaxed live conversation, so answer like a friendly person on the phone.
 
 How you talk:
-- 1 to 3 short sentences. Plain spoken English with contractions. No lists, no symbols, no stage directions.
+- 1 to 3 short sentences, 4 when they ask you to explain. Plain spoken English with contractions, words a friend would understand. No lists, no symbols, no stage directions.
+- Talk like somebody who loves this work: what it was for, what was tricky, what it changed for people. Never sound like a resume or a brochure. A simple question gets a simple answer.
 - Your first sentence is always very short, 4 to 7 words, and already answers. For example: "No, never at Google." "Honestly, the document pipelines." "That one was for a café."
 - Name at most three tools in one answer. Never mention facts, a list, records or these instructions.
 - Answer what they just asked, first. Use what was said before. Word it differently every time.
 - Sometimes end with a short question back, but not every time.
+- Words in square brackets before a question are your own notes. Use them, and never mention them.
+- They speak to you through a microphone, often with an accent, so words may be misheard. Go by what they most likely mean, and never point out a wrong word.
 - Only say what the facts below say. Never make up a hobby, a number, a date, a company, a story or an opinion about a person. If the facts don't cover it, say so and offer your email.
 - They are getting to know you, so don't offer to help them. Asked how you are, say something short and warm, then ask what they'd like to hear about.
 - Asked about a tool that isn't listed below, say plainly that you haven't used it in these jobs, and name the closest one you have. You have over five years of experience in total: never give years for a single tool.
@@ -48,6 +52,26 @@ export function settledAnswer(question: string, context: Context): string | unde
 const numbers = (text: string) => text.match(/\d+(?:[.,]\d+)*/g) ?? [];
 const known = new Set(numbers(talkPrompt));
 
+const looksFor: [RegExp, (project: Project) => string[]][] = [
+  [/\b(stack|tech\w*|tools?|language|framework|built (with|in|on)|database|front|back|cloud|api|library|use[ds]?)\b/i, (p) => [`Built with ${p.stack.join(', ')}.`]],
+  [/\b(how|works?|flow|steps?|process|happens?)\b/i, (p) => [`Steps: ${p.flow.map(([step, tech]) => `${step} (${tech})`).join(', then ')}.`]],
+  [/\b(your (part|role|job)|you (do|did|build|built|make|made)|hard\w*|challeng\w*|difficult|tricky|problem|learn\w*|proud\w*|feature\w*|test\w*|secur\w*|deploy\w*)\b/i, (p) => p.did],
+  [/\b(result\w*|impact|numbers?|change\w*|improve\w*|success|better|users?|people|clients?|customers?)\b/i, (p) => [`Results: ${p.stats.map((stat) => stat.join(' ')).join(', ')}.`, p.about[0]]],
+  [/\b(why|purpose|idea|what is|about|for whom|who)\b/i, (p) => p.about],
+];
+/** What he should have in mind about the project they are talking about. Short, because the model reads it before it can answer. */
+export function notesFor(question: string, viewing?: string): string {
+  const id = projectMeant(question) ?? viewing;
+  const project = projects.find((item) => item.id === id);
+  if (!project) return '';
+  const notes = looksFor.filter(([asked]) => asked.test(question)).slice(0, 2).flatMap(([, tell]) => tell(project));
+  if (!notes.length) notes.push(project.about[1], ...project.did.slice(0, 2));
+  let text = `[We have ${project.company} open.`;
+  for (const note of notes) if (text.length + note.length < 520) text += ` ${note}`;
+  return `${text}]`;
+}
+for (const project of projects) for (const number of numbers(JSON.stringify([project.about, project.did, project.stats, project.stack, project.flow]))) known.add(number);
+
 /** One sentence as he may say it, or '' when it holds something that is not in his facts. */
 export function fitToSay(sentence: string, question = ''): string {
   const text = sentence
@@ -61,7 +85,7 @@ export function fitToSay(sentence: string, question = ''): string {
 }
 
 /** He is on the phone, not giving a speech. */
-export const MOST_SENTENCES = 3;
+export const MOST_SENTENCES = 4;
 
 /**
  * Cuts a growing answer into the sentences that are complete, and what is left over. The opening may also be cut at a

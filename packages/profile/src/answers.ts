@@ -1,11 +1,14 @@
 import script from './answers.json';
 import { cuts, isSpoken, type AnswerId } from './lines';
-import { aspectOf, companyOf, oneOf, sectionAsked, walkAsked, walkFor } from './walks';
+import { arrivals, aspectOf, companyOf, oneOf, sectionAsked, walkAsked, walkFor } from './walks';
 import { orderIn } from './commands';
 import { variants } from './variants';
 import { certifications, education, jobs, person, projects, skills } from './facts';
 import { answerAbout, projectOf } from './places';
 import { quipFor } from './quips';
+import { projectMeant } from './names';
+import { mend } from './mend';
+import { finished, inviteFor, invited, throughIdOf } from './stories';
 import { showIdOf, shows, wantsToWatch } from './tours';
 
 /** System prompt for the AI version of Dinesh. Built from the facts so the two can't drift apart. */
@@ -106,13 +109,21 @@ const topics: [RegExp, AnswerId][] = [
 const POINTING = /\b(this|that|it|here)\b|explain|tell me more|walk me through|go on|more about|details?\b/i;
 const IN_FULL = /\b(explain|detail\w*|entire|whole|full(y)?|complete(ly)?|everything|in depth|more|step by step|how (does|do|did) (it|this|that|they))\b/i;
 
-const YES = /^(yes|yeah|yep|sure|ok(ay)?|please|go ahead|of course|do it|why not|let's go)\b/i;
+const YES = /^(yes|yeah|yep|yup|sure|ok(ay)?|alright|please|go ahead|go on|proceed|continue|definitely|absolutely|of course|do it|why not|let's go)\b/i;
 const NO = /^(no|nope|nah|not (now|really|today)|later|never ?mind|that'?s (fine|all|enough|it))\b/i;
+
+/** He has asked something himself, so a short yes or okay is an answer. */
+export const askedBack = (line = '') => {
+  const id = answerIds.get(line);
+  return !!(walkFor(id) || invited(id) || finished(id));
+};
 
 export interface Context {
   /** What is open on the visitor's screen: a project, a skill area, a job, a degree or a certificate. */
   viewing?: string;
   spoken?: boolean;
+  /** He can say anything aloud, not only what was filmed. */
+  voiced?: boolean;
   /** What he has said so far in this conversation, oldest first. */
   said?: string[];
 }
@@ -128,16 +139,53 @@ function projectAtHand({ viewing, said = [] }: Context) {
 /** What a question is about. */
 export const subjectOf = (question: string, context: Context = {}): AnswerId => topicOf(question, context);
 
+const THROUGH = /\bwalk(ing)? (me |us )?through\b|\b(whole|entire|full|complete) (thing|project|story|tour|walk ?through|explanation)\b|\bfrom (start to finish|the (start|beginning))\b|\btake me through\b|\b(explain|show me|tell me) (everything|all of it)\b/i;
+const HAS_QUESTION = /^\W*((yes|yeah|ok|okay|actually|no|well|so|um+|uh+)\W+)*(i|we) (do )?(have|got|had|want to ask|would like to ask|'?d like to ask)\b.*\b(questions?|ask|something)\b|^\W*(some |a few |specific |certain |my |just )*questions?\W*$|\b(can|could|may) i ask( you)?( something| a question| some questions| questions)?\W*$|^\W*(i('ll| will)|let me) ask\b/i;
+const LOOKING = /\b(just|only) (looking|browsing|checking)\b|\blook(ing)? (around|myself|by myself)\b|\bby myself\b|\bon my own\b|\blet me (look|see|explore)\b|\b(nothing|neither|none)\b/i;
+
+/** "Should I explain it, walk you through all of it, or do you have a question?" What the visitor chose. */
+function replyTo(text: string, last?: AnswerId): AnswerId | undefined {
+  const project = invited(last) ?? finished(last);
+  if (!project || text.split(/\s+/).length > 14) return;
+  const other = projectMeant(text);
+  if (other && other !== project) return;
+  if (HAS_QUESTION.test(text)) return 'ask-away';
+  if (LOOKING.test(text)) return 'look-around';
+  if (finished(last)) {
+    if (YES.test(text) || /\b(run|running|working|work|show|see|demo)\b/i.test(text)) return showIdOf(project);
+    return NO.test(text) ? 'look-around' : undefined;
+  }
+  if (wantsToWatch(text)) return showIdOf(project);
+  if (THROUGH.test(text) || /\b(walk|whole|entire|full|complete|everything|all( of it)?|tour|step by step|detail\w*|second( one| option)?|around)\b/i.test(text)) return throughIdOf(project);
+  if (/\b(explain|explanation|short|shorter|quick\w*|brief\w*|summary|sum it up|overview|story|first( one| option)?|simple|simply)\b/i.test(text) || /^\W*(just )?tell me( about it)?\W*$/i.test(text)) return answerAbout(project);
+  if (NO.test(text)) return 'look-around';
+  // Only "yes": the short version is the safe one.
+  if (YES.test(text) && text.split(/\s+/).length <= 4) return answerAbout(project);
+}
+
 function topicOf(question: string, context: Context): AnswerId {
   const { viewing, said = [] } = context;
   const order = orderIn(question);
-  if (order?.command.do === 'projects-all') return 'go-projects';
+  if (order?.command.do === 'projects-all') return context.voiced ? 'went-projects' : 'go-projects';
+  if (context.spoken && (order?.command.do === 'open' || order?.command.do === 'next' || order?.command.do === 'previous')) {
+    const opened = projects.find(({ id }) => id === (order.command.do === 'open' ? (order.command as { project?: string }).project : undefined) || id === viewing);
+    const named = order.command.do === 'open' && order.command.project;
+    if (named || opened) return inviteFor(named || opened!.id);
+  }
   if (order?.command.do === 'open') {
     const about = answerAbout(order.command.project ?? projectAtHand(context)?.id);
     if (about) return about;
   }
-  const text = question.trim();
+  const text = mend(question.trim());
   const found = topics.find(([pattern]) => pattern.test(text))?.[1] ?? 'fallback';
+
+  const reply = replyTo(text, answerIds.get(said.at(-1) ?? ''));
+  if (reply) return reply;
+  // "Walk me through the whole project", on a call.
+  if (context.spoken && THROUGH.test(text) && !/\b(projects|portfolio|website|site)\b/i.test(text.replace(/\bcaf[eé] (web)?site\b/i, ''))) {
+    const project = projectMeant(text) ?? projectAtHand(context)?.id;
+    if (project) return throughIdOf(project);
+  }
 
   // He has just asked "all of them, or one?", so a short reply is the answer to that.
   const offered = walkFor(answerIds.get(said.at(-1) ?? ''));
@@ -156,8 +204,8 @@ function topicOf(question: string, context: Context): AnswerId {
     if (project) return showIdOf(project);
   }
   // "Show me your Angular skills" is about Angular, "show me your skills" is about all of them.
-  const section = (GENERAL.has(found) || found === sectionAsked(text)) && sectionAsked(text);
-  if (section) return section;
+  const section = (GENERAL.has(found) || found === 'certificates' || found === sectionAsked(text)) && sectionAsked(text);
+  if (section) return (context.voiced && arrivals[section]) || section;
   if (wantsToWatch(text)) return 'projects';
   if ((found === 'projects' || found === 'fallback') && POINTING.test(text)) return answerAbout(viewing) ?? found;
   return found;
@@ -179,7 +227,8 @@ function wholeStory(id: AnswerId) {
 /** Moving around the site and "all of them, or one?" are settled here, with or without the AI. */
 export function guidedAnswer(question: string, context: Context): string | undefined {
   const id = topicOf(question, context);
-  if (/^(go|walk|at)-|^no$/.test(id) || sectionAsked(question) === id) return sayAgain(id, context.said, context.spoken);
+  if (replyTo(mend(question.trim()), answerIds.get(context.said?.at(-1) ?? ''))) return sayAgain(id, context.said, context.spoken);
+  if (/^(go|went|walk|at|open|through)-|^no$/.test(id) || sectionAsked(question) === id) return sayAgain(id, context.said, context.spoken);
 }
 
 /** The answer found by keyword, for when the live AI is off, over its daily budget, or failing. */

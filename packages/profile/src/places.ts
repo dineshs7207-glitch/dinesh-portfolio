@@ -1,6 +1,7 @@
 import { jobs, projects, skills } from './facts';
 import type { AnswerId } from './lines';
 import { shownProject } from './tours';
+import { finished, invited, partOf, type Part } from './stories';
 
 /** Where on the site an answer can be seen, so that he can take the visitor there. */
 export interface Place {
@@ -13,6 +14,8 @@ export interface Place {
   all?: boolean;
   /** He runs the project's working model and explains it. */
   tour?: boolean;
+  /** The part of the project's page he is talking about. */
+  part?: Part;
 }
 
 const skillsPlace: Place = { label: 'See my skills', section: 'skills' };
@@ -50,6 +53,13 @@ const places: Record<AnswerId, Place> = {
   data: skill('data'),
   testing: skill('testing'),
   security: skill('security'),
+  'went-work': { label: 'See my projects', section: 'work' },
+  'went-projects': { label: 'View all my projects', all: true },
+  'went-experience': { label: 'See my experience', section: 'experience' },
+  'went-skills': skillsPlace,
+  'went-education': certificatesPlace,
+  'went-certificates': certificatesPlace,
+  'went-contact': { label: 'See how to reach me', section: 'contact' },
   'go-experience': { label: 'See my experience', section: 'experience' },
   'go-skills': skillsPlace,
   'go-education': certificatesPlace,
@@ -62,6 +72,9 @@ export function placeFor(id?: AnswerId, question = ''): Place | undefined {
   if (!id) return;
   const watch = shownProject(id);
   if (watch) return { label: 'Watch it work', project: watch, tour: true };
+  const stop = partOf(id);
+  const opened = stop?.project ?? invited(id) ?? finished(id) ?? (id.startsWith('through-') ? id.slice(8) : undefined);
+  if (opened) return { ...project(opened), part: stop?.part };
   const place = places[id];
   const matches = place === certificatesPlace ? named.filter(([pattern]) => pattern.test(question)) : [];
   return matches.length === 1 ? { ...place, detail: matches[0][1] } : place;

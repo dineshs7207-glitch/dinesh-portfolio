@@ -64,12 +64,11 @@ export function Billboard() {
   }, [at, running]);
 
   const follow = (event: MouseEvent<HTMLElement>, { to }: Banner) => {
-    const from = centre(event);
-    if ('all' in to) void go('/projects', from);
+    if ('all' in to) void go('/projects');
     else if ('see' in to) {
-      Object.assign(origin, { from, pushed: true });
+      Object.assign(origin, { from: centre(event), pushed: true });
       window.history.pushState(null, '', `/?see=${to.see}`);
-    } else void visit({ label: '', ...to }, from);
+    } else void visit({ label: '', ...to });
   };
 
   return (

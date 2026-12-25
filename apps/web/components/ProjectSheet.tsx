@@ -61,15 +61,15 @@ export function ProjectSheet({ project, onClose, onStep }: Props) {
             <article className="readme" ref={readme} tabIndex={0} aria-label="About this project">
               <h2>{shown.title}</h2>
               <Shots project={shown} active={!!project} />
-              {shown.about.map((text) => <p key={text}>{text}</p>)}
-              <div className="stat">
+              <div data-part="about">{shown.about.map((text) => <p key={text}>{text}</p>)}</div>
+              <div className="stat" data-part="result">
                 {shown.stats.map(([value, label]) => <div key={label}><b>{value}</b>{label}</div>)}
               </div>
-              <h3>What I did</h3>
+              <h3 data-part="did">What I did</h3>
               <ul className="did">{shown.did.map((text) => <li key={text}>{text}</li>)}</ul>
-              <h3>How it works</h3>
+              <h3 data-part="how">How it works</h3>
               <ol className="steps">{shown.flow.map(([name, tech]) => <li key={name}><b>{name}</b><span>{tech}</span></li>)}</ol>
-              <h3>Built with</h3>
+              <h3 data-part="stack">Built with</h3>
               <ul className="tags">{shown.stack.map((name) => <li key={name}>{name}</li>)}</ul>
               <div className="row">
                 <AskButton className="btn dark" question={shown.question}>Ask me about this</AskButton>

@@ -211,12 +211,13 @@ class Player {
   }
 
   /** Says something nobody has filmed: his voice, while the picture shows him listening and moving. */
-  async speak(sound: Blob, onStart: () => void): Promise<boolean> {
+  async speak(sound: Blob, onStart: () => void, onTime?: (share: number) => void): Promise<boolean> {
     this.finishNow();
     const voice = (this.voice ??= new Audio());
     const run = ++this.spoken;
     const address = URL.createObjectURL(sound);
     voice.src = address;
+    voice.ontimeupdate = () => run === this.spoken && voice.duration && onTime?.(voice.currentTime / voice.duration);
     const ended = new Promise<boolean>((resolve) => {
       this.hush = () => {
         this.hush = undefined;

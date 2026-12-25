@@ -1,6 +1,14 @@
-import { commandOf, wishIn } from './commands';
+import { orderIn, wishIn } from './commands';
 import { wantsToWatch } from './tours';
 import { sectionAsked } from './walks';
+
+/** The browser offers several ways to hear the same sound. When the first makes no sense as an order and another does, that was it. */
+export function bestHeard(ways: string[]): string {
+  const [first = '', ...others] = ways;
+  const does = (text: string) => { const order = orderIn(text)?.command; return order && order.do !== 'nod' ? order : undefined; };
+  if (!others.length || first.split(/\s+/).length > 12 || does(first) || sectionAsked(wishIn(first))) return first;
+  return others.find((text) => { const order = does(text); return order && (order.do !== 'open' || order.project) && order.do !== 'press'; }) ?? first;
+}
 
 /** The visitor may talk while he is talking. The microphone then hears both, so his own words have to be taken out. */
 
@@ -18,7 +26,7 @@ function sounds(word: string, his: string) {
   }
   return row[his.length] <= (word.length > 6 ? 2 : 1);
 }
-const STOP = /^(stop|wait|hold|pause|sorry|excuse|listen|dinesh|quiet|enough|hey|no|okay|ok|next|skip)$/;
+const STOP = /^(stop|wait|hold|pause|sorry|excuse|listen|dinesh|quiet|enough|hey|no|okay|ok|next|skip|scroll|back)$/;
 
 /** What the visitor said over him, or '' when it was only his own voice coming back from the speakers. */
 export function interruption(heard: string, saying: string): string {
@@ -41,9 +49,12 @@ export function interruption(heard: string, saying: string): string {
   return fresh.length >= 2 && fresh.length >= rest.length * 0.4 ? spoken.slice(start).join(' ') : '';
 }
 
+/** "Oh, stop here", also at the end of something longer. The page has to stand still before the sentence is over. */
+export const stopsNow = (heard: string) => orderIn(heard)?.command.do === 'stop';
+
 /** Nobody ends a sentence on one of these. */
 const UNFINISHED =
-  /\b(and|or|but|so|because|if|when|while|that|which|who|the|a|an|my|your|his|this is|to|of|for|with|about|from|in|on|at|by|into|is|are|was|were|do|does|did|can|could|would|should|will|have|has|i|i'm|you|we|it's|want|like|tell me|show me|go|also|then|um+|uh+|hmm+)$/i;
+  /\b(and|or|but|so|because|if|when|while|that|which|who|the|a|an|my|your|his|this is|to|of|for|with|about|from|in|on|at|by|into|is|are|was|were|do|does|did|can|could|would|should|will|have|has|i|i'm|you|we|it's|want|like|tell me|show me|go|also|then|actually|maybe|basically|i think|i mean|you know|let me|not|more|some|any|one of|between|how|what|why|where|when|um+|uh+|hmm+)$/i;
 
 /**
  * How long to wait, once the visitor goes quiet, before he takes it that they have finished. An order is clear at once.
@@ -51,9 +62,10 @@ const UNFINISHED =
  */
 export function patience(heard: string, final: boolean): number {
   const text = heard.trim().replace(/[.,!?]+$/, '');
-  const order = commandOf(text);
-  if (order && order.do !== 'nod') return final ? 800 : 1200;
-  if (UNFINISHED.test(text)) return 3500;
-  if (wantsToWatch(text) || sectionAsked(wishIn(text)) || /[?]$/.test(heard.trim())) return final ? 1100 : 1700;
-  return (text.split(/\s+/).length < 4 ? 2000 : 1700) + (final ? 0 : 700);
+  if (stopsNow(text)) return final ? 350 : 600;
+  const order = orderIn(text)?.command;
+  if (order && order.do !== 'nod') return final ? 1000 : 1500;
+  if (UNFINISHED.test(text)) return 4500;
+  if (wantsToWatch(text) || sectionAsked(wishIn(text)) || /[?]$/.test(heard.trim())) return final ? 1400 : 2000;
+  return (text.split(/\s+/).length < 4 ? 2300 : 2000) + (final ? 0 : 800);
 }

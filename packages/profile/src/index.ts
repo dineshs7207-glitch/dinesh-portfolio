@@ -11,6 +11,8 @@ export * from './hearing';
 export * from './commands';
 export * from './feelings';
 export * from './names';
+export { mend } from './mend';
+export { finished, inviteFor, invited, oftenSaid, partOf, throughIdOf } from './stories';
 export * from './billboard';
 export * from './talk';
 export * from './thinking';

@@ -6,14 +6,14 @@ import { centre, useStage } from './Stage';
 
 const newTab = (event: MouseEvent) => event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
-/** A link to another page of the site, with the blue wash in between. */
+/** A link to another page of the site, which melts into the next one. */
 export function GoLink({ href, className, label, children }: { href: string; className: string; label?: string; children: ReactNode }) {
   const { go } = useStage();
   return (
     <Link href={href} className={className} aria-label={label} onClick={(event) => {
       if (newTab(event)) return;
       event.preventDefault();
-      void go(href, centre(event));
+      void go(href);
     }}>
       {children}
     </Link>

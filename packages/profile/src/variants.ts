@@ -1,4 +1,5 @@
 import { cuts, filmText, type AnswerId } from './lines';
+import { storyLines } from './stories';
 
 const c = Object.fromEntries(Object.entries(cuts).map(([id, { text }]) => [id, text])) as Record<keyof typeof cuts, string>;
 
@@ -7,6 +8,7 @@ const c = Object.fromEntries(Object.entries(cuts).map(([id, { text }]) => [id, t
  * these follow each time the subject comes up again. On a call, the ones he can be heard saying go first.
  */
 export const variants: Record<AnswerId, string[]> = {
+  ...storyLines,
   hello: [
     c.askMe,
     'Hello again. Pick anything: a project, a job, or the tools I use.',

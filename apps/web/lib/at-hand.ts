@@ -7,8 +7,16 @@ export function cardInFront(): string | undefined {
   return box && box.top < innerHeight * 0.75 && box.bottom > innerHeight * 0.25 ? card!.dataset.project : undefined;
 }
 
-/** The last project that was open, so that "next" goes on from there. */
-export const lately: { project?: string } = {};
+export const lately: {
+  /** The last project that was open, so that "next" goes on from there. */
+  project?: string;
+  /** The one he is opening. It counts as open while its page is still on the way, and he doesn't introduce it twice. */
+  opening?: string;
+  /** What he talked about last, for "take me there". */
+  about?: string;
+  /** What he said last, when that was part of showing the visitor around. The server only knows what was asked and answered. */
+  said?: string;
+} = {};
 
 /** What "this" can mean when nothing is open. */
 export function pointedAt(question: string): string | undefined {

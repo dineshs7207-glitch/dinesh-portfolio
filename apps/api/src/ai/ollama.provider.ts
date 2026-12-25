@@ -1,9 +1,12 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
-import { projects, talkPrompt } from '@portfolio/profile';
+import { mend, notesFor, talkPrompt } from '@portfolio/profile';
 import { AppConfig } from '../config';
 import { AnswerProvider, Asked, ChatMessage } from './answer-provider';
 
 const CHECK_EVERY = 60_000;
+/** It answers one visitor at a time. Whoever would wait longer than this gets a prepared answer instead. */
+const FIRST_WORD_WITHIN = 8000;
+
 /** An open model on our own server. Free, and nothing a visitor says leaves the server. */
 @Injectable()
 export class OllamaProvider extends AnswerProvider implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -45,12 +48,21 @@ export class OllamaProvider extends AnswerProvider implements OnApplicationBoots
     return 'none';
   }
 
-  stream(messages: ChatMessage[], signal: AbortSignal, { viewing }: Asked) {
-    const project = projects.find(({ id }) => id === viewing);
+  async *stream(messages: ChatMessage[], signal: AbortSignal, { viewing }: Asked) {
     const last = messages.at(-1)!;
     // Beside the question, not in the instructions: those have to stay the same to stay in the model's memory.
-    const seen = project ? `(I have your project ${project.company} open on my screen.) ${last.content}` : last.content;
-    return this.complete([...messages.slice(0, -1), { role: last.role, content: seen }], AbortSignal.any([signal, AbortSignal.timeout(30_000)]));
+    const question = mend(last.content);
+    const seen = `${notesFor(question, viewing)} ${question}`.trim();
+    const slow = new AbortController();
+    const timer = setTimeout(() => slow.abort(new Error('too busy')), FIRST_WORD_WITHIN);
+    try {
+      for await (const words of this.complete([...messages.slice(0, -1), { role: last.role, content: seen }], AbortSignal.any([signal, slow.signal, AbortSignal.timeout(30_000)]))) {
+        clearTimeout(timer);
+        yield words;
+      }
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   private async post(path: string, body: object | undefined, signal: AbortSignal) {

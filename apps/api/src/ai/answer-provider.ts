@@ -9,6 +9,8 @@ export interface Asked {
   viewing?: string;
   /** What he said while showing the visitor around. */
   heard?: string[];
+  /** The last of those, when nothing was said after it. */
+  last?: string;
 }
 
 /** The interview only knows this interface, so the model vendor can change without touching it. */

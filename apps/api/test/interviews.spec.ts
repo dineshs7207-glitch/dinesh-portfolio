@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { answerIdOf, answerText, commandOf, interruption, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows, thinking, thinkingFor, sentencesIn } from '@portfolio/profile';
+import { answerIdOf, answerText, commandOf, interruption, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows, thinking, thinkingFor, sentencesIn, guidedAnswer, notesFor, projects, stopsNow, walks, lineKey, lineOf, mend, bestHeard } from '@portfolio/profile';
 import request from 'supertest';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -150,10 +150,10 @@ describe('interviews', () => {
   });
 
   it('lets a free model use its own words, sentence by sentence, without the ones it made up', async () => {
-    Object.assign(ai, { talksFreely: true, words: ['(laughs) We cut the manual ', 'work by 70 percent. I ', 'want $180,000 a year. We saved ', '45 percent more. People still approve ', 'the hard cases. It never ', 'gets to this fourth one. Or this.'] });
+    Object.assign(ai, { talksFreely: true, words: ['(laughs) We cut the manual ', 'work by 70 percent. I ', 'want $180,000 a year. We saved ', '45 percent more. People still approve ', 'the hard cases. It never ', 'gets easier, trust me. That was the fourth one. ', 'And this is one too many.'] });
     const id = await start();
     const answer = await ask(id, 'So how did Vialto go?', { spoken: true });
-    expect(answer).toMatchObject({ text: 'We cut the manual work by 70 percent. People still approve the hard cases. It never gets to this fourth one.', last: { source: 'ai' } });
+    expect(answer).toMatchObject({ text: 'We cut the manual work by 70 percent. People still approve the hard cases. It never gets easier, trust me. That was the fourth one.', last: { source: 'ai' } });
     // Money, and running something on the page, are never left to it.
     ai.calls = [];
     expect((await ask(id, 'What salary do you want?', { spoken: true })).text).toBe(answerText('private'));
@@ -258,6 +258,65 @@ describe('talking with him', () => {
     expect(['view all the projects', 'okay I saw this project, go to the next project', 'show me the screenshots', 'stop scrolling', 'go back'].map(does)).toEqual(['projects-all', 'next', 'shots', 'stop', 'back']);
     expect(commandOf('open the workout app')).toMatchObject({ do: 'open', project: 'balam' });
     expect(commandOf('scroll up a little')).toMatchObject({ do: 'scroll', way: -1 });
+  });
+
+  it('knows which project is meant, however it is said', () => {
+    const opens = (text: string) => { const order = commandOf(text); return order?.do === 'open' ? order.project : order?.do; };
+    expect(['I want to view the project cafe project', 'um, right now I want to view one of the project, the café project', 'let us go to the coffee shop website'].map(opens)).toEqual(['betwen-us', 'betwen-us', 'betwen-us']);
+    expect(['I want to see the fitness project', 'can we look at the gym app', 'not this one, the fitness one', 'I saw the cafe project now show me the fitness one'].map(opens)).toEqual(['balam', 'balam', 'balam', 'balam']);
+    expect(['open the sales project', 'show me the insurance claims project', 'I am interested in the trading project', 'take me to the AI workflow project', 'can you show me the project you built for the government'].map(opens)).toEqual(['nexora', 'healthcare', 'betterment', 'vialto', 'state-of-ny']);
+    // Asking about one is not asking for it to be opened.
+    expect(['how did you build the cafe project', 'tell me about the fitness project', 'what did you do at Vialto', 'open the Vialto job', "don't open the cafe project"].map(opens)).toEqual([undefined, undefined, undefined, undefined, undefined]);
+  });
+
+  it('understands accents, bad guesses of the browser, and typing slips', () => {
+    const does = (text: string) => { const order = commandOf(text); return order?.do === 'open' ? order.project : order?.do; };
+    expect(['open the kafe projekt', 'shoe me between as', 'i vant to see phitness project', 'open bolam', 'show me nex aura', 'go to violet o', 'take me to better mint', 'go to hell care project', 'open the new yolk project'].map(does)).toEqual(['betwen-us', 'betwen-us', 'balam', 'balam', 'nexora', 'vialto', 'betterment', 'healthcare', 'state-of-ny']);
+    expect(['iskroll down', 'school down', 'istop here', 'oh vait', 'nest project', 'precious project', 'go bag'].map(does)).toEqual(['scroll', 'scroll', 'stop', 'stop', 'next', 'previous', 'back']);
+    // Ordinary words stay what they are.
+    for (const text of ['I still like silver roads and flowers', 'we protect patients', 'who won the match']) expect(mend(text)).toBe(text);
+    expect(bestHeard(['hope in the can fee', 'open the cafe'])).toBe('open the cafe');
+    expect(bestHeard(['what is it', 'open it'])).toBe('what is it');
+  });
+
+  it('says where it is going, and asks what is wanted there', () => {
+    const go = (text: string, said: string[] = []) => guidedAnswer(text, { spoken: true, voiced: true, said }) ?? '';
+    expect(go('open work')).toMatch(/opening my work\. .*open\..*\?$/);
+    const there = go('open the certifications', [go('open work')]);
+    expect(there).toContain('my certifications are open');
+    expect(answerIdOf(go('yes', [there]))).toBe('walk-certificates');
+    expect(answerIdOf(go('yes', [go('open work')]))).toBe('walk-work');
+  });
+
+  it('stops when told to in any words, and only then', () => {
+    for (const text of ['oh stop here', 'oh wait', 'oh wait, please wait here', 'wait wait', 'hold on a second', 'okay stop', 'scroll down oh stop here']) expect([text, stopsNow(text)]).toEqual([text, true]);
+    for (const text of ['wait, what is this?', 'oh okay scroll down', 'stop the call', 'oh wait scroll up a bit', 'how do you stop fraud']) expect([text, stopsNow(text)]).toEqual([text, false]);
+    expect(commandOf('oh okay, scroll down')).toMatchObject({ do: 'scroll', by: 'on', way: 1 });
+    expect(commandOf('scroll down slowly')).toMatchObject({ by: 'on', pace: 'slow' });
+    expect(commandOf('okay take me there')).toEqual({ do: 'there' });
+  });
+
+  it('asks what to do with a project that has just opened, and does what the visitor chooses', () => {
+    const say = (text: string, said: string[], viewing = 'balam') => answerIdOf(guidedAnswer(text, { spoken: true, viewing, said }) ?? '');
+    expect(say('I want to see the fitness project', [], 'vialto')).toBe('open-balam');
+    expect(say('next project', [])).toBe('open-balam');
+    const asked = [sayAgain('open-balam')];
+    expect(asked[0]).toMatch(/walk|full/);
+    expect(['explain it', 'yes', 'walk me through the entire project', 'show me how it works', 'I have a question', 'no, just looking'].map((text) => say(text, asked))).toEqual(['balam', 'balam', 'through-balam', 'show-balam', 'ask-away', 'look-around']);
+    expect(say('how did you build it', asked)).toBeUndefined(); // a real question is answered as one
+    expect(say('yes', [sayAgain('end-balam')])).toBe('show-balam');
+  });
+
+  it('can walk through every project, and each line belongs to one of them', () => {
+    for (const { id } of projects) {
+      for (const stop of [`open-${id}`, `through-${id}`, ...walks[`through-${id}`]]) {
+        const line = sayAgain(stop);
+        expect(answerIdOf(line)).toBe(stop);
+        expect(lineOf(lineKey(line)!)).toBe(line);
+      }
+    }
+    expect(notesFor('what did you build it with?', 'balam')).toContain('React Native');
+    expect(notesFor('who are you?')).toBe('');
   });
 
   it('lets the visitor finish the sentence', () => {

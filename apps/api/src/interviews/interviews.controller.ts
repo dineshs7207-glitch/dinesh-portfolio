@@ -33,6 +33,15 @@ export class InterviewsController {
     return this.interviews.whileThinking();
   }
 
+  @Get('speech/line/:key')
+  @ApiOperation({ summary: 'Hear a line that was written for him in advance, by its key with a dot for the #' })
+  @ApiProduces('audio/wav')
+  async line(@Param('key') key: string, @Res() res: Response) {
+    const sound = await this.speech.known(key.replace('.', '#'));
+    if (!sound) return void res.status(204).end(); // it is shown to read instead
+    res.set({ 'Content-Type': 'audio/wav', 'Cache-Control': 'public, max-age=86400' }).send(sound);
+  }
+
   @Get('speech/:line')
   @ApiOperation({ summary: 'Hear one sentence of an answer that has just been given' })
   @ApiProduces('audio/wav')

@@ -1,6 +1,6 @@
 'use client';
 import { lineKey, viewable } from '@portfolio/profile';
-import { pointedAt } from './at-hand';
+import { lately, pointedAt } from './at-hand';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, askQuestion, loadInterview, startInterview, type Line, type Message } from './conversation-api';
 
@@ -24,7 +24,7 @@ const recall = () => {
 /** What is open on the visitor's screen. Read from the address, and only passed on when it is a real one. */
 const viewing = (question: string) => {
   const query = new URLSearchParams(window.location.search);
-  const id = query.get('project') ?? query.get('see') ?? pointedAt(question);
+  const id = (lately.opening !== query.get('project') && lately.opening) || (query.get('project') ?? query.get('see') ?? pointedAt(question));
   return viewable.find((known) => known === id);
 };
 
@@ -66,11 +66,18 @@ export function useConversation() {
       const text = question.trim();
       if (!text) return;
       interrupt();
+      const last = lately.said && lineKey(lately.said);
+      lately.said = undefined;
       const abort = (current.current = new AbortController());
       const show = (content: string) =>
         setMessages((all) => (abort.signal.aborted ? all : [...all.slice(0, -1), { role: 'assistant', content }]));
 
-      setMessages((all) => [...all, { role: 'user', content: text }, { role: 'assistant', content: '' }]);
+      setMessages((all) => {
+        // They were not finished yet: the whole sentence takes the place of its beginning.
+        const before = all.at(-1);
+        const kept = before?.role === 'user' && text.startsWith(before.content) ? all.slice(0, -1) : all;
+        return [...kept, { role: 'user', content: text }, { role: 'assistant', content: '' }];
+      });
       setThinking(true);
       const send = async () => {
         if (!id.current) remember((id.current = await startInterview()));
@@ -79,7 +86,7 @@ export function useConversation() {
           setThinking(false);
           show(answer);
           onAnswer?.(answer, false, line);
-        }, { spoken, viewing: viewing(text), heard: heard.slice(-60).map(lineKey).filter((key) => key !== undefined) });
+        }, { spoken, viewing: viewing(text), heard: heard.slice(-60).map(lineKey).filter((key) => key !== undefined), last });
       };
       try {
         const answer = await send().catch((error) => {

@@ -27,4 +27,10 @@ export class AskQuestionDto {
   @IsString({ each: true })
   @MaxLength(40, { each: true })
   heard?: string[];
+
+  @ApiProperty({ required: false, description: 'Key of the last thing he said, when that was a line from showing the visitor around. A "yes" is the answer to it.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  last?: string;
 }

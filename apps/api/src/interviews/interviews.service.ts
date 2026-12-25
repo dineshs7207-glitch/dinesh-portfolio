@@ -1,5 +1,5 @@
 import { HttpException, Injectable, Logger, NotFoundException, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
-import { chooserPrompt, guidedAnswer, lineOf, preparedAnswer, sayAgain, systemPrompt, answerText, fitToSay, sentencesIn, settledAnswer, subjectOf, MOST_SENTENCES } from '@portfolio/profile';
+import { chooserPrompt, guidedAnswer, lineOf, preparedAnswer, sayAgain, systemPrompt, answerText, fitToSay, sentencesIn, settledAnswer, answerIdOf, partsOf, subjectOf, MOST_SENTENCES } from '@portfolio/profile';
 import { createHash } from 'node:crypto';
 import { AnswerProvider, Asked, ChatMessage } from '../ai/answer-provider';
 import { SpeechService } from '../ai/speech.service';
@@ -66,18 +66,18 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
    * being seen to say it. He does not use the same words twice until he has run out of them.
    */
   async *answer(id: string, question: string, signal: AbortSignal, asked: Asked = {}): AsyncGenerator<AnswerEvent> {
-    const { spoken, viewing, heard = [] } = asked;
+    const { spoken, viewing, heard = [], last } = asked;
     const history = await this.repository.messages(id, HISTORY_MESSAGES);
     const context = history.slice(-CONTEXT_MESSAGES);
-    const said = [...heard.map(lineOf).filter((line) => line !== undefined), ...history.filter(({ role }) => role === 'assistant').map(({ content }) => content)];
-    const guided = guidedAnswer(question, { viewing, spoken, said });
+    const said = [...heard.map(lineOf).filter((line) => line !== undefined), ...history.filter(({ role }) => role === 'assistant').map(({ content }) => content), ...[last && lineOf(last)].filter((line) => line !== undefined && line !== '')] as string[];
+    const guided = guidedAnswer(question, { viewing, spoken, said, voiced: spoken && this.ai.talksFreely && this.ai.enabled });
     if (guided) {
-      yield* this.finish(id, guided, 'prepared');
+      yield* this.finish(id, guided, 'prepared', spoken);
       return;
     }
     if (this.ai.talksFreely && this.ai.enabled) {
       const settled = settledAnswer(question, { viewing, spoken, said });
-      if (settled) yield* this.finish(id, settled, 'prepared');
+      if (settled) yield* this.finish(id, settled, 'prepared', spoken);
       else yield* this.talk(id, question, context, signal, asked, said);
       return;
     }
@@ -165,11 +165,16 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
     }
     if (signal.aborted) return;
     if (text) yield { type: 'done', source: 'ai' };
-    else yield* this.finish(id, preparedAnswer(question, { viewing, spoken, said }), 'prepared');
+    else yield* this.finish(id, preparedAnswer(question, { viewing, spoken, said }), 'prepared', spoken);
   }
 
-  private async *finish(id: string, text: string, source: AnswerSource): AsyncGenerator<AnswerEvent> {
-    yield { type: 'delta', text };
+  private async *finish(id: string, text: string, source: AnswerSource, aloud = false): AsyncGenerator<AnswerEvent> {
+    // What was filmed plays with its own sound. For the rest he borrows the voice his free answers have.
+    if (aloud && this.ai.talksFreely && this.ai.enabled && !partsOf(text).some(({ film }) => film)) {
+      const { whole, rest } = sentencesIn(text);
+      const about = answerIdOf(text);
+      for (const [i, line] of [...whole, rest.trim()].filter(Boolean).entries()) yield { type: 'delta', text: i ? ` ${line}` : line, about, say: this.speech.prepare(line, true) };
+    } else yield { type: 'delta', text };
     await this.repository.addMessage(id, { role: 'assistant', content: text }, source);
     yield { type: 'done', source };
   }
