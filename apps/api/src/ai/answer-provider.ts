@@ -14,6 +14,8 @@ export interface Asked {
 /** The interview only knows this interface, so the model vendor can change without touching it. */
 export abstract class AnswerProvider {
   abstract readonly enabled: boolean;
+  /** True for a model that words every answer itself, rather than choosing between the filmed ones first. */
+  readonly talksFreely: boolean = false;
   /** The name of the filmed answer that fits the last message, or something else when none does. */
   abstract choose(messages: ChatMessage[], signal: AbortSignal, asked: Asked): Promise<string>;
   abstract stream(messages: ChatMessage[], signal: AbortSignal, asked: Asked): AsyncIterable<string>;

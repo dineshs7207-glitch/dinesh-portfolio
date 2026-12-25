@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Headers, Logger, Param, ParseUUIDPipe, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Logger, NotFoundException, Param, ParseUUIDPipe, Post, Res } from '@nestjs/common';
 import { ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
+import { SpeechService } from '../ai/speech.service';
 import { AskQuestionDto } from './interviews.dto';
 import { InterviewsService } from './interviews.service';
 
@@ -9,7 +10,10 @@ import { InterviewsService } from './interviews.service';
 export class InterviewsController {
   private readonly logger = new Logger(InterviewsController.name);
 
-  constructor(private readonly interviews: InterviewsService) {}
+  constructor(
+    private readonly interviews: InterviewsService,
+    private readonly speech: SpeechService,
+  ) {}
 
   @Post()
   @ApiOperation({ summary: 'Start an interview' })
@@ -21,6 +25,15 @@ export class InterviewsController {
   @ApiOperation({ summary: 'Read the conversation so far' })
   async history(@Param('id', ParseUUIDPipe) id: string) {
     return { id, messages: await this.interviews.history(id) };
+  }
+
+  @Get('speech/:line')
+  @ApiOperation({ summary: 'Hear one sentence of an answer that has just been given' })
+  @ApiProduces('audio/wav')
+  async hear(@Param('line', ParseUUIDPipe) line: string, @Res() res: Response) {
+    const sound = await this.speech.hear(line);
+    if (!sound) throw new NotFoundException('Nothing to hear');
+    res.set({ 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' }).send(sound);
   }
 
   @Post(':id/questions')

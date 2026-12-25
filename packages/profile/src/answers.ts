@@ -109,7 +109,7 @@ const IN_FULL = /\b(explain|detail\w*|entire|whole|full(y)?|complete(ly)?|everyt
 const YES = /^(yes|yeah|yep|sure|ok(ay)?|please|go ahead|of course|do it|why not|let's go)\b/i;
 const NO = /^(no|nope|nah|not (now|really|today)|later|never ?mind|that'?s (fine|all|enough|it))\b/i;
 
-interface Context {
+export interface Context {
   /** What is open on the visitor's screen: a project, a skill area, a job, a degree or a certificate. */
   viewing?: string;
   spoken?: boolean;
@@ -124,6 +124,9 @@ function projectAtHand({ viewing, said = [] }: Context) {
   const id = said.map((text) => answerIds.get(text)).findLast((known) => known);
   return projectOf(answerAbout(viewing)) ?? projectOf(id);
 }
+
+/** What a question is about. */
+export const subjectOf = (question: string, context: Context = {}): AnswerId => topicOf(question, context);
 
 function topicOf(question: string, context: Context): AnswerId {
   const { viewing, said = [] } = context;

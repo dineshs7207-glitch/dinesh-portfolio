@@ -19,5 +19,8 @@ export class AppConfig {
     deployment: process.env.AZURE_OPENAI_DEPLOYMENT || '',
     apiVersion: process.env.AZURE_OPENAI_API_VERSION || '2024-10-21',
   };
+  /** A model on our own server, used when there is no Azure key. It costs nothing, and neither does the voice. */
+  readonly ollama = { url: process.env.OLLAMA_URL || '', model: process.env.OLLAMA_MODEL || 'gemma4:e2b' };
+  readonly voiceUrl = process.env.VOICE_URL || '';
   readonly aiEnabled = Boolean(this.azure.endpoint && this.azure.apiKey && this.azure.deployment);
 }

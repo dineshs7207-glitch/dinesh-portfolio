@@ -1,0 +1,89 @@
+import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
+import { projects, talkPrompt } from '@portfolio/profile';
+import { AppConfig } from '../config';
+import { AnswerProvider, Asked, ChatMessage } from './answer-provider';
+
+const CHECK_EVERY = 60_000;
+/** An open model on our own server. Free, and nothing a visitor says leaves the server. */
+@Injectable()
+export class OllamaProvider extends AnswerProvider implements OnApplicationBootstrap, OnApplicationShutdown {
+  override readonly talksFreely = true;
+  enabled = false;
+  private readonly logger = new Logger(OllamaProvider.name);
+  private timer?: NodeJS.Timeout;
+
+  constructor(private readonly config: AppConfig) {
+    super();
+  }
+
+  onApplicationBootstrap() {
+    if (!this.config.ollama.url || this.config.aiEnabled) return;
+    void this.check();
+    this.timer = setInterval(() => void this.check(), CHECK_EVERY);
+    this.timer.unref();
+  }
+  onApplicationShutdown() {
+    clearInterval(this.timer);
+  }
+
+  /** Ready once the model is in memory and has read its instructions, which takes a while the first time. */
+  private async check() {
+    try {
+      const { models } = (await (await this.post('/api/ps', undefined, AbortSignal.timeout(5000))).json()) as { models: { name: string }[] };
+      if (this.enabled && models.some(({ name }) => name === this.config.ollama.model)) return;
+      const first = [{ role: 'user' as const, content: 'Hi' }];
+      for await (const _ of this.complete(first, AbortSignal.timeout(CHECK_EVERY - 5000), 1));
+      if (!this.enabled) this.logger.log(`${this.config.ollama.model} is ready`);
+      this.enabled = true;
+    } catch (error) {
+      if (this.enabled) this.logger.warn(`The model has gone: ${(error as Error).message}`);
+      this.enabled = false;
+    }
+  }
+
+  async choose() {
+    return 'none';
+  }
+
+  stream(messages: ChatMessage[], signal: AbortSignal, { viewing }: Asked) {
+    const project = projects.find(({ id }) => id === viewing);
+    const last = messages.at(-1)!;
+    // Beside the question, not in the instructions: those have to stay the same to stay in the model's memory.
+    const seen = project ? `(I have your project ${project.company} open on my screen.) ${last.content}` : last.content;
+    return this.complete([...messages.slice(0, -1), { role: last.role, content: seen }], AbortSignal.any([signal, AbortSignal.timeout(30_000)]));
+  }
+
+  private async post(path: string, body: object | undefined, signal: AbortSignal) {
+    const response = await fetch(this.config.ollama.url + path, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), signal });
+    if (!response.ok) throw new Error(`${response.status} ${(await response.text()).slice(0, 200)}`);
+    return response;
+  }
+
+  private async *complete(messages: ChatMessage[], signal: AbortSignal, length = 110) {
+    const response = await this.post(
+      '/api/chat',
+      {
+        model: this.config.ollama.model,
+        messages: [{ role: 'system', content: talkPrompt }, ...messages],
+        stream: true,
+        think: false,
+        keep_alive: -1,
+        options: { num_ctx: 4096, num_predict: length, temperature: 0.6, repeat_penalty: 1.1 },
+      },
+      signal,
+    );
+    let buffer = '';
+    const decoder = new TextDecoder();
+    for await (const chunk of response.body!) {
+      buffer += decoder.decode(chunk, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop()!;
+      for (const line of lines) {
+        if (!line) continue;
+        const event = JSON.parse(line) as { message?: { content: string }; error?: string };
+        if (event.error) throw new Error(event.error);
+        if (event.message?.content) yield event.message.content;
+      }
+    }
+  }
+}

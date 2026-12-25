@@ -4,9 +4,16 @@ export interface Message {
 }
 
 type AnswerEvent =
-  | { type: 'delta'; text: string }
+  | { type: 'delta'; text: string; say?: string; about?: string }
   | { type: 'done'; source: 'ai' | 'cache' | 'prepared' }
   | { type: 'error'; message: string };
+
+/** A sentence he has just thought of, where to hear it, and what it is about. */
+export interface Line {
+  text: string;
+  sound: string;
+  about?: string;
+}
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) {
@@ -29,7 +36,7 @@ export const startInterview = async (): Promise<string> => (await (await call(''
 export const loadInterview = async (id: string): Promise<Message[]> => (await (await call(`/${id}`)).json()).messages;
 
 /** Calls onText with the whole answer so far each time more of it arrives. Resolves with the finished answer. */
-export async function askQuestion(id: string, text: string, signal: AbortSignal, onText: (answer: string) => void, asked: { spoken: boolean; viewing?: string; heard?: string[] }) {
+export async function askQuestion(id: string, text: string, signal: AbortSignal, onText: (answer: string, line?: Line) => void, asked: { spoken: boolean; viewing?: string; heard?: string[] }) {
   const response = await call(`/${id}/questions`, { method: 'POST', body: JSON.stringify({ text, ...asked }), signal });
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = '';
@@ -45,7 +52,7 @@ export async function askQuestion(id: string, text: string, signal: AbortSignal,
       if (event.type === 'error') throw new Error(event.message);
       if (event.type === 'done') return answer;
       answer += event.text;
-      onText(answer);
+      onText(answer, event.say ? { text: event.text.trim(), sound: `/api/interviews/speech/${event.say}`, about: event.about } : undefined);
     }
   }
 }

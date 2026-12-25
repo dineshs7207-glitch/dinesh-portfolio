@@ -141,6 +141,36 @@ test('a call goes back and forth until the visitor hangs up', async ({ page }) =
   await expect(page.locator('.log .q')).toHaveCount(2);
 });
 
+test('with the free model he says each new sentence aloud, and shows what it is about', async ({ page, isMobile }) => {
+  const sound = Buffer.alloc(44 + 16_000); // one second of silence
+  sound.write('RIFF', 0, 'latin1'); sound.writeUInt32LE(sound.length - 8, 4); sound.write('WAVEfmt ', 8, 'latin1');
+  [[16, 4], [1, 2], [1, 2], [8000, 4], [16_000, 4], [2, 2], [16, 2]].reduce((at, [value, size]) => sound.writeUIntLE(value, at, size), 16);
+  sound.write('data', 36, 'latin1'); sound.writeUInt32LE(16_000, 40);
+  const heard: string[] = [];
+  await page.route('**/api/interviews/speech/*', (route) => {
+    heard.push(route.request().url().split('/').pop()!);
+    return heard.at(-1) === 'lost' ? route.fulfill({ status: 404 }) : route.fulfill({ contentType: 'audio/wav', body: sound });
+  });
+  const line = (text: string, say: string) => JSON.stringify({ type: 'delta', text, say, about: 'vialto' });
+  await page.route('**/api/interviews/*/questions', (route) => route.fulfill({
+    contentType: 'application/x-ndjson',
+    body: `${[line('Oh, that was a fun one.', 'one'), line(' It reads the forms for you.', 'lost'), line(' People still have the last word.', 'three'), '{"type":"done","source":"ai"}'].join('\n')}\n`,
+  }));
+  await page.goto('/');
+  await willHear(page, 'what was that project like');
+  await page.getByRole('button', { name: 'Call me now' }).click();
+  await expect(page.locator('#call .state')).toContainText('Speaking');
+  if (!isMobile) await page.locator('#call').getByRole('button', { name: 'Jump in' }).click(); // a phone's small window has no room for it
+  const caption = page.locator('#call');
+  await expect(caption).toContainText('Oh, that was a fun one.', { timeout: 20_000 });
+  await expect(page).toHaveURL(/project=vialto/);
+  await expect(caption).toContainText('It reads the forms for you.'); // no sound for this one: shown to read
+  await expect(caption).toContainText('People still have the last word.', { timeout: 8000 });
+  await expect(page.locator('#call .state')).toContainText('Listening', { timeout: 8000 });
+  expect(heard.sort()).toEqual(['lost', 'one', 'three']);
+  await page.locator('#call').getByRole('button', { name: 'End call' }).click();
+});
+
 test('the visitor can jump in while the answer is being spoken', async ({ page }) => {
   await page.goto('/talk');
   await willHear(page, `jumped ${Math.random()} film:team`);

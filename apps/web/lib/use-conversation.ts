@@ -2,7 +2,7 @@
 import { lineKey, viewable } from '@portfolio/profile';
 import { pointedAt } from './at-hand';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, askQuestion, loadInterview, startInterview, type Message } from './conversation-api';
+import { ApiError, askQuestion, loadInterview, startInterview, type Line, type Message } from './conversation-api';
 
 const KEY = 'interview-id';
 const remember = (id: string | null) => {
@@ -31,7 +31,7 @@ const viewing = (question: string) => {
 /** What he said while showing the visitor around. It is not in the chat, but he should not say it twice either. */
 export const heard: string[] = [];
 
-type OnAnswer = (answer: string, finished: boolean) => void;
+type OnAnswer = (answer: string, finished: boolean, line?: Line) => void;
 
 /** The conversation, shared by chat and calls. Restores it after a reload and lets a new question interrupt an answer. */
 export function useConversation() {
@@ -74,11 +74,11 @@ export function useConversation() {
       setThinking(true);
       const send = async () => {
         if (!id.current) remember((id.current = await startInterview()));
-        return askQuestion(id.current!, text, abort.signal, (answer) => {
+        return askQuestion(id.current!, text, abort.signal, (answer, line) => {
           if (abort.signal.aborted) return;
           setThinking(false);
           show(answer);
-          onAnswer?.(answer, false);
+          onAnswer?.(answer, false, line);
         }, { spoken, viewing: viewing(text), heard: heard.slice(-60).map(lineKey).filter((key) => key !== undefined) });
       };
       try {

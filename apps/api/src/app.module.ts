@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { AnswerProvider } from './ai/answer-provider';
 import { AzureOpenAiProvider } from './ai/azure-openai.provider';
+import { OllamaProvider } from './ai/ollama.provider';
+import { SpeechService } from './ai/speech.service';
 import { AppConfig } from './config';
 import { HealthController } from './health.controller';
 import { DatabaseService } from './infra/database.service';
@@ -17,7 +19,14 @@ import { InterviewsService } from './interviews/interviews.service';
     RedisService,
     InterviewsRepository,
     InterviewsService,
-    { provide: AnswerProvider, useClass: AzureOpenAiProvider },
+    SpeechService,
+    AzureOpenAiProvider,
+    OllamaProvider,
+    {
+      provide: AnswerProvider,
+      inject: [AzureOpenAiProvider, OllamaProvider],
+      useFactory: (azure: AzureOpenAiProvider, own: OllamaProvider) => (azure.enabled ? azure : own),
+    },
   ],
 })
 export class AppModule {}

@@ -12,3 +12,4 @@ export * from './commands';
 export * from './feelings';
 export * from './names';
 export * from './billboard';
+export * from './talk';

@@ -75,6 +75,7 @@ npm run build && npm run test:e2e
 
 - **Skill ratings** (0 to 100) are Dinesh's own estimates. Change them in `packages/profile/src/facts.ts`.
 - **The big picture on the home page** never talks, because nobody could hear it. It goes through `heroMoments` in `packages/profile/src/films.ts`: quiet moments of him, and things he has done. Add new clips to that list.
+- **Free AI on our own server:** `deploy/ai.yml` runs an open model (Ollama) and an open voice (Pocket TTS) beside the site. Without an Azure key he uses them, says each sentence as soon as it is ready, and leaves out any number or amount that is not in his facts. `scripts/talk-check.mjs` compares models.
 - **Cost guards:** 20 requests per visitor per 10 minutes, and 500 AI answers a day. After that, or if Azure or Redis fails, visitors get prepared answers.
 - **Privacy:** questions and answers are stored without names or addresses, and deleted after 30 days (`RETENTION_DAYS`).
 - **Proxy:** in production, put one HTTPS proxy in front of `web` that sets `X-Forwarded-For`. Browsers only allow the microphone on HTTPS.

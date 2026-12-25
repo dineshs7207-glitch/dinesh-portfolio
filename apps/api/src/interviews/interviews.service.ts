@@ -1,13 +1,15 @@
 import { HttpException, Injectable, Logger, NotFoundException, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
-import { chooserPrompt, guidedAnswer, lineOf, preparedAnswer, sayAgain, systemPrompt, answerText } from '@portfolio/profile';
+import { chooserPrompt, guidedAnswer, lineOf, preparedAnswer, sayAgain, systemPrompt, answerText, fitToSay, sentencesIn, settledAnswer, subjectOf } from '@portfolio/profile';
 import { createHash } from 'node:crypto';
 import { AnswerProvider, Asked, ChatMessage } from '../ai/answer-provider';
+import { SpeechService } from '../ai/speech.service';
 import { AppConfig } from '../config';
 import { RedisService } from '../infra/redis.service';
 import { AnswerSource, InterviewsRepository } from './interviews.repository';
 
 export type AnswerEvent =
-  | { type: 'delta'; text: string }
+  /** `say` is where to hear this sentence, `about` the subject, so that the page can show it. */
+  | { type: 'delta'; text: string; say?: string; about?: string }
   | { type: 'done'; source: AnswerSource }
   | { type: 'error'; message: string };
 
@@ -25,6 +27,7 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
     private readonly ai: AnswerProvider,
     private readonly redis: RedisService,
     private readonly config: AppConfig,
+    private readonly speech: SpeechService,
   ) {}
 
   onApplicationBootstrap() {
@@ -72,6 +75,12 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
       yield* this.finish(id, guided, 'prepared');
       return;
     }
+    if (this.ai.talksFreely && this.ai.enabled) {
+      const settled = settledAnswer(question, { viewing, spoken, said });
+      if (settled) yield* this.finish(id, settled, 'prepared');
+      else yield* this.talk(id, question, context, signal, asked, said);
+      return;
+    }
     // Only an opening question has no context, so only its answer is safe to share between visitors.
     const cacheKey = history.length === 1 && !heard.length ? this.cacheKey(question, asked) : null;
     const cached = cacheKey && this.ai.enabled ? await this.redis.get(cacheKey).catch(() => null) : null;
@@ -113,6 +122,41 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
     await this.repository.addMessage(id, { role: 'assistant', content: text }, 'ai');
     if (cacheKey) await this.redis.set(cacheKey, text, DAY).catch(() => undefined);
     yield { type: 'done', source: 'ai' };
+  }
+
+  /** Says each sentence as soon as it is complete and has been checked, so that a call never waits for the whole answer. */
+  private async *talk(id: string, question: string, context: ChatMessage[], signal: AbortSignal, asked: Asked, said: string[]): AsyncGenerator<AnswerEvent> {
+    const { spoken, viewing } = asked;
+    const about = subjectOf(question, { viewing, spoken, said });
+    let text = '';
+    let pending = '';
+    const ready = (sentences: string[]) => {
+      const events: AnswerEvent[] = [];
+      for (const sentence of sentences) {
+        const line = fitToSay(sentence, question);
+        if (!line) continue;
+        events.push({ type: 'delta', text: text ? ` ${line}` : line, about, say: spoken ? this.speech.prepare(line) : undefined });
+        text += text ? ` ${line}` : line;
+      }
+      return events;
+    };
+    try {
+      for await (const delta of this.ai.stream(context, signal, asked)) {
+        pending += delta;
+        const { whole, rest } = sentencesIn(pending);
+        pending = rest;
+        yield* ready(whole);
+      }
+      yield* ready([pending]);
+    } catch (error) {
+      if (!signal.aborted) this.logger.error(`AI answer failed: ${(error as Error).message}`);
+    } finally {
+      // Also when the visitor talked over him: what he did say is part of the conversation.
+      if (text) await this.repository.addMessage(id, { role: 'assistant', content: text }, 'ai');
+    }
+    if (signal.aborted) return;
+    if (text) yield { type: 'done', source: 'ai' };
+    else yield* this.finish(id, preparedAnswer(question, { viewing, spoken, said }), 'prepared');
   }
 
   private async *finish(id: string, text: string, source: AnswerSource): AsyncGenerator<AnswerEvent> {

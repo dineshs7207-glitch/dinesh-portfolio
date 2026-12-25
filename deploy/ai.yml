@@ -1,0 +1,37 @@
+# The free AI for the live call: an open model (Ollama) and an open voice (Kyutai Pocket TTS), both on our own server.
+# Start the portfolio first, because this joins its private network: docker compose -p portfolio-ai -f deploy/ai.yml up -d
+# No ports: only the portfolio's API can reach them. Without them the site still works, on prepared answers.
+services:
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c", "(sleep 4; ollama pull ${OLLAMA_MODEL:-gemma4:e2b}) & exec ollama serve"]
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_KEEP_ALIVE: "-1"
+    cpus: 3
+    mem_limit: 9g
+    volumes: ["models:/root/.ollama"]
+    networks: [portfolio]
+
+  voice:
+    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    restart: unless-stopped
+    command: uvx --index https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match pocket-tts@4.0.1 serve --host 0.0.0.0 --voice ${VOICE:-michael}
+    environment:
+      UV_CACHE_DIR: /cache/uv
+      HF_HOME: /cache/hf
+    cpus: 2
+    mem_limit: 3g
+    volumes: ["voice:/cache"]
+    networks: [portfolio]
+
+networks:
+  portfolio:
+    name: portfolio_default
+    external: true
+
+volumes:
+  models:
+  voice:

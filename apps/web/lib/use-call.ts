@@ -1,6 +1,7 @@
 'use client';
 import { againGreetings, answerIdOf, callGreeting, interruption, moodOf, partsOf, patience } from '@portfolio/profile';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Line } from './conversation-api';
 import { ANTICS, face, PAUSED } from './face';
 import { fresh, inTurn } from './fresh';
 import { player } from './player';
@@ -14,8 +15,40 @@ export interface Caption {
 }
 
 /** Called as an answer begins and once it has been said, so that the page can follow the conversation. */
-type Guide = (answer: string, question: string, moment: 'begins' | 'said') => void;
-type Ask = (question: string, onAnswer: (answer: string, finished: boolean) => void, spoken: boolean) => Promise<void>;
+type Guide = (answer: string, question: string, moment: 'begins' | 'said', about?: string) => void;
+type Ask = (question: string, onAnswer: (answer: string, finished: boolean, line?: Line) => void, spoken: boolean) => Promise<void>;
+
+/** An answer he is still thinking up. He says each line while the next ones are on their way. */
+class Thought {
+  readonly lines: Line[] = [];
+  /** Fetched as soon as he has thought of the line, so that there is no gap before it. */
+  private readonly sounds: Promise<Blob | undefined>[] = [];
+  private finished = false;
+  private wake: () => void = () => undefined;
+  private news = new Promise<void>((resolve) => (this.wake = resolve));
+  private tell() {
+    this.wake();
+    this.news = new Promise((resolve) => (this.wake = resolve));
+  }
+  add(line: Line) {
+    this.lines.push(line);
+    this.sounds.push(fetch(line.sound).then((response) => (response.ok ? response.blob() : undefined)).catch(() => undefined));
+    this.tell();
+  }
+  end = () => {
+    this.finished = true;
+    this.tell();
+  };
+  /** The line after `index`, once there is one. */
+  async at(index: number): Promise<Line | undefined> {
+    while (!this.lines[index] && !this.finished) await this.news;
+    return this.lines[index];
+  }
+  sound = (index: number) => this.sounds[index];
+  get text() {
+    return this.lines.map(({ text }) => text).join(' ');
+  }
+}
 
 /** He says who he is on the first call after the page has loaded, and never again. */
 let introduced = false;
@@ -182,7 +215,10 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
      * He speaks on film only, so his voice always comes with his face. Anything else is shown to read.
      * Resolves with what the visitor said if they talked over him, and then he has stopped.
      */
-    const say = async (text: string, question = ''): Promise<string> => {
+    const say = async (answer: string | Thought, question = ''): Promise<string> => {
+      const thought = typeof answer === 'string' ? undefined : answer;
+      const wording = () => thought?.text ?? (answer as string);
+      const about = thought?.lines[0]?.about;
       let over = '';
       let stopped = false;
       let done: () => void = () => undefined;
@@ -202,7 +238,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
         ear.current = recognition;
         recognition.onresult = ({ results }) => {
           if (ear.current !== recognition || !live()) return;
-          const words = earlier ? transcript(results) : interruption(transcript(results), text);
+          const words = earlier ? transcript(results) : interruption(transcript(results), wording());
           if (!words) return;
           over = joined(earlier, words);
           setCaption({ who: 'you', text: over });
@@ -229,12 +265,26 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
         if (!live()) return;
         setStatus('speaking');
         if (!begun) {
-          guide(text, question, 'begins');
+          guide(wording(), question, 'begins', about);
           overhear();
         }
         begun = true;
       };
-      for (const part of partsOf(text)) {
+      for (let i = 0; thought && !stopped && live(); i++) {
+        const line = await Promise.race([thought.at(i), interrupted.then(() => undefined)]);
+        if (!line || stopped || !live()) break;
+        const show = () => {
+          begin();
+          setCaption({ who: 'dinesh', text: line.text });
+        };
+        const sound = await Promise.race([thought.sound(i), interrupted.then(() => undefined)]);
+        if (stopped || !live()) break;
+        if (sound && (await player.speak(sound, show))) continue;
+        if (stopped || !live()) break;
+        show();
+        await Promise.race([pause(reading(line.text)), interrupted]);
+      }
+      for (const part of thought ? [] : partsOf(wording())) {
         if (stopped || !live()) break;
         const onSentence = (sentence: string) => live() && !stopped && setCaption({ who: 'dinesh', text: sentence });
         if (part.film && (await player.say(part, { sound: true, onStart: begin, onSentence }))) continue;
@@ -248,7 +298,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
       const listening = ear.current;
       ear.current = null;
       listening?.abort();
-      if (live()) guide(text, question, 'said');
+      if (live()) guide(wording(), question, 'said', about);
       return over;
     };
     try {
@@ -304,7 +354,17 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
         setStatus('thinking');
         let reply = '';
         const mood = moodOf(question);
-        await Promise.all([ask(question, (answer) => void (reply = answer), true), mood && face.show(mood)]);
+        const thought = new Thought();
+        const asking = ask(question, (answer, _, line) => {
+          reply = answer;
+          if (line) thought.add(line);
+        }, true).finally(thought.end);
+        await Promise.all([Promise.race([asking, thought.at(0)]), mood && face.show(mood)]);
+        if (live() && thought.lines.length) {
+          next = await say(thought, question);
+          continue;
+        }
+        await asking;
         if (live() && !mood && answerIdOf(reply) === 'fallback') await face.show('shrug');
         if (live() && reply) next = await say(reply, question);
       }

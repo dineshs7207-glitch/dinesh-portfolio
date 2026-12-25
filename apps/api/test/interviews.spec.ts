@@ -2,7 +2,10 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { answerIdOf, answerText, commandOf, interruption, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows } from '@portfolio/profile';
 import request from 'supertest';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { AnswerProvider, ChatMessage } from '../src/ai/answer-provider';
+import { SpeechService } from '../src/ai/speech.service';
 import { AppModule } from '../src/app.module';
 import { AppConfig } from '../src/config';
 import { DatabaseService } from '../src/infra/database.service';
@@ -12,6 +15,8 @@ import { setup } from '../src/setup';
 /** Runs against real PostgreSQL and Redis; only the AI model is replaced. */
 class FakeAi extends AnswerProvider {
   enabled = true;
+  talksFreely = false;
+  words = ['I ', 'build ', 'things.'];
   calls: ChatMessage[][] = [];
   failAfter = Infinity;
   choice = 'none';
@@ -21,7 +26,7 @@ class FakeAi extends AnswerProvider {
   }
   async *stream(messages: ChatMessage[]) {
     this.calls.push(messages);
-    for (const [i, word] of ['I ', 'build ', 'things.'].entries()) {
+    for (const [i, word] of this.words.entries()) {
       if (i >= this.failAfter) throw new Error('model down');
       yield word;
     }
@@ -48,7 +53,7 @@ describe('interviews', () => {
   afterAll(() => app.close());
   beforeEach(() => {
     visitor = `test-${Math.random()}`;
-    Object.assign(ai, { enabled: true, calls: [], failAfter: Infinity, choice: 'none' });
+    Object.assign(ai, { enabled: true, calls: [], failAfter: Infinity, choice: 'none', talksFreely: false, words: ['I ', 'build ', 'things.'] });
   });
 
   const http = () => request(app.getHttpServer());
@@ -142,6 +147,30 @@ describe('interviews', () => {
     expect((await ask(id, unique())).last.type).toBe('error');
     const { body } = await http().get(`/api/v1/interviews/${id}`);
     expect(body.messages.map((m: ChatMessage) => m.role)).toEqual(['user']);
+  });
+
+  it('lets a free model use its own words, sentence by sentence, without the ones it made up', async () => {
+    Object.assign(ai, { talksFreely: true, words: ['(laughs) We cut the manual ', 'work by 70 percent. I ', 'want $180,000 a year. We saved ', '45 percent more. People still approve ', 'the hard cases'] });
+    const id = await start();
+    const answer = await ask(id, 'So how did Vialto go?', { spoken: true });
+    expect(answer).toMatchObject({ text: 'We cut the manual work by 70 percent. People still approve the hard cases', last: { source: 'ai' } });
+    // Money, and running something on the page, are never left to it.
+    ai.calls = [];
+    expect((await ask(id, 'What salary do you want?', { spoken: true })).text).toBe(answerText('private'));
+    expect((await ask(id, 'Show me the payments demo', { spoken: true })).text).toBe(shows.find((show) => show.id === showIdOf('state-of-ny'))!.text);
+    expect(ai.calls).toHaveLength(0);
+    ai.failAfter = 0;
+    expect((await ask(id, 'Do you know Angular?', { spoken: true })).last.source).toBe('prepared');
+  });
+
+  it('can only be heard saying what he has just said', async () => {
+    const voice = createServer((_, res) => res.end(Buffer.concat([Buffer.from('RIFF\xff\xff\xff\xffWAVEfmt ', 'latin1'), Buffer.alloc(20), Buffer.from('data\xff\xff\xff\xff', 'latin1'), Buffer.alloc(100)]))).listen(0);
+    Object.assign(config, { voiceUrl: `http://127.0.0.1:${(voice.address() as AddressInfo).port}` });
+    const sound = await http().get(`/api/v1/interviews/speech/${app.get(SpeechService).prepare('Hello there.')}`).buffer(true).expect(200);
+    expect(sound.body.readUInt32LE(sound.body.length - 104)).toBe(100);
+    await http().get('/api/v1/interviews/speech/00000000-0000-4000-8000-000000000000').expect(404);
+    Object.assign(config, { voiceUrl: '' });
+    voice.close();
   });
 
   it('rejects bad input and unknown interviews', async () => {

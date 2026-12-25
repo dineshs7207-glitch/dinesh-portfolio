@@ -1,6 +1,8 @@
 import { hasOwnCamera, idleFilm, partsOf, type Part } from '@portfolio/profile';
 
 const FADE = 260;
+/** A moment of nothing, played from the visitor's tap so that phones let his voice through later. */
+const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 
 interface Options {
   sound: boolean;
@@ -88,6 +90,9 @@ class Player {
   /** Browsers only allow sound that began with a tap, so call this from the tap itself. */
   unlock() {
     this.build();
+    this.voice ??= new Audio();
+    this.voice.src = SILENCE;
+    void this.voice.play().catch(() => undefined);
     for (const video of this.videos) {
       video.muted = false;
       void video.play().catch(() => undefined);
@@ -205,6 +210,34 @@ class Player {
     return true;
   }
 
+  /** Says something nobody has filmed: his voice, while the picture shows him listening and moving. */
+  async speak(sound: Blob, onStart: () => void): Promise<boolean> {
+    this.finishNow();
+    const voice = (this.voice ??= new Audio());
+    const run = ++this.spoken;
+    const address = URL.createObjectURL(sound);
+    voice.src = address;
+    const ended = new Promise<boolean>((resolve) => {
+      this.hush = () => {
+        this.hush = undefined;
+        if (run === this.spoken) voice.pause();
+        resolve(true);
+      };
+      voice.onended = () => this.hush?.();
+      voice.onerror = () => resolve(false);
+    });
+    try {
+      await voice.play();
+      onStart();
+    } catch {
+      if (this.hush) return false;
+    }
+    return ended.finally(() => URL.revokeObjectURL(address));
+  }
+  private voice?: HTMLAudioElement;
+  private spoken = 0;
+  private hush?: () => void;
+
   private done() {
     const finish = this.finish;
     this.finish = undefined;
@@ -215,6 +248,7 @@ class Player {
 
   stop() {
     this.turn++;
+    this.hush?.();
     this.finishNow();
   }
   private finishNow() {

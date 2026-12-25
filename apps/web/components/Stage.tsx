@@ -168,9 +168,9 @@ export function StageProvider({ children }: { children: ReactNode }) {
    */
   const shown = useRef(false);
   const guide = useCallback(
-    (answer: string, question: string, moment: 'begins' | 'said') => {
+    (answer: string, question: string, moment: 'begins' | 'said', about?: string) => {
       if (moment === 'begins') shown.current = false;
-      const id = answerIdOf(answer);
+      const id = answerIdOf(answer) ?? about;
       const feeling = feelingOf(answer);
       if (moment === 'begins') window.dispatchEvent(new CustomEvent('feel', { detail: feeling }));
       else if (feeling === 'funny') void face.show('laugh');
