@@ -27,6 +27,12 @@ export class InterviewsController {
     return { id, messages: await this.interviews.history(id) };
   }
 
+  @Get('speech/thinking')
+  @ApiOperation({ summary: 'What he can say while an answer is on its way' })
+  whileThinking() {
+    return this.interviews.whileThinking();
+  }
+
   @Get('speech/:line')
   @ApiOperation({ summary: 'Hear one sentence of an answer that has just been given' })
   @ApiProduces('audio/wav')

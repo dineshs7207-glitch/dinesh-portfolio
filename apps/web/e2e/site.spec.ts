@@ -151,23 +151,28 @@ test('with the free model he says each new sentence aloud, and shows what it is 
     heard.push(route.request().url().split('/').pop()!);
     return heard.at(-1) === 'lost' ? route.fulfill({ status: 404 }) : route.fulfill({ contentType: 'audio/wav', body: sound });
   });
+  await page.route('**/api/interviews/speech/thinking', (route) => route.fulfill({ json: [{ text: 'Umm, let me see.', say: 'umm' }, { text: 'Yeah, so, um.', say: 'umm' }, { text: 'How do I put this.', say: 'umm' }] }));
   const line = (text: string, say: string) => JSON.stringify({ type: 'delta', text, say, about: 'vialto' });
-  await page.route('**/api/interviews/*/questions', (route) => route.fulfill({
-    contentType: 'application/x-ndjson',
-    body: `${[line('Oh, that was a fun one.', 'one'), line(' It reads the forms for you.', 'lost'), line(' People still have the last word.', 'three'), '{"type":"done","source":"ai"}'].join('\n')}\n`,
-  }));
+  await page.route('**/api/interviews/*/questions', async (route) => {
+    await new Promise((done) => setTimeout(done, 2200)); // the model takes its time
+    await route.fulfill({
+      contentType: 'application/x-ndjson',
+      body: `${[line('Oh, that was a fun one.', 'one'), line(' It reads the forms for you.', 'lost'), line(' People still have the last word.', 'three'), '{"type":"done","source":"ai"}'].join('\n')}\n`,
+    });
+  });
   await page.goto('/');
   await willHear(page, 'what was that project like');
   await page.getByRole('button', { name: 'Call me now' }).click();
   await expect(page.locator('#call .state')).toContainText('Speaking');
   if (!isMobile) await page.locator('#call').getByRole('button', { name: 'Jump in' }).click(); // a phone's small window has no room for it
   const caption = page.locator('#call');
+  await expect(caption).toContainText('Yeah, so, um.', { timeout: 20_000 }); // so he thinks aloud, instead of going quiet
   await expect(caption).toContainText('Oh, that was a fun one.', { timeout: 20_000 });
   await expect(page).toHaveURL(/project=vialto/);
   await expect(caption).toContainText('It reads the forms for you.'); // no sound for this one: shown to read
   await expect(caption).toContainText('People still have the last word.', { timeout: 8000 });
   await expect(page.locator('#call .state')).toContainText('Listening', { timeout: 8000 });
-  expect(heard.sort()).toEqual(['lost', 'one', 'three']);
+  expect(heard.filter((say) => say !== 'umm').sort()).toEqual(['lost', 'one', 'three']);
   await page.locator('#call').getByRole('button', { name: 'End call' }).click();
 });
 

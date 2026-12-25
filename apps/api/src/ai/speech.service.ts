@@ -1,19 +1,41 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { thinking } from '@portfolio/profile';
 import { randomUUID } from 'node:crypto';
 import { AppConfig } from '../config';
 
 const KEEP = 120_000;
 const MOST = 60;
+const TRY_AGAIN = 20_000;
 
 /** Turns his sentences into sound. Only sentences he has just said can be asked for, so nobody can put words in his mouth. */
 @Injectable()
-export class SpeechService {
+export class SpeechService implements OnApplicationBootstrap {
   private readonly logger = new Logger(SpeechService.name);
   private readonly lines = new Map<string, Promise<Buffer | undefined>>();
+  /** What he says while he thinks. Made once, so that it is there at once. */
+  private readonly fillers = new Map<string, { text: string; sound: Buffer }>();
   /** One at a time: the sentence that is needed first should not have to share the processor. */
   private last: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly config: AppConfig) {}
+
+  onApplicationBootstrap() {
+    if (this.config.voiceUrl) void this.practise();
+  }
+
+  private async practise() {
+    const known = new Set([...this.fillers.values()].map(({ text }) => text));
+    for (const text of Object.values(thinking).flat()) {
+      if (known.has(text)) continue;
+      const sound = await this.speak(text);
+      if (!sound) return void setTimeout(() => void this.practise(), TRY_AGAIN).unref(); // the voice is still starting
+      this.fillers.set(randomUUID(), { text, sound });
+    }
+  }
+
+  whileThinking() {
+    return [...this.fillers].map(([say, { text }]) => ({ text, say }));
+  }
 
   /** Starts on a sentence and gives the name it can be heard by. */
   prepare(text: string): string | undefined {
@@ -26,8 +48,8 @@ export class SpeechService {
     return id;
   }
 
-  hear(id: string) {
-    return this.lines.get(id);
+  async hear(id: string) {
+    return this.fillers.get(id)?.sound ?? this.lines.get(id);
   }
 
   private async speak(text: string) {

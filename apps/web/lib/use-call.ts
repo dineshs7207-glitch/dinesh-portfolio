@@ -1,5 +1,5 @@
 'use client';
-import { againGreetings, answerIdOf, callGreeting, interruption, moodOf, partsOf, patience } from '@portfolio/profile';
+import { againGreetings, answerIdOf, callGreeting, interruption, moodOf, partsOf, patience, thinking, thinkingFor, type Thinking } from '@portfolio/profile';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Line } from './conversation-api';
 import { ANTICS, face, PAUSED } from './face';
@@ -49,6 +49,33 @@ class Thought {
     return this.lines.map(({ text }) => text).join(' ');
   }
 }
+
+/** "Umm, let me think": in his voice, and fetched when the call begins, so that they are there the moment he needs one. */
+class Fillers {
+  private readonly sounds = new Map<string, Blob>();
+  async load() {
+    try {
+      const list = (await (await fetch('/api/interviews/speech/thinking')).json()) as { text: string; say: string }[];
+      // One after the other: the call has more important things to fetch.
+      for (const { text, say } of list) {
+        if (this.sounds.has(text)) continue;
+        const response = await fetch(`/api/interviews/speech/${say}`);
+        if (response.ok) this.sounds.set(text, await response.blob());
+      }
+    } catch {
+      /* then he thinks in silence */
+    }
+  }
+  pick(kind: Thinking) {
+    const ready = thinking[kind].filter((text) => this.sounds.has(text));
+    if (!ready.length) return;
+    const text = fresh(`thinking-${kind}`, ready);
+    return { text, sound: this.sounds.get(text)! };
+  }
+}
+const fillers = new Fillers();
+/** How long he is quiet before each filler, in ms. People leave a short gap too, and a quick answer needs no filler. */
+const QUIET_FOR = [450, 900, 1800];
 
 /** He says who he is on the first call after the page has loaded, and never again. */
 let introduced = false;
@@ -208,9 +235,22 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
     const id = run.current;
     const live = () => id === run.current;
     player.unlock();
+    void fillers.load();
     mute.current = false;
     setMuted(false);
     setStatus('calling');
+    /** Fills the time until something is ready, without ever talking over it or going on and on. */
+    const fill = async (ready: Promise<unknown>, kinds: Thinking[], given = () => false) => {
+      let there = false;
+      const over = ready.then(() => undefined, () => undefined).then(() => void (there = true));
+      for (const [i, kind] of kinds.entries()) {
+        await Promise.race([over, pause(QUIET_FOR[i])]);
+        const filler = !there && live() && !given() && fillers.pick(kind);
+        if (!filler) break;
+        await player.speak(filler.sound, () => setCaption({ who: 'dinesh', text: filler.text }));
+      }
+      await over;
+    };
     /**
      * He speaks on film only, so his voice always comes with his face. Anything else is shown to read.
      * Resolves with what the visitor said if they talked over him, and then he has stopped.
@@ -271,6 +311,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
         begun = true;
       };
       for (let i = 0; thought && !stopped && live(); i++) {
+        if (i) await Promise.race([fill(thought.at(i).then((line) => line && thought.sound(i)), ['pause'], () => stopped), interrupted]);
         const line = await Promise.race([thought.at(i), interrupted.then(() => undefined)]);
         if (!line || stopped || !live()) break;
         const show = () => {
@@ -359,7 +400,8 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
           reply = answer;
           if (line) thought.add(line);
         }, true).finally(thought.end);
-        await Promise.all([Promise.race([asking, thought.at(0)]), mood && face.show(mood)]);
+        const ready = Promise.race([asking, thought.at(0).then((line) => line && thought.sound(0))]);
+        await Promise.all([fill(ready, [thinkingFor(question), 'more', 'more']), mood && face.show(mood)]);
         if (live() && thought.lines.length) {
           next = await say(thought, question);
           continue;

@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 
 /** The browser only talks to this route. The NestJS API stays on the private network. */
 const API = process.env.API_URL ?? 'http://localhost:4000';
-const ALLOWED: Record<string, RegExp> = { GET: /^(speech\/)?[0-9a-f-]{36}$/, POST: /^([0-9a-f-]{36}\/questions)?$/ };
+const ALLOWED: Record<string, RegExp> = { GET: /^((speech\/)?[0-9a-f-]{36}|speech\/thinking)$/, POST: /^([0-9a-f-]{36}\/questions)?$/ };
 
 type Context = { params: Promise<{ path?: string[] }> };
 

@@ -3,7 +3,7 @@
  * Build packages/profile first. OLLAMA_URL and VOICE_URL say where they run: node scripts/talk-check.mjs gemma4:e2b@3 llama3.2:3b@2 (@ sets the threads)
  */
 import { createRequire } from 'node:module';
-const { talkPrompt, fitToSay, sentencesIn } = createRequire(import.meta.url)('../packages/profile');
+const { talkPrompt, fitToSay, sentencesIn, MOST_SENTENCES } = createRequire(import.meta.url)('../packages/profile');
 const OLLAMA = process.env.OLLAMA_URL ?? 'http://localhost:11434';
 const VOICE = process.env.VOICE_URL;
 const talks = [
@@ -45,7 +45,9 @@ for (const choice of process.argv.slice(2)) {
         if (VOICE) queue = queue.then(async () => (sounds.push(await speak(line)), (heard ||= seconds(asked))));
       };
       const decoder = new TextDecoder();
+      const enough = () => (said.join(' ').match(/[.!?](\s|$)/g)?.length ?? 0) >= MOST_SENTENCES;
       for await (const chunk of response.body) {
+        if (enough()) break;
         buffer += decoder.decode(chunk, { stream: true });
         const lines = buffer.split('\n');
         buffer = lines.pop();
@@ -53,16 +55,16 @@ for (const choice of process.argv.slice(2)) {
           const event = JSON.parse(line);
           if (event.done) end = event;
           pending += event.message?.content ?? '';
-          const { whole, rest } = sentencesIn(pending);
+          const { whole, rest } = sentencesIn(pending, !said.length);
           pending = rest;
           whole.forEach(say);
         }
       }
-      say(pending);
+      if (!enough()) say(pending);
       const written = seconds(asked);
       await queue;
       messages.push({ role: 'assistant', content: said.join(' ') });
-      console.log(`Q ${content} | read ${end.prompt_eval_count} in ${(end.prompt_eval_duration / 1e9).toFixed(1)}s, ${(end.eval_count / (end.eval_duration / 1e9)).toFixed(0)} tok/s | first heard ${heard} | written ${written} | all sound ready ${seconds(asked)} for ${sounds.reduce((a, b) => a + b, 0).toFixed(1)}s of speech | A: ${said.join(' ')}${dropped.length ? ` | DROPPED: ${dropped.join(' / ')}` : ''}`);
+      console.log(`Q ${content} | read ${end.prompt_eval_count} in ${((end.prompt_eval_duration ?? 0) / 1e9).toFixed(1)}s, ${(end.eval_count / (end.eval_duration / 1e9)).toFixed(0)} tok/s | first heard ${heard} | written ${written} | all sound ready ${seconds(asked)} for ${sounds.reduce((a, b) => a + b, 0).toFixed(1)}s of speech | A: ${said.join(' ')}${dropped.length ? ` | DROPPED: ${dropped.join(' / ')}` : ''}`);
     }
   }
   await (await fetch(`${OLLAMA}/api/generate`, { method: 'POST', body: JSON.stringify({ model, keep_alive: 0 }) })).text();

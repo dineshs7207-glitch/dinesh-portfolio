@@ -1,5 +1,5 @@
 import { HttpException, Injectable, Logger, NotFoundException, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
-import { chooserPrompt, guidedAnswer, lineOf, preparedAnswer, sayAgain, systemPrompt, answerText, fitToSay, sentencesIn, settledAnswer, subjectOf } from '@portfolio/profile';
+import { chooserPrompt, guidedAnswer, lineOf, preparedAnswer, sayAgain, systemPrompt, answerText, fitToSay, sentencesIn, settledAnswer, subjectOf, MOST_SENTENCES } from '@portfolio/profile';
 import { createHash } from 'node:crypto';
 import { AnswerProvider, Asked, ChatMessage } from '../ai/answer-provider';
 import { SpeechService } from '../ai/speech.service';
@@ -124,6 +124,11 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
     yield { type: 'done', source: 'ai' };
   }
 
+  /** Only for a model that takes a moment, and in the voice its answers come in. */
+  whileThinking() {
+    return this.ai.talksFreely && this.ai.enabled ? this.speech.whileThinking() : [];
+  }
+
   /** Says each sentence as soon as it is complete and has been checked, so that a call never waits for the whole answer. */
   private async *talk(id: string, question: string, context: ChatMessage[], signal: AbortSignal, asked: Asked, said: string[]): AsyncGenerator<AnswerEvent> {
     const { spoken, viewing } = asked;
@@ -143,9 +148,13 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
     try {
       for await (const delta of this.ai.stream(context, signal, asked)) {
         pending += delta;
-        const { whole, rest } = sentencesIn(pending);
+        const { whole, rest } = sentencesIn(pending, spoken && !text);
         pending = rest;
         yield* ready(whole);
+        if ((text.match(/[.!?](\s|$)/g)?.length ?? 0) >= MOST_SENTENCES) {
+          pending = '';
+          break; // which also stops the model
+        }
       }
       yield* ready([pending]);
     } catch (error) {

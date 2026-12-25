@@ -58,10 +58,21 @@ export function fitToSay(sentence: string, question = ''): string {
   return numbers(text).every((number) => known.has(number) || allowed.has(number)) ? text : '';
 }
 
-/** Cuts a growing answer into the sentences that are complete, and what is left over. */
-export function sentencesIn(text: string): { whole: string[]; rest: string } {
+/** He is on the phone, not giving a speech. */
+export const MOST_SENTENCES = 3;
+
+/**
+ * Cuts a growing answer into the sentences that are complete, and what is left over. The opening may also be cut at a
+ * comma: that is where people take a breath, and he can start talking while the rest is still being written.
+ */
+export function sentencesIn(text: string, opening = false): { whole: string[]; rest: string } {
   const whole: string[] = [];
   let from = 0;
+  const breath = opening && /^[^.!?]{24,}?[,;:](?=\s)/.exec(text)?.[0];
+  if (breath) {
+    whole.push(breath);
+    from = breath.length;
+  }
   for (const end of text.matchAll(/[.!?]+["”’)]*\s+/g)) {
     const to = end.index + end[0].length;
     const sentence = text.slice(from, to).trim();

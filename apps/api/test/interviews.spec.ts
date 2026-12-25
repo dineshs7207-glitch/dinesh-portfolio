@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { answerIdOf, answerText, commandOf, interruption, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows } from '@portfolio/profile';
+import { answerIdOf, answerText, commandOf, interruption, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows, thinking, thinkingFor, sentencesIn } from '@portfolio/profile';
 import request from 'supertest';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -150,10 +150,10 @@ describe('interviews', () => {
   });
 
   it('lets a free model use its own words, sentence by sentence, without the ones it made up', async () => {
-    Object.assign(ai, { talksFreely: true, words: ['(laughs) We cut the manual ', 'work by 70 percent. I ', 'want $180,000 a year. We saved ', '45 percent more. People still approve ', 'the hard cases'] });
+    Object.assign(ai, { talksFreely: true, words: ['(laughs) We cut the manual ', 'work by 70 percent. I ', 'want $180,000 a year. We saved ', '45 percent more. People still approve ', 'the hard cases. It never ', 'gets to this fourth one. Or this.'] });
     const id = await start();
     const answer = await ask(id, 'So how did Vialto go?', { spoken: true });
-    expect(answer).toMatchObject({ text: 'We cut the manual work by 70 percent. People still approve the hard cases', last: { source: 'ai' } });
+    expect(answer).toMatchObject({ text: 'We cut the manual work by 70 percent. People still approve the hard cases. It never gets to this fourth one.', last: { source: 'ai' } });
     // Money, and running something on the page, are never left to it.
     ai.calls = [];
     expect((await ask(id, 'What salary do you want?', { spoken: true })).text).toBe(answerText('private'));
@@ -169,9 +169,23 @@ describe('interviews', () => {
     Object.assign(config, { voiceUrl: `http://127.0.0.1:${(voice.address() as AddressInfo).port}` });
     const sound = await http().get(`/api/v1/interviews/speech/${app.get(SpeechService).prepare('Hello there.')}`).buffer(true).expect(200);
     expect(sound.body.readUInt32LE(sound.body.length - 104)).toBe(100);
+    // While he thinks, he only has the few things to say that he has practised, and only with a model that needs the time.
+    expect((await http().get('/api/v1/interviews/speech/thinking').expect(200)).body).toEqual([]);
+    ai.talksFreely = true;
+    app.get(SpeechService).onApplicationBootstrap();
+    for (let i = 0; i < 40 && app.get(SpeechService).whileThinking().length < Object.values(thinking).flat().length; i++) await new Promise((r) => setTimeout(r, 50));
+    const { body } = await http().get('/api/v1/interviews/speech/thinking').expect(200);
+    expect(body.map(({ text }: { text: string }) => text)).toEqual(Object.values(thinking).flat());
+    await http().get(`/api/v1/interviews/speech/${body[0].say}`).expect(200);
     await http().get('/api/v1/interviews/speech/00000000-0000-4000-8000-000000000000').expect(404);
     Object.assign(config, { voiceUrl: '' });
     voice.close();
+  });
+
+  it('starts talking at the first breath, and thinks aloud in a way that fits the question', () => {
+    expect(sentencesIn('Right now I build workflow tools, mostly in Node. It is', true)).toEqual({ whole: ['Right now I build workflow tools,', 'mostly in Node.'], rest: 'It is' });
+    expect(sentencesIn('Yeah, sure. I did', true).whole).toEqual(['Yeah, sure.'].filter((s) => s.length >= 12));
+    expect(['Hey, how is it going?', 'Did you ever work at Google?', 'So how did Vialto go?', 'Can you tell me about the café?'].map(thinkingFor)).toEqual(['hello', 'check', 'story', 'story']);
   });
 
   it('rejects bad input and unknown interviews', async () => {
