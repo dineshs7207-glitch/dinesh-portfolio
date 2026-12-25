@@ -51,6 +51,8 @@ export interface App {
 export interface Live {
   kind: 'site';
   url: string;
+  /** The same site at an address that allows being shown inside a page, if `url` does not (X-Frame-Options). */
+  embed?: string;
   source: string;
   image: string;
   /** A recording of the site being scrolled. */
@@ -146,6 +148,7 @@ export const projects: Project[] = [
     try: {
       kind: 'site',
       url: 'https://betweenus.dineshrevanths.tech/',
+      embed: 'https://dineshs7207-glitch.github.io/BetweenUs/',
       source: 'https://github.com/dineshs7207-glitch/BetweenUs',
       image: '/projects/betwen-us.jpg',
       film: '/projects/betwen-us.mp4',

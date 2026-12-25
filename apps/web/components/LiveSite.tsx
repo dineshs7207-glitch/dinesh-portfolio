@@ -36,7 +36,7 @@ export function LiveSite({ site, title, film }: { site: Live | App; title: strin
       <div className="stage" ref={stage} data-view={chosen}>
         {!loaded && <p className="loading">{app ? 'Starting the app...' : 'Opening the live website...'}</p>}
         {size && (
-          <iframe src={app?.src ?? site.url} data-app={app && ''} title={`${title}, ${app ? 'the app' : 'live website'}`} onLoad={() => setLoaded(true)}
+          <iframe src={site.kind === 'app' ? site.src : site.embed ?? site.url} data-app={app && ''} title={`${title}, ${app ? 'the app' : 'live website'}`} onLoad={() => setLoaded(true)}
             sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads allow-modals"
             style={{ width, height: size.height / scale, transform: `scale(${scale})`, left: phone ? (size.width - width) / 2 : 0 }} />
         )}
