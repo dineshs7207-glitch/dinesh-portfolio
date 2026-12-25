@@ -1,5 +1,5 @@
 import { HttpException, Injectable, Logger, NotFoundException, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
-import { chooserPrompt, guidedAnswer, lineOf, preparedAnswer, sayAgain, systemPrompt, answerText, fitToSay, sentencesIn, settledAnswer, answerIdOf, partsOf, subjectOf, MOST_SENTENCES } from '@portfolio/profile';
+import { chooserPrompt, guidedAnswer, lineOf, preparedAnswer, sayAgain, systemPrompt, answerText, fitToSay, sentencesIn, settledAnswer, answerIdOf, partsOf, saidBefore, subjectOf, MOST_SENTENCES } from '@portfolio/profile';
 import { createHash } from 'node:crypto';
 import { AnswerProvider, Asked, ChatMessage } from '../ai/answer-provider';
 import { SpeechService } from '../ai/speech.service';
@@ -139,7 +139,7 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
       const events: AnswerEvent[] = [];
       for (const sentence of sentences) {
         const line = fitToSay(sentence, question);
-        if (!line) continue;
+        if (!line || saidBefore(line, [...said, text])) continue;
         events.push({ type: 'delta', text: text ? ` ${line}` : line, about, say: spoken ? this.speech.prepare(line) : undefined });
         text += text ? ` ${line}` : line;
       }

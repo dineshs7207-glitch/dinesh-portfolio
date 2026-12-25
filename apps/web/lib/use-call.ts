@@ -83,6 +83,13 @@ const QUIET_FOR = [450, 900, 1800];
 let introduced = false;
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Time to read a line, which stands still while the call is paused. */
+async function readFor(ms: number, held: () => boolean) {
+  for (let left = ms; left > 0; left -= 100) {
+    await pause(100);
+    while (held()) await pause(100);
+  }
+}
 
 /** Seconds of silence before he starts fooling about, does it again, and pauses the call. */
 const QUIET = { first: 6, second: 13, pause: 20 };
@@ -109,7 +116,10 @@ async function allowMicrophone() {
 
 /** A spoken conversation: listen, think, answer aloud, listen again, until the visitor hangs up. */
 export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (text: string) => boolean | string, nextStop: () => string | undefined, rest: () => void) {
-  const [status, setStatus] = useState<CallStatus>('idle');
+  const [phase, setPhase] = useState<CallStatus>('idle');
+  const [held, setHeld] = useState(false);
+  /** What he is up to, unless the visitor has paused him. */
+  const status = held && phase !== 'idle' && phase !== 'ended' ? 'paused' : phase;
   const [muted, setMuted] = useState(false);
   const [caption, setCaption] = useState<Caption | null>(null);
   const [startedAt, setStartedAt] = useState(0);
@@ -125,6 +135,8 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
   const wentOn = useRef<((all: string) => void) | null>(null);
   /** What he is mumbling while he thinks, so that he does not take it for the visitor. */
   const murmur = useRef('');
+  /** He has a question, and has not begun to answer. */
+  const thinkingNow = useRef(false);
   /** Cuts off what he is saying. */
   const cut = useRef<(() => void) | null>(null);
   const [lasted, setLasted] = useState(0);
@@ -133,14 +145,16 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
   const hangUp = useCallback((next: 'idle' | 'ended') => {
     run.current++;
     paused.current = false;
+    setHeld(false);
     face.clear();
     player.stop();
+    player.release();
     ear.current?.abort();
     ear.current = null;
     cut.current?.();
     if (next === 'ended') setLasted(since.current ? Math.round((Date.now() - since.current) / 1000) : 0);
     since.current = 0;
-    setStatus(next);
+    setPhase(next);
     setCaption(null);
   }, []);
   useEffect(() => () => hangUp('idle'), [hangUp]);
@@ -224,6 +238,38 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
     [],
   );
 
+  const back = useRef(false);
+  /** Starts listening again in the middle of what he is saying. */
+  const overhearing = useRef<(() => void) | null>(null);
+  const deaf = useCallback(() => {
+    const recognition = ear.current;
+    ear.current = null; // drops anything half said
+    recognition?.abort();
+  }, []);
+  /** Pauses the call: he stops where he is, and the microphone is off. */
+  const hold = useCallback(() => {
+    if (paused.current) return;
+    paused.current = true;
+    hearing.current = false;
+    setHeld(true);
+    player.hold();
+    deaf();
+    face.clear();
+  }, [deaf]);
+  const resume = useCallback(() => {
+    if (!paused.current) return;
+    paused.current = false; // the conversation below is still waiting
+    setHeld(false);
+    if (cut.current || thinkingNow.current) {
+      player.release(); // and he goes on from the word he had come to
+      overhearing.current?.();
+      return;
+    }
+    player.release();
+    setCaption(null);
+    back.current = true;
+  }, []);
+
   /** The visitor has gone quiet. He tries to get their attention, then pauses so the microphone isn't left on. */
   useEffect(() => {
     if (status !== 'listening') return;
@@ -234,12 +280,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
       const quiet = (Date.now() - heardAt.current) / 1000;
       if (quiet < QUIET.first) return void (done = 0);
       if (quiet >= QUIET.pause) {
-        paused.current = true;
-        const recognition = ear.current;
-        ear.current = null;
-        recognition?.abort();
-        face.clear();
-        setStatus('paused');
+        hold();
         setCaption({ who: 'dinesh', text: fresh('paused', PAUSED) });
       } else if (done === 0 || (done === 1 && quiet >= QUIET.second)) {
         done++;
@@ -249,14 +290,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
       }
     }, 250);
     return () => clearInterval(timer);
-  }, [status]);
-
-  const back = useRef(false);
-  const resume = useCallback(() => {
-    setCaption(null);
-    paused.current = false; // the conversation below is still waiting
-    back.current = true;
-  }, []);
+  }, [hold, status]);
 
   const start = useCallback(async () => {
     setProblem('');
@@ -269,14 +303,14 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
     void fillers.load();
     mute.current = false;
     setMuted(false);
-    setStatus('calling');
+    setPhase('calling');
     /** Fills the time until something is ready, without ever talking over it or going on and on. */
     const fill = async (ready: Promise<unknown>, kinds: Thinking[], given = () => false) => {
       let there = false;
       const over = ready.then(() => undefined, () => undefined).then(() => void (there = true));
       for (const [i, kind] of kinds.entries()) {
         await Promise.race([over, pause(QUIET_FOR[i])]);
-        const filler = !there && live() && !given() && fillers.pick(kind);
+        const filler = !there && live() && !given() && !paused.current && fillers.pick(kind);
         if (!filler) break;
         murmur.current += ` ${filler.text}`;
         await player.speak(filler.sound, () => setCaption({ who: 'dinesh', text: filler.text }));
@@ -313,7 +347,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
       let heardAll: () => void = () => undefined;
       let earlier = '';
       const overhear = () => {
-        if (mute.current || (stopped && !over) || !live() || !canOverhear()) return;
+        if (mute.current || paused.current || ear.current || (stopped && !over) || !live() || !canOverhear()) return;
         const recognition = createRecognition(true)!;
         ear.current = recognition;
         recognition.onresult = ({ results }) => {
@@ -323,7 +357,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
           over = joined(earlier, words);
           setCaption({ who: 'you', text: over });
           if (stopsNow(over)) brake();
-          setStatus('listening');
+          setPhase('listening');
           cut.current?.();
           clearTimeout(settle);
           finished = false;
@@ -331,6 +365,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
         };
         recognition.onend = () => {
           if (ear.current !== recognition || finished) return;
+          ear.current = null;
           earlier = over;
           setTimeout(overhear, over ? 60 : 300); // browsers give up after a while
         };
@@ -344,10 +379,11 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
       let begun = false;
       const begin = () => {
         if (!live()) return;
-        setStatus('speaking');
+        setPhase('speaking');
         if (!begun) {
           guide(wording(), question, 'begins', about);
           overhear();
+          overhearing.current = overhear;
         }
         begun = true;
       };
@@ -364,7 +400,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
         if (sound && (await player.speak(sound, show))) continue;
         if (stopped || !live()) break;
         show();
-        await Promise.race([pause(reading(line.text)), interrupted]);
+        await Promise.race([readFor(reading(line.text), () => paused.current), interrupted]);
       }
       // Written for him, never filmed: he says it in the voice of his free answers.
       let voiced = false;
@@ -391,10 +427,10 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
         if (stopped || !live()) break;
         begin();
         onSentence(part.text);
-        await Promise.race([pause(reading(part.text)), interrupted]);
+        await Promise.race([readFor(reading(part.text), () => paused.current), interrupted]);
       }
       if (over && live() && !finished) await new Promise<void>((resolve) => (heardAll = resolve));
-      cut.current = null;
+      cut.current = overhearing.current = null;
       const listening = ear.current;
       ear.current = null;
       listening?.abort();
@@ -404,7 +440,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
     /** The visitor went on talking while he was thinking. Waits until they have really finished. */
     const hearOut = (all: string) =>
       new Promise<string>((resolve) => {
-        setStatus('listening');
+        setPhase('listening');
         let timer: ReturnType<typeof setTimeout>;
         const wait = (text: string) => {
           setCaption({ who: 'you', text });
@@ -441,12 +477,12 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
           next = await say(stop);
           // A phone can't listen while he talks, so he leaves room for a word after everything he shows.
           if (!next && live() && !canOverhear() && !mute.current && !paused.current) {
-            setStatus('listening');
+            setPhase('listening');
             next = await listen(1800).catch(() => '');
           }
           continue;
         }
-        setStatus('listening');
+        setPhase('listening');
         if (mute.current && !next) {
           await pause(150);
           continue;
@@ -471,7 +507,8 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
           continue;
         }
         if (done) question = done;
-        setStatus('thinking');
+        setPhase('thinking');
+        thinkingNow.current = true;
         let reply = '';
         const mood = moodOf(question);
         const thought = new Thought();
@@ -489,6 +526,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
           player.stop();
         });
         await Promise.race([Promise.all([fill(ready, [thinkingFor(question), 'more', 'more'], () => !!whole), mood && face.show(mood)]), interrupted]);
+        thinkingNow.current = false;
         if (whole && live()) {
           // They had not finished: he forgets his answer and hears them out.
           next = await hearOut(whole);
@@ -512,11 +550,9 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
   const toggleMute = useCallback(() => {
     mute.current = !mute.current;
     setMuted(mute.current);
-    if (!mute.current) return;
-    const recognition = ear.current;
-    ear.current = null; // drops anything half said
-    recognition?.abort();
-  }, []);
+    if (mute.current) deaf();
+    else overhearing.current?.();
+  }, [deaf]);
 
   /** He has something to say himself. If the visitor hasn't begun to speak, he takes his turn. */
   const speakUp = useCallback(() => {
@@ -535,5 +571,5 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
   }, [interrupt, rest]);
 
   const live = status !== 'idle' && status !== 'ended';
-  return { status, live, muted, caption, startedAt, problem, lasted, start, end: () => (rest(), hangUp('ended')), dismiss: () => hangUp('idle'), toggleMute, jumpIn, resume, speakUp };
+  return { status, live, muted, caption, startedAt, problem, lasted, start, end: () => (rest(), hangUp('ended')), dismiss: () => hangUp('idle'), toggleMute, jumpIn, hold, resume, speakUp };
 }

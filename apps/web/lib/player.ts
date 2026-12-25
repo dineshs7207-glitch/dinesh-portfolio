@@ -30,6 +30,50 @@ class Player {
   private from = 0;
   private readonly listeners = new Set<() => void>();
 
+  /** How loud he is, from 0 to 1, remembered for the next visit. */
+  volume = 1;
+  readVolume = () => this.volume;
+  private levels() {
+    for (const media of [...this.videos, this.voice]) {
+      if (!media) continue;
+      media.volume = this.volume; // an iPhone ignores this and only knows its own buttons
+      if (this.volume === 0) media.muted = true;
+    }
+    if (this.volume > 0) {
+      if (this.voice) this.voice.muted = false;
+      if (this.front && this.finish && this.sound) this.front.muted = false;
+    }
+  }
+  setVolume(volume: number) {
+    this.volume = Math.round(Math.max(0, Math.min(1, volume)) * 100) / 100;
+    try {
+      localStorage.setItem('volume', String(this.volume));
+    } catch {
+      /* private window */
+    }
+    this.levels();
+    this.listeners.forEach((listener) => listener());
+  }
+
+  /** He stops in the middle of a word, and goes on from there. */
+  private held?: Promise<void>;
+  private free?: () => void;
+  private talking?: HTMLMediaElement;
+  hold() {
+    this.held ??= new Promise((resolve) => (this.free = resolve));
+    const media = this.hush ? this.voice : this.finish ? this.front : undefined;
+    if (!media || media.paused) return;
+    media.pause();
+    this.talking = media;
+  }
+  release() {
+    this.free?.();
+    this.held = this.free = undefined;
+    const media = this.talking;
+    this.talking = undefined;
+    if (media && (this.hush || this.finish)) void media.play().catch(() => undefined);
+  }
+
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => void this.listeners.delete(listener);
@@ -91,6 +135,11 @@ class Player {
   unlock() {
     this.build();
     this.voice ??= new Audio();
+    try {
+      this.volume = Number(localStorage.getItem('volume') ?? 1) || 1; // he is never silent when a call begins
+    } catch {
+      /* private window */
+    }
     this.voice.src = SILENCE;
     void this.voice.play().catch(() => undefined);
     for (const video of this.videos) {
@@ -99,6 +148,7 @@ class Player {
       video.muted = true;
       if (video !== this.front) video.pause();
     }
+    this.levels();
   }
 
   /** The camera: `cut` jumps to the new framing as an edit would, otherwise it glides there. */
@@ -114,7 +164,8 @@ class Player {
     const next = this.videos.find((video) => video !== this.front)!;
     const before = this.front;
     next.src = `/films/${file}`;
-    next.muted = !sound;
+    next.muted = !sound || this.volume === 0;
+    next.volume = this.volume;
     next.currentTime = from;
     this.frame(next, 1, 50, true);
     await next.play();
@@ -175,6 +226,8 @@ class Player {
     const run = ++this.run;
     const live = () => run === this.run;
     const ended = new Promise<void>((resolve) => (this.finish = resolve));
+    if (this.held) await this.held;
+    if (!live() || !this.finish) return true;
     let video: HTMLVideoElement | null;
     try {
       video = await this.show(`${film}.mp4`, sound, live, from);
@@ -218,8 +271,10 @@ class Player {
     const address = URL.createObjectURL(sound);
     voice.src = address;
     voice.ontimeupdate = () => run === this.spoken && voice.duration && onTime?.(voice.currentTime / voice.duration);
+    let hushed = false as boolean;
     const ended = new Promise<boolean>((resolve) => {
       this.hush = () => {
+        hushed = true;
         this.hush = undefined;
         if (run === this.spoken) voice.pause();
         resolve(true);
@@ -227,6 +282,10 @@ class Player {
       voice.onended = () => this.hush?.();
       voice.onerror = () => resolve(false);
     });
+    if (this.held) await this.held;
+    if (hushed) return ended;
+    voice.volume = this.volume;
+    voice.muted = this.volume === 0;
     try {
       await voice.play();
       onStart();

@@ -768,12 +768,21 @@ test('his own apps run inside the page, and he can show them', async ({ page, is
   await expect(page.frameLocator('iframe[data-app]').getByText('Deal Pipeline').first()).toBeVisible({ timeout: 30_000 });
 });
 
-test('the billboard turns by itself and by its dots, and every banner leads somewhere', async ({ page }) => {
+test('the billboard turns by itself and by its dots, and every banner leads somewhere', async ({ page, isMobile }) => {
+  test.setTimeout(70_000);
   await page.goto('/');
-  const banner = page.locator('.banner[data-on=true]');
+  // Beside his introduction on a computer, just before the end on a phone.
+  await expect(page.locator('.hero .billboard')).toBeVisible({ visible: !isMobile });
+  if (isMobile) expect(await page.evaluate(() => document.querySelector('.low')!.nextElementSibling!.id)).toBe('contact');
+  const sign = page.locator('.billboard:visible');
+  const banner = sign.locator('.banner[data-on=true]');
+  /** Without the glide, so that what is pressed stands still. */
+  const settle = () => sign.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await settle();
   await expect(banner).toContainText('Seven projects');
   await expect(banner).toContainText('70% less manual work', { timeout: 12_000 });
   for (const [name, address] of [['Certified on three clouds', /see=azure/], ['5+ years, four teams', /:3000\/(#experience)?$/], ['Zero downtime', /project=state-of-ny/], ['Seven projects, all here to try', /\/projects$/]] as const) {
+    await settle();
     await page.getByRole('group', { name: 'Banners' }).getByRole('button', { name }).click();
     await expect(banner).toContainText(name);
     await banner.click();
@@ -874,4 +883,60 @@ test('when the visitor goes on talking while he thinks, he drops his answer and 
   expect(asked).toEqual(['I was wondering about your last job', 'I was wondering about your last job and who you worked with there']);
   await page.getByRole('button', { name: 'End call' }).click();
   await expect(page.locator('.log .q')).toHaveCount(1);
+});
+
+test('the visitor sets how loud he is, pauses him in the middle of a word, and calls again', async ({ page }) => {
+  await page.goto('/talk');
+  await startCall(page);
+  await expect(page.locator('.state')).toContainText('Speaking');
+  const his = () => film(page).evaluate((video: HTMLVideoElement) => ({ at: video.currentTime, paused: video.paused, volume: video.volume }));
+  await page.getByRole('button', { name: 'Volume' }).click();
+  await page.getByLabel('Volume').and(page.getByRole('slider')).fill('40');
+  expect((await his()).volume).toBeCloseTo(0.4);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('slider')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Pause the call' }).click();
+  await expect(page.locator('.state')).toContainText('Paused');
+  const stopped = await his();
+  expect(stopped.paused).toBe(true);
+  await page.waitForTimeout(700);
+  expect((await his()).at).toBeCloseTo(stopped.at, 1);
+  await page.getByRole('button', { name: 'Carry on' }).click();
+  await expect(page.locator('.state')).toContainText('Speaking');
+  await expect.poll(async () => (await his()).at).toBeGreaterThan(stopped.at);
+  expect(await said(page)).toEqual(['greeting.mp4', 'greeting.mp4']); // the same film, going on
+
+  await willHear(page, 'speak up', 'pause the call');
+  await skipGreeting(page);
+  await expect(page.locator('.state')).toContainText('Paused', { timeout: 15_000 });
+  expect(await page.evaluate(() => localStorage.getItem('volume'))).toBe('0.7');
+  await page.getByRole('button', { name: 'End call' }).click();
+  await page.getByRole('button', { name: 'Call again' }).click();
+  await expect(page.locator('.state')).toContainText(/Speaking|Listening/, { timeout: 12_000 });
+});
+
+test('the cloud of light becomes what the banner beside it is about', async ({ page, isMobile }) => {
+  await page.goto('/');
+  const cloud = page.locator('.holo').first();
+  // A page wider than the screen makes a phone zoom out, and taps land beside what they aim at.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await expect(cloud).toHaveAttribute('data-shape', 'projects');
+  if (isMobile) return void (await expect(cloud).toHaveAttribute('data-shape', 'results', { timeout: 10_000 })); // it keeps its own time
+  await page.getByRole('button', { name: 'Zero downtime' }).first().click();
+  await expect(cloud).toHaveAttribute('data-shape', 'uptime');
+  await expect(cloud).toContainText('Releases with zero downtime');
+  await cloud.click();
+  await expect(page.locator('.hero .banner[data-on=true]')).toContainText('Certified on three clouds');
+  await expect(cloud).toHaveAttribute('data-shape', 'certificates');
+});
+
+test('every way to reach him has its mark', async ({ page }) => {
+  await page.goto('/');
+  const ways = page.locator('.reach a');
+  await expect(ways).toHaveCount(4);
+  for (const [i, address] of ['mailto:', 'linkedin.com/in/rdinesh89', 'x.com/rdinesh89', 'github.com/dineshs7207-glitch'].entries()) {
+    await expect(ways.nth(i)).toHaveAttribute('href', new RegExp(address));
+    await expect(ways.nth(i).locator('svg')).toBeVisible();
+  }
 });

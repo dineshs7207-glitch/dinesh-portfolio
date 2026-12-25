@@ -3,7 +3,7 @@
  * Build packages/profile first. OLLAMA_URL and VOICE_URL say where they run: node scripts/talk-check.mjs gemma4:e2b@3 llama3.2:3b@2 (@ sets the threads)
  */
 import { createRequire } from 'node:module';
-const { mend, notesFor, talkPrompt, fitToSay, sentencesIn, MOST_SENTENCES } = createRequire(import.meta.url)('../packages/profile');
+const { mend, notesFor, openingsUsed, talkPrompt, fitToSay, sentencesIn, MOST_SENTENCES } = createRequire(import.meta.url)('../packages/profile');
 const OLLAMA = process.env.OLLAMA_URL ?? 'http://localhost:11434';
 const VOICE = process.env.VOICE_URL;
 /** Each talk: the project that is open, then what the visitor says, mistakes of the speech recognition included. */
@@ -14,6 +14,7 @@ const talks = [
   ['vialto', 'So how does it actually work?', 'What if the AI makes a mistake?', 'what was your part in it'],
   ['betterment', 'How did you make the look ups faster?', 'Can you explain that in simple words?'],
   ['', 'Do you know Java?', 'Which project are you proudest of and why?', 'What would your team say about you?', 'what sertificates do you have'],
+  ['', 'Hi, I am Priya, I hire for a bank.', 'Tell me about your payments work', 'Tell me about your payments work', 'What is your shoe size?', 'Do you have a dog?', 'blue the for carrot when'],
 ];
 const seconds = (since) => `${((Date.now() - since) / 1000).toFixed(1)}s`;
 const speak = async (text) => {
@@ -27,13 +28,13 @@ for (const choice of process.argv.slice(2)) {
   console.log(`MODEL ${choice}`, (await (await fetch(`${OLLAMA}/api/pull`, { method: 'POST', body: JSON.stringify({ model, stream: false }) })).text()).slice(0, 80));
   for (const [open, ...questions] of talks) {
     const messages = [{ role: 'system', content: talkPrompt }];
-    for (const said of questions) {
-      const content = mend(said);
-      messages.push({ role: 'user', content: `${notesFor(content, open)} ${content}`.trim() });
+    for (const words of questions) {
+      const content = mend(words);
+      messages.push({ role: 'user', content: [notesFor(content, open), openingsUsed(messages.filter(({ role }) => role === 'assistant').map((m) => m.content)), content].filter(Boolean).join(' ') });
       const asked = Date.now();
       const response = await fetch(`${OLLAMA}/api/chat`, {
         method: 'POST',
-        body: JSON.stringify({ model, messages, stream: true, think: false, keep_alive: '5m', options: { num_ctx: 4096, num_predict: 110, temperature: 0.6, repeat_penalty: 1.1, num_thread: Number(threads) || undefined } }),
+        body: JSON.stringify({ model, messages, stream: true, think: false, keep_alive: '5m', options: { num_ctx: 4096, num_predict: 110, temperature: 0.7, repeat_penalty: 1.1, num_thread: Number(threads) || undefined } }),
       });
       const said = [];
       const dropped = [];
@@ -69,7 +70,7 @@ for (const choice of process.argv.slice(2)) {
       const written = seconds(asked);
       await queue;
       messages.push({ role: 'assistant', content: said.join(' ') });
-      console.log(`Q ${open} ${said} | read ${end.prompt_eval_count} in ${((end.prompt_eval_duration ?? 0) / 1e9).toFixed(1)}s, ${(end.eval_count / (end.eval_duration / 1e9)).toFixed(0)} tok/s | first heard ${heard} | written ${written} | all sound ready ${seconds(asked)} for ${sounds.reduce((a, b) => a + b, 0).toFixed(1)}s of speech | A: ${said.join(' ')}${dropped.length ? ` | DROPPED: ${dropped.join(' / ')}` : ''}`);
+      console.log(`Q ${open} ${words} | read ${end.prompt_eval_count} in ${((end.prompt_eval_duration ?? 0) / 1e9).toFixed(1)}s, ${(end.eval_count / (end.eval_duration / 1e9)).toFixed(0)} tok/s | first heard ${heard} | written ${written} | all sound ready ${seconds(asked)} for ${sounds.reduce((a, b) => a + b, 0).toFixed(1)}s of speech | A: ${said.join(' ')}${dropped.length ? ` | DROPPED: ${dropped.join(' / ')}` : ''}`);
     }
   }
   await (await fetch(`${OLLAMA}/api/generate`, { method: 'POST', body: JSON.stringify({ model, keep_alive: 0 }) })).text();

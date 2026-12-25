@@ -71,6 +71,7 @@ export function TalkRoom() {
           <span><Image src="/face.jpg" alt="" width={120} height={120} /></span>
           <b>{person.name}</b>
           {ended && <small role="status">{lasted ? `Call ended, ${Math.floor(lasted / 60)}:${String(lasted % 60).padStart(2, '0')}` : 'Call ended'}</small>}
+          {ended && <div className="discs"><CallButtons /></div>}
           {ended && <button type="button" className="text" onClick={dismiss}>Back to the chat</button>}
         </div>
       )}

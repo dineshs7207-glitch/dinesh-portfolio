@@ -140,6 +140,8 @@ function projectAtHand({ viewing, said = [] }: Context) {
 export const subjectOf = (question: string, context: Context = {}): AnswerId => topicOf(question, context);
 
 const THROUGH = /\bwalk(ing)? (me |us )?through\b|\b(whole|entire|full|complete) (thing|project|story|tour|walk ?through|explanation)\b|\bfrom (start to finish|the (start|beginning))\b|\btake me through\b|\b(explain|show me|tell me) (everything|all of it)\b/i;
+/** A whole question, so he did hear it. */
+const CLEAR = /^\W*((and|so|but|okay|well)\W+)*(what|which|why|how|when|where|who|do|does|did|have|has|are|is|was|were|can|could|would)(\W+[\w']+){3,}/i;
 const HAS_QUESTION = /^\W*((yes|yeah|ok|okay|actually|no|well|so|um+|uh+)\W+)*(i|we) (do )?(have|got|had|want to ask|would like to ask|'?d like to ask)\b.*\b(questions?|ask|something)\b|^\W*(some |a few |specific |certain |my |just )*questions?\W*$|\b(can|could|may) i ask( you)?( something| a question| some questions| questions)?\W*$|^\W*(i('ll| will)|let me) ask\b/i;
 const LOOKING = /\b(just|only) (looking|browsing|checking)\b|\blook(ing)? (around|myself|by myself)\b|\bby myself\b|\bon my own\b|\blet me (look|see|explore)\b|\b(nothing|neither|none)\b/i;
 
@@ -208,6 +210,7 @@ function topicOf(question: string, context: Context): AnswerId {
   if (section) return (context.voiced && arrivals[section]) || section;
   if (wantsToWatch(text)) return 'projects';
   if ((found === 'projects' || found === 'fallback') && POINTING.test(text)) return answerAbout(viewing) ?? found;
+  if (found === 'fallback' && CLEAR.test(text)) return 'not-known';
   return found;
 }
 
@@ -242,14 +245,14 @@ export function preparedAnswer(question: string, context: Context = {}): string 
     if (detail) return detail;
   }
   if (!spoken) {
-    const quip = (id === 'off-topic' || id === 'fallback' || id === 'ai' || id === 'hello') && quipFor(question, said);
+    const quip = (id === 'off-topic' || id === 'fallback' || id === 'not-known' || id === 'ai' || id === 'hello') && quipFor(question, said);
     const fuller = quip || (IN_FULL.test(question) && wholeStory(id));
     if (fuller && !said.includes(fuller)) return fuller;
   }
   return sayAgain(id, said, spoken);
 }
 /** Subjects that can also be a question about one project. */
-const ASPECTS = new Set(['fallback', 'projects', 'stack', 'data', 'messaging', 'cloud', 'devops', 'testing', 'frontend', 'backend', 'architecture', 'ai-work', 'observability', 'team', 'experience', 'strengths']);
+const ASPECTS = new Set(['fallback', 'not-known', 'projects', 'stack', 'data', 'messaging', 'cloud', 'devops', 'testing', 'frontend', 'backend', 'architecture', 'ai-work', 'observability', 'team', 'experience', 'strengths']);
 
 /** Asks the AI which filmed answer fits, by name. It understands a question far better than keywords do. */
 export const chooserPrompt = (spoken: boolean, viewing?: string) => `A visitor is talking to the AI version of ${person.name}, a software engineer, on his portfolio website. These are the answers he can give:

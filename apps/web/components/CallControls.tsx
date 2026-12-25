@@ -1,7 +1,8 @@
 'use client';
 import type { CallStatus } from '@/lib/use-call';
-import { useEffect, useState } from 'react';
-import { CallIcon, EndCallIcon, MicIcon, MicOffIcon } from './icons';
+import { player } from '@/lib/player';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { CallIcon, EndCallIcon, MicIcon, MicOffIcon, PauseIcon, PlayIcon, SoundIcon, SoundOffIcon } from './icons';
 import type { Mode } from './Avatar';
 import { useStage } from './Stage';
 
@@ -37,24 +38,66 @@ export function CallCaption() {
   return caption && <p className="caption" data-who={caption.who}><b>{caption.who === 'you' ? 'You' : 'Dinesh'}</b>{caption.text}</p>;
 }
 
+/** An iPhone lets no page set how loud it is, only whether it is heard at all. */
+const canSetVolume = () => {
+  const sound = new Audio();
+  sound.volume = 0.5;
+  return sound.volume === 0.5;
+};
+
+/** How loud he is. The button opens a slider; it stays open while it is being used. */
+function Volume() {
+  const volume = useSyncExternalStore(player.subscribe, player.readVolume, () => 1);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const before = useRef(1);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: Event) => {
+      if (event instanceof KeyboardEvent ? event.key === 'Escape' : !box.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+  const flip = () => {
+    if (volume) before.current = volume;
+    player.setVolume(volume ? 0 : before.current);
+  };
+  const Icon = volume ? SoundIcon : SoundOffIcon;
+  return (
+    <div className="volume" ref={box}>
+      {open && (
+        <div className="slider">
+          <button type="button" aria-label={volume ? 'Turn his voice off' : 'Turn his voice on'} onClick={flip}><Icon /></button>
+          <input type="range" aria-label="Volume" min={0} max={100} step={5} value={Math.round(volume * 100)} autoFocus onChange={(event) => player.setVolume(Number(event.target.value) / 100)} />
+          <output>{Math.round(volume * 100)}</output>
+        </div>
+      )}
+      <button type="button" className="disc" aria-label="Volume" title="Volume" aria-expanded={open} onClick={() => (canSetVolume() ? setOpen(!open) : flip())}><Icon /></button>
+    </div>
+  );
+}
+
+/** Mute, volume, pause and hang up, the whole call long. */
 export function CallButtons() {
-  const { status, muted, toggleMute, jumpIn, end, start, resume } = useStage().call;
+  const { status, muted, toggleMute, jumpIn, end, start, hold, resume } = useStage().call;
   if (status === 'ended') {
     return <button type="button" className="disc answer wide" onClick={() => void start()}><CallIcon /> Call again</button>;
   }
-  if (status === 'paused') {
-    return (
-      <>
-        <button type="button" className="disc answer wide" onClick={resume}>Carry on</button>
-        <button type="button" className="disc hang" aria-label="End call" onClick={end}><EndCallIcon /></button>
-      </>
-    );
-  }
+  const hang = <button type="button" className="disc hang" aria-label="End call" title="End call" onClick={end}><EndCallIcon /></button>;
+  if (status === 'calling') return hang;
+  if (status === 'paused') return <><button type="button" className="disc answer" aria-label="Carry on" title="Carry on" onClick={resume}><PlayIcon /></button>{hang}</>;
   return (
     <>
-      <button type="button" className="disc" aria-label="Mute" aria-pressed={muted} onClick={toggleMute}>{muted ? <MicOffIcon /> : <MicIcon />}</button>
-      {status === 'speaking' && <button type="button" className="disc wide" onClick={jumpIn}>Jump in</button>}
-      <button type="button" className="disc hang" aria-label="End call" onClick={end}><EndCallIcon /></button>
+      {status === 'speaking' && <button type="button" className="disc wide jump" onClick={jumpIn}>Jump in</button>}
+      <button type="button" className="disc" aria-label={muted ? 'Unmute' : 'Mute'} title={muted ? 'Unmute' : 'Mute'} aria-pressed={muted} onClick={toggleMute}>{muted ? <MicOffIcon /> : <MicIcon />}</button>
+      <Volume />
+      <button type="button" className="disc" aria-label="Pause the call" title="Pause the call" onClick={hold}><PauseIcon /></button>
+      {hang}
     </>
   );
 }

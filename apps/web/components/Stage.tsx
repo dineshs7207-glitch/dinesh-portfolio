@@ -229,7 +229,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
       const query = new URLSearchParams(window.location.search);
       const show = (place: Place) => void visit(place);
       const lastSaid = lately.said ?? said.current.at(-1);
-      const toldTo = (id: string) => void (live && (toSay.current = id));
+      const toldTo = (id: string) => void (live && id && (toSay.current = id));
 
       if (!order) {
         const wish = wishIn(text);
@@ -247,7 +247,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
 
       const { command, words } = order;
       const talkingTo = live ? words : true; // on a call he says something about where they have arrived
-      if (!/^(scroll|faster|slower|stop|nod)$/.test(command.do)) halt();
+      if (!/^(scroll|faster|slower|stop|nod|volume|mute|unmute|hold)$/.test(command.do)) halt();
       switch (command.do) {
         case 'nod':
           // After "all of them, or one?" it is a yes.
@@ -286,6 +286,19 @@ export function StageProvider({ children }: { children: ReactNode }) {
         case 'mute':
           if (!live || callRef.current!.muted) return false;
           callRef.current!.toggleMute();
+          return true;
+        case 'unmute':
+          if (!live || !callRef.current!.muted) return false;
+          callRef.current!.toggleMute();
+          return true;
+        case 'hold':
+          if (!live) return false;
+          callRef.current!.hold();
+          return true;
+        case 'volume':
+          if (!live) return false;
+          player.setVolume(command.to ?? Math.max(0.1, player.volume + command.by!));
+          toldTo(player.volume === 0 ? '' : (command.by ?? 1) < 0 ? 'did-quieter' : command.by && player.volume === 1 ? 'did-loudest' : 'did-louder');
           return true;
         case 'bigger':
         case 'smaller':

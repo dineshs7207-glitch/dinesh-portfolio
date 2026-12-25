@@ -57,6 +57,16 @@ export function Billboard() {
   }, []);
 
   const running = seen && !held && !calm;
+  // The cloud of light beside it takes the shape of the banner on show, and can ask for the next one.
+  useEffect(() => {
+    if (seen) window.dispatchEvent(new CustomEvent('banner', { detail: billboard[at].id }));
+  }, [at, seen]);
+  useEffect(() => {
+    if (!seen) return;
+    const onNext = () => setAt((now) => ({ at: (now.at + 1) % billboard.length, before: now.at }));
+    window.addEventListener('banner-next', onNext);
+    return () => window.removeEventListener('banner-next', onNext);
+  }, [seen]);
   useEffect(() => {
     if (!running) return;
     const timer = setTimeout(() => turnTo((at + 1) % billboard.length), SHOW_MS);

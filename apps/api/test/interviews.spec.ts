@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { answerIdOf, answerText, commandOf, interruption, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows, thinking, thinkingFor, sentencesIn, guidedAnswer, notesFor, projects, stopsNow, walks, lineKey, lineOf, mend, bestHeard } from '@portfolio/profile';
+import { answerIdOf, answerText, commandOf, interruption, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows, thinking, thinkingFor, sentencesIn, guidedAnswer, notesFor, projects, stopsNow, walks, lineKey, lineOf, mend, bestHeard, openingsUsed, saidBefore } from '@portfolio/profile';
 import request from 'supertest';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -149,6 +149,16 @@ describe('interviews', () => {
     expect(body.messages.map((m: ChatMessage) => m.role)).toEqual(['user']);
   });
 
+  it('does not let the model repeat itself', async () => {
+    Object.assign(ai, { talksFreely: true, words: ['Honestly, it was the documents. They came in every shape. '] });
+    const id = await start();
+    expect((await ask(id, 'So what was hard about Vialto then?', { spoken: true })).text).toBe('Honestly, it was the documents. They came in every shape.');
+    ai.words = ['Honestly, it was the documents. And the scans were crooked too. '];
+    expect((await ask(id, 'So what else was hard about it?', { spoken: true })).text).toBe('And the scans were crooked too.');
+    expect(saidBefore('It was fun!', ['It was fun.'])).toBe(false); // short ones may come back
+    expect(openingsUsed(['Honestly, it was hard.', 'Oh, sure.'])).toBe('[Do not begin with "Honestly, it" or "Oh, sure".]');
+  });
+
   it('lets a free model use its own words, sentence by sentence, without the ones it made up', async () => {
     Object.assign(ai, { talksFreely: true, words: ['(laughs) We cut the manual ', 'work by 70 percent. I ', 'want $180,000 a year. We saved ', '45 percent more. People still approve ', 'the hard cases. It never ', 'gets easier, trust me. That was the fourth one. ', 'And this is one too many.'] });
     const id = await start();
@@ -286,6 +296,24 @@ describe('talking with him', () => {
     expect(there).toContain('my certifications are open');
     expect(answerIdOf(go('yes', [there]))).toBe('walk-certificates');
     expect(answerIdOf(go('yes', [go('open work')]))).toBe('walk-work');
+  });
+
+  it('changes the volume, and pauses, mutes, ends and starts a call when asked', () => {
+    const does = (text: string) => commandOf(text);
+    expect(['speak up', 'turn it down a little', 'you are too loud', 'volume to 30 percent', 'mute yourself'].map(does)).toEqual([
+      { do: 'volume', by: 0.3 }, { do: 'volume', by: -0.15 }, { do: 'volume', by: -0.3 }, { do: 'volume', to: 0.3 }, { do: 'volume', to: 0 },
+    ]);
+    expect(['pause the call', 'put me on hold', 'mute me', 'unmute', 'cut the call', 'redial', 'call me again', 'pause'].map((text) => does(text)?.do)).toEqual(['hold', 'hold', 'mute', 'unmute', 'hang-up', 'call', 'call', 'stop']);
+    expect(does('what volume of transactions was it')).toBeUndefined();
+  });
+
+  it('never answers "I don\'t know" or "say that again" in the same words until all are used', () => {
+    for (const [question, id] of [['what is your shoe size then', 'not-known'], ['mumble mumble', 'fallback']]) {
+      const said: string[] = [];
+      for (let i = 0; i < 9; i++) said.push(preparedAnswer(question, { spoken: true, voiced: true, said }));
+      expect(new Set(said).size).toBe(9);
+      expect(answerIdOf(said[0])).toBe(id);
+    }
   });
 
   it('stops when told to in any words, and only then', () => {

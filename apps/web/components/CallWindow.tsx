@@ -39,7 +39,7 @@ function pull(from: Box, edge: Edge, x: number, y: number): Box {
 function firstBox(): Box {
   const small = innerWidth <= 860;
   const width = small ? 150 : 320;
-  const height = small ? 205 : 400;
+  const height = small ? 250 : 420;
   return fit({ width, height, left: innerWidth, top: innerHeight });
 }
 

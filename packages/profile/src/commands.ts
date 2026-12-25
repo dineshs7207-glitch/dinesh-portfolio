@@ -4,7 +4,7 @@ import { projectMeant, projectNamed } from './names';
 /** Instructions that he carries out himself, by voice or typed. */
 export type Command =
   | { do: 'back' | 'next' | 'previous' | 'home' | 'top' | 'bottom' | 'talk' | 'resume' | 'continue' | 'stop' | 'projects-all' | 'shots' | 'ad' }
-  | { do: 'call' | 'hang-up' | 'mute' | 'bigger' | 'smaller' | 'clear' | 'robot' | 'robot-stop' }
+  | { do: 'call' | 'hang-up' | 'mute' | 'unmute' | 'hold' | 'bigger' | 'smaller' | 'clear' | 'robot' | 'robot-stop' }
   /** To what he has just been talking about. */
   | { do: 'there' }
   /** While the page glides. */
@@ -13,12 +13,14 @@ export type Command =
   | { do: 'nod' }
   /** A `bare` one only says "more", so it is about scrolling only just after some. `by` is a share of the screen, or it glides on until "stop". No direction means the same way as before. */
   | { do: 'scroll'; by: number | 'on'; way?: 1 | -1; pace?: 'slow' | 'fast'; inside?: boolean; bare?: boolean }
+  /** How loud he is: a step, or a share of the loudest. */
+  | { do: 'volume'; by?: number; to?: number }
   /** One project, or the one in front of the visitor. */
   | { do: 'open'; project?: string }
   | { do: 'press'; what: string }
   | { do: 'amount'; value: number };
 
-type Name = Exclude<Command['do'], 'press' | 'amount' | 'scroll' | 'open'>;
+type Name = Exclude<Command['do'], 'volume' | 'press' | 'amount' | 'scroll' | 'open'>;
 
 const commands: [RegExp, Name][] = [
   [/^((go|take me|come|move) )?back( (one|a) (step|page))?$|^((go|take me|come|move) )?(back )?to (the |my )?(previous|last|earlier) (page|screen|place)$|^(close|exit|leave)( (it|this|that|(the|this) [\w ]+))?$|^((go|take me|come) )?back to (all )?(the |your )?(projects|list)$|^(go|take me) back (to )?where (i|we) (was|were)$/, 'back'],
@@ -32,9 +34,11 @@ const commands: [RegExp, Name][] = [
   [/^((go|take me|come) )?(back )?(to (the |your )?)?(home|main|front|first|landing|start) ?(page|screen)$|^((go|take me|come) )?(back )?home$|^(open|show|view|see|(go|take me|come)( back)? to|back to)( me)? (your |the |my )?portfolio$/, 'home'],
   [/^(open|show|download|get|give|send|see|view)( me)? (your |the |a )?(resume|résumé|cv)$/, 'resume'],
   [/^(continue|carry on|go on|keep going|resume|proceed|start again)( (talking|explaining|the tour|with (that|it|this)|where you (left off|were)))?$/, 'continue'],
-  [/^(call|ring|phone)( me| you| him)?$|^(start|make) (a |the )?call$/, 'call'],
-  [/^(hang up|(end|finish|stop|cut|close|disconnect) (the |this )?call)$/, 'hang-up'],
-  [/^mute( me| yourself| the microphone)?$/, 'mute'],
+  [/^(call|ring|phone)( me| you| him)?$|^(start|make) (a |the |another )?call$|^redial$|^(call|ring|dial)( (me|you|him))? (again|back)$/, 'call'],
+  [/^(pause|hold) (the |this |our )?call$|^put (me|the call|this call) on (hold|pause)$/, 'hold'],
+  [/^(hang up|(end|finish|stop|cut|close|disconnect|drop|leave) (the |this |our )?(phone )?call|cut the (phone|line))$/, 'hang-up'],
+  [/^(mute|turn off)( me| my (mic|microphone)| the (mic|microphone))?$/, 'mute'],
+  [/^(unmute|un mute|turn on)( me| my (mic|microphone)| the (mic|microphone))?$/, 'unmute'],
   [/^(go |scroll )?(a )?(little |bit |little bit )?(faster|quicker)$|^speed (it )?up$/, 'faster'],
   [/^(go |scroll )?(a )?(little |bit |little bit )?slower$|^slow (it )?down$|^(not so|too) fast$/, 'slower'],
   [/^(go|take me|bring me|move|navigate|show me|open|let's go|yes take me|yes go)( to| over)?( (there|that place|that page|that section))$/, 'there'],
@@ -68,6 +72,19 @@ function scrollOf(plain: string): Command | undefined {
   return { do: 'scroll', by: little ? 0.35 : more || bare ? 1 : 'on', way, bare, pace };
 }
 
+/** "A bit louder", "turn it down", "volume to 50 percent". */
+function volumeOf(plain: string): Command | undefined {
+  const to = plain.match(/^(?:(?:set|put|turn|change|make) )?(?:the |your )?(?:volume|sound|voice)(?: up| down)?(?: to| at)? (\d{1,3})(?: ?%| percent)?$/);
+  if (to) return { do: 'volume', to: Math.min(100, Number(to[1])) / 100 };
+  if (/^(?:(?:turn|put|set) )?(?:the |your )?(?:volume|sound|voice)?(?: to| at)? ?(?:the )?(?:full|max|maximum)(?: volume| sound)?$/.test(plain)) return { do: 'volume', to: 1 };
+  if (/^(?:mute (?:yourself|your voice|the sound|the volume|your sound)|(?:turn |switch )?(?:the |your )?(?:sound|volume|voice) off|turn off (?:the |your )?(?:sound|volume|voice))$/.test(plain)) return { do: 'volume', to: 0 };
+  if (/^(?:unmute (?:yourself|your voice|the sound)|(?:turn |switch )?(?:the |your )?(?:sound|volume|voice) (?:back )?on|turn (?:back )?on (?:the |your )?(?:sound|volume|voice))$/.test(plain)) return { do: 'volume', to: 0.8 };
+  const step = /\b(?:little|bit|slightly)\b/.test(plain) ? 0.15 : 0.3;
+  const words = plain.replace(/\b(?:a |just )?(?:little bit|little|bit|slightly|much|more|too)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  if (/^(?:(?:speak|talk|be|go|make it|say it) )?louder$|^speak up$|^(?:turn|put) (?:it|(?:the |your )?(?:volume|sound|voice)) up$|^turn up (?:the |your )?(?:volume|sound|voice)$|^(?:the |your )?(?:volume|sound|voice) up$|^(?:increase|raise) (?:the |your )?(?:volume|sound|voice)$|^(?:i )?(?:can't|cannot|can hardly|can barely) hear you$|^(?:you are|you're|it's|it is|that's) quiet$/.test(words)) return { do: 'volume', by: step };
+  if (/^(?:(?:speak|talk|be|go|make it) )?(?:quieter|softer|lower|less loud)$|^(?:speak|talk) (?:softly|quietly|low)$|^(?:turn|put|bring) (?:it|(?:the |your )?(?:volume|sound|voice)) down$|^turn down (?:the |your )?(?:volume|sound|voice)$|^(?:the |your )?(?:volume|sound|voice) down$|^(?:decrease|reduce|lower) (?:the |your )?(?:volume|sound|voice)$|^(?:you are|you're|it's|it is|that's) (?:so |very )?loud$/.test(words)) return { do: 'volume', by: -step };
+}
+
 const tidy = (text: string) =>
   text
     .toLowerCase()
@@ -90,14 +107,16 @@ const NOT_THE_PROJECT = /\b(jobs?|experience|role|company|worked|working|works?(
 function exactly(text: string): Command | undefined {
   if (isStop(text)) return { do: 'stop' };
   const plain = plainly(text);
+  const volume = volumeOf(plain) ?? volumeOf(tidy(text));
+  if (volume) return volume;
   const inside = plain.match(/^scroll (?:the |this |inside the |in the )?(?:app|demo|application)( up| down)?$/);
   if (inside) return { do: 'scroll', by: 0.75, way: inside[1] === ' up' ? -1 : 1, inside: true };
   if (/^(view|show|see)( me)? (all|more)$/.test(plain) || PROJECTS_PAGE.test(plain) || SEE_ALL.exec(plain)?.[1]) return { do: 'projects-all' };
   const name = commands.find(([pattern]) => pattern.test(plain))?.[1];
-  if (name && name !== 'nod') return { do: name };
+  if (name && name !== 'nod') return { do: name } as Command;
   const scroll = scrollOf(plain);
   if (scroll) return scroll;
-  if (name) return { do: name };
+  if (name) return { do: name } as Command;
   const amount = plain.match(/^(?:set|change|move|make|put) (?:the |it |this )?(?:amount|slider|order|trade|it)?(?: amount)? ?to (\d+)(?: dollars)?$/);
   if (amount) return { do: 'amount', value: Number(amount[1]) };
   const press = plain.match(/^(?:click|press|tap|select|choose|hit|push)(?: on)? (?:the )?(.+?)(?: (?:button|link|card|tab|one))?$/);

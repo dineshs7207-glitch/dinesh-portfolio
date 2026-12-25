@@ -7,7 +7,7 @@ const feelings: [RegExp, Feeling][] = [
   [/^(greeting|hello|how-are-you|thanks|go-contact|contact|help)$/, 'greet'],
   [/^(vialto|betterment|healthcare|new-york|cafe|nexora|balam|strengths|at-|certificates|ai-work|show-|part-|education)/, 'proud'],
   [/^(walk-|go-|went-|did-|open-|through-|end-|ask-|look-|projects|availability|relocat)/, 'yes'],
-  [/^(fallback|off-topic)$/, 'puzzled'],
+  [/^(fallback|off-topic|not-known)$/, 'puzzled'],
   [/^no$/, 'sad'],
 ];
 

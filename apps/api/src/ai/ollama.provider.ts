@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
-import { mend, notesFor, talkPrompt } from '@portfolio/profile';
+import { mend, notesFor, openingsUsed, talkPrompt } from '@portfolio/profile';
 import { AppConfig } from '../config';
 import { AnswerProvider, Asked, ChatMessage } from './answer-provider';
 
@@ -52,7 +52,8 @@ export class OllamaProvider extends AnswerProvider implements OnApplicationBoots
     const last = messages.at(-1)!;
     // Beside the question, not in the instructions: those have to stay the same to stay in the model's memory.
     const question = mend(last.content);
-    const seen = `${notesFor(question, viewing)} ${question}`.trim();
+    const said = messages.filter(({ role }) => role === 'assistant').map(({ content }) => content);
+    const seen = [notesFor(question, viewing), openingsUsed(said), question].filter(Boolean).join(' ');
     const slow = new AbortController();
     const timer = setTimeout(() => slow.abort(new Error('too busy')), FIRST_WORD_WITHIN);
     try {
@@ -80,7 +81,7 @@ export class OllamaProvider extends AnswerProvider implements OnApplicationBoots
         stream: true,
         think: false,
         keep_alive: -1,
-        options: { num_ctx: 4096, num_predict: length, temperature: 0.6, repeat_penalty: 1.1, num_thread: this.config.ollama.threads },
+        options: { num_ctx: 4096, num_predict: length, temperature: 0.7, repeat_penalty: 1.1, num_thread: this.config.ollama.threads },
       },
       signal,
     );

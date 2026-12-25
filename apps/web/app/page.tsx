@@ -2,7 +2,7 @@ import { AskButton, CallButton, ResumeButton } from '@/components/actions';
 import { Billboard } from '@/components/Billboard';
 import { Buddy } from '@/components/Buddy';
 import { Details } from '@/components/Details';
-import { PlusIcon } from '@/components/icons';
+import { GitHubMark, GmailMark, LinkedInMark, PlusIcon, XMark } from '@/components/icons';
 import { Hologram } from '@/components/Hologram';
 import { Logo } from '@/components/Logo';
 import { LoopReturn } from '@/components/LoopReturn';
@@ -108,17 +108,21 @@ export default function Portfolio() {
             <Suspense><Details /></Suspense>
           </section>
 
+          {/* On a phone the banners come last: at the top they would push him off the first screen. */}
+          <div className="shot glass low">
+            <div className="frame"><Billboard /></div>
+          </div>
+
           <section id="contact">
             <div className="end glass">
               <h2>Let&apos;s talk about your team.</h2>
               <p>I&apos;m based in the US and open to relocating worldwide. Email me, or ask the AI version of me first.</p>
-              <p>
-                <a href={`mailto:${person.email}`}>{person.email}</a>
-                <br />
-                <a href={person.linkedin}>{person.linkedin.replace('https://www.', '')}</a>
-                <br />
-                <a href={person.x}>{person.x.replace('https://', '')}</a>
-              </p>
+              <ul className="reach">
+                <li><a data-at="gmail" href={`mailto:${person.email}`}><i><GmailMark /></i><span><b>Email</b>{person.email}</span></a></li>
+                <li><a data-at="linkedin" href={person.linkedin}><i><LinkedInMark /></i><span><b>LinkedIn</b>{person.linkedin.replace(/.*linkedin\.com\//, '')}</span></a></li>
+                <li><a data-at="x" href={person.x}><i><XMark /></i><span><b>X</b>{person.x.replace('https://x.com/', '@')}</span></a></li>
+                <li><a data-at="github" href={person.github}><i><GitHubMark /></i><span><b>GitHub</b>{person.github.replace('https://github.com/', '')}</span></a></li>
+              </ul>
               <div className="row">
                 <AskButton className="btn dark">Let's talk</AskButton>
                 <ResumeButton />
