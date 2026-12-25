@@ -1,5 +1,5 @@
 'use client';
-import { projects } from '@portfolio/profile';
+import { lineKey, viewable } from '@portfolio/profile';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, askQuestion, loadInterview, startInterview, type Message } from './conversation-api';
 
@@ -20,11 +20,15 @@ const recall = () => {
   }
 };
 
-/** The project on the visitor's screen. Read from the address, and only passed on when it is a real one. */
+/** What is open on the visitor's screen. Read from the address, and only passed on when it is a real one. */
 const viewing = () => {
-  const id = new URLSearchParams(window.location.search).get('project');
-  return projects.find((project) => project.id === id)?.id;
+  const query = new URLSearchParams(window.location.search);
+  const id = query.get('project') ?? query.get('see');
+  return viewable.find((known) => known === id);
 };
+
+/** What he said while showing the visitor around. It is not in the chat, but he should not say it twice either. */
+export const heard: string[] = [];
 
 type OnAnswer = (answer: string, finished: boolean) => void;
 
@@ -74,7 +78,7 @@ export function useConversation() {
           setThinking(false);
           show(answer);
           onAnswer?.(answer, false);
-        }, { spoken, viewing: viewing() });
+        }, { spoken, viewing: viewing(), heard: heard.slice(-60).map(lineKey).filter((key) => key !== undefined) });
       };
       try {
         const answer = await send().catch((error) => {
@@ -97,6 +101,7 @@ export function useConversation() {
 
   const reset = useCallback(() => {
     interrupt();
+    heard.length = 0;
     remember((id.current = null));
     setMessages([]);
   }, [interrupt]);

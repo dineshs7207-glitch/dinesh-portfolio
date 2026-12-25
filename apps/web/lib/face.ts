@@ -2,11 +2,28 @@ import type { Mood } from '@portfolio/profile';
 
 export type Act = Mood | 'dance' | 'snack' | 'sing';
 
-/** What he gets up to on a call when nobody is talking. */
+/** What he gets up to on a call when nobody is talking. None comes back before all of them have been seen. */
 export const ANTICS: { act: Act; line: string }[] = [
-  { act: 'dance', line: "Nobody talking? Then this is my song." },
+  { act: 'dance', line: 'Nobody talking? Then this is my song.' },
   { act: 'snack', line: 'Quick, nobody is looking.' },
   { act: 'sing', line: 'La la la. Is this microphone on?' },
+  { act: 'shrug', line: 'Did I say something wrong?' },
+  { act: 'sweat', line: 'This silence feels like a production release.' },
+  { act: 'laugh', line: 'Sorry, I just remembered a bug from 2021.' },
+  { act: 'shock', line: 'Wait, are you still there?' },
+  { act: 'dance', line: 'I do weddings too. Not well.' },
+  { act: 'snack', line: 'It is a very small cookie. It hardly counts.' },
+  { act: 'sing', line: 'This next one is called "Waiting for input".' },
+  { act: 'laugh', line: 'You have a very good listening face.' },
+  { act: 'shrug', line: 'We can also just sit here. It is a nice sofa.' },
+  { act: 'sweat', line: 'Is it me, or is the server room warm today?' },
+  { act: 'dance', line: 'My code review of this dance: needs changes.' },
+];
+export const PAUSED = [
+  'It went quiet, so I paused the call. Carry on whenever you like.',
+  'I will wait here with the microphone off. Press carry on when you are back.',
+  'Taking a short break until you need me.',
+  'Paused, so nobody is listening to your kitchen. Carry on when you like.',
 ];
 
 const LEAVE = 450;

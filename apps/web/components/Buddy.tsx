@@ -1,6 +1,7 @@
 'use client';
 import Image from 'next/image';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { bringToLife } from '@/lib/puppet';
 import { StopIcon } from './icons';
 
 const KEY = 'buddy-place';
@@ -10,15 +11,28 @@ const clamp = (value: number, min: number, max: number) => Math.max(min, Math.mi
 const between = (min: number, max: number) => min + Math.random() * (max - min);
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 /** Its size on the screen; it is a little taller than wide. */
-const sizeOf = () => (innerWidth <= 860 ? 84 : 118);
+const sizeOf = () => (innerWidth <= 860 ? 46 : 54);
 const TALL = 1.145;
 
+const PIECES = ['ear-left', 'ear-right', 'tail', 'leg-right', 'torso', 'leg-left', 'arm-right', 'head', 'arm-left'];
+/** Cut into pieces, so that each can move. */
 function Elephant() {
+  const body = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const puppet = bringToLife(body.current!);
+    const onFeel = ({ detail }: Event & { detail?: string }) => puppet.feel(detail ?? '');
+    window.addEventListener('feel', onFeel);
+    return () => {
+      window.removeEventListener('feel', onFeel);
+      puppet.stop();
+    };
+  }, []);
+  const picture = (name: string) => <Image src={`/buddy/${name}.webp`} alt="" width={210} height={240} draggable={false} unoptimized />;
   return (
     <span className="elephant">
-      <Image className="ear left" src="/buddy/left.webp" alt="" width={420} height={480} draggable={false} unoptimized />
-      <Image className="ear right" src="/buddy/right.webp" alt="" width={420} height={480} draggable={false} unoptimized />
-      <Image src="/buddy/body.webp" alt="" width={420} height={480} draggable={false} unoptimized />
+      <span className="e-body" ref={body}>
+        {PIECES.map((name) => <span key={name} className={`e-${name}`}>{picture(name.replace('ear-', ''))}{name === 'head' && <>{picture('head-shut')}<span className="e-trunk"><span className="e-tip">{picture('tip')}</span>{picture('trunk')}</span></>}</span>)}
+      </span>
     </span>
   );
 }
@@ -68,7 +82,7 @@ function play(hole: HTMLElement, pet: HTMLElement) {
     const spots: Omit<Turn, 'kind' | 'until' | 'friendly' | 'dir'>[] = [];
     for (const place of document.querySelectorAll('main ' + HIDING_PLACES.replaceAll(', ', ', main '))) {
       const box = place.getBoundingClientRect();
-      if (box.width < size * 1.3) continue;
+      if (box.width < size * 2) continue;
       if (box.top > size + 60 && box.top < innerHeight - 40) spots.push({ place, side: 'top', along: between(10, box.width - size - 10) });
       const low = Math.max(box.top, 90);
       const high = Math.min(box.bottom, innerHeight) - size * TALL;
@@ -138,7 +152,7 @@ function play(hole: HTMLElement, pet: HTMLElement) {
       pet.style.setProperty('--face', mouse.x > x + size / 2 ? '-1' : '1');
     } else if (turn.side === 'top') {
       if (turn.kind === 'walk' && !leaving) {
-        turn.along += turn.dir * size * 0.62 * dt;
+        turn.along += turn.dir * size * 1.05 * dt;
         if (turn.along < 6 || turn.along > box.width - size - 6) turn.dir *= -1;
         turn.along = clamp(turn.along, 6, box.width - size - 6);
       }
@@ -161,7 +175,7 @@ function play(hole: HTMLElement, pet: HTMLElement) {
 
     const cx = x + size / 2;
     const cy = y + size * 0.4;
-    const near = now - mouse.at < 1500 && Math.hypot(mouse.x - cx, mouse.y - cy) < size * 1.25;
+    const near = now - mouse.at < 1500 && Math.hypot(mouse.x - cx, mouse.y - cy) < size * 1.9;
     if (near && !leaving && turn.kind !== 'chase') {
       if (turn.friendly) {
         turn = { ...turn, kind: 'chase', until: now + 5000 };
@@ -191,6 +205,14 @@ export function Buddy() {
   const [spot, setSpot] = useState<{ x: number; y: number } | null>(null);
   const [menu, setMenu] = useState(false);
   const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    const onGame = ({ detail }: Event & { detail?: boolean }) => {
+      setMenu(false);
+      setPlaying(!!detail);
+    };
+    window.addEventListener('elephant', onGame);
+    return () => window.removeEventListener('elephant', onGame);
+  }, []);
   const hole = useRef<HTMLDivElement>(null);
   const pet = useRef<HTMLButtonElement>(null);
   const game = useRef<ReturnType<typeof play>>(undefined);

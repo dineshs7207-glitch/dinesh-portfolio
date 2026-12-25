@@ -3,12 +3,14 @@
 The home page is his portfolio. His photo, or "Ask me anything", leads to a room (`/talk`) where visitors talk to an AI version of him.
 
 - **Message:** type, or press the microphone and speak. Speech is typed into the box, and nothing is sent until the visitor presses send. Answers to messages are silent.
-- **Call:** press the phone button, in the header or in the room, for a spoken, back-and-forth call. In the portfolio it is a small window to drag and resize. After 6 seconds of silence he starts fooling about, and after 20 the call pauses until the visitor carries on (`QUIET` in `apps/web/lib/use-call.ts`).
+- **Call:** press the phone button, in the header or in the room, for a spoken, back-and-forth call. In the portfolio it is a small window to drag, and to resize from any side or corner. Talk over him and he stops, listens and answers (`packages/profile/src/hearing.ts`; on a computer, because phones cannot listen while they play sound). He introduces himself once per visit. After 6 seconds of silence he starts fooling about, and after 20 the call pauses until the visitor carries on (`QUIET` in `apps/web/lib/use-call.ts`).
 - **Expressions:** a funny, tough or unrelated question turns him into his comic self for a moment before he answers. The words that trigger each one are in `packages/profile/src/moods.ts`, the drawings in `apps/web/public/comic`.
 - **Portfolio:** every project opens as a write-up beside something to use. Betwēn Us is the live website; the employer projects are small demos with made-up data. Ask him to show one working and he runs it himself, explaining each step (`packages/profile/src/tours.ts`).
-- **The elephant:** drag it anywhere, press it, then Start. It plays hide and seek behind the cards until Stop (`apps/web/components/Buddy.tsx`).
+- **The elephant:** drag it anywhere, press it, then Start. It has nearly forty moves, mixed differently every time (`apps/web/lib/puppet.ts`), and reacts to his answers. It plays hide and seek behind the cards until Stop (`apps/web/components/Buddy.tsx`).
 - **The end is the beginning:** scroll past the end and the page starts again.
-- **Getting around:** say or type "next project", "go back", "scroll down" or "show me your certificates".
+- **Getting around:** say or type "next project", "go back", "scroll down", "click on place order" or "make it bigger" (`packages/profile/src/commands.ts`).
+- **Being shown around:** "go to work" opens the section, and he asks whether to explain all of it or one. The order he goes through is in `packages/profile/src/walks.ts`. "Stop" and "continue" work at any point. A question about the open project is answered from that project's facts.
+- **No repeats:** every subject has at least five ways to be said (`packages/profile/src/variants.ts`), and none comes back before the others were used.
 - **Small talk:** typed questions that have nothing to do with work get a dry reply (`packages/profile/src/quips.ts`).
 
 ## Stack
@@ -70,10 +72,10 @@ npm run build && npm run test:e2e
 ## Good to know
 
 - **Skill ratings** (0 to 100) are Dinesh's own estimates. Change them in `packages/profile/src/facts.ts`.
-- **The big picture on the home page** plays the films listed as `heroFilms` in `packages/profile/src/films.ts`, one after another.
+- **The big picture on the home page** never talks, because nobody could hear it. It goes through `heroMoments` in `packages/profile/src/films.ts`: quiet moments of him, and things he has done. Add new clips to that list.
 - **Cost guards:** 20 requests per visitor per 10 minutes, and 500 AI answers a day. After that, or if Azure or Redis fails, visitors get prepared answers.
 - **Privacy:** questions and answers are stored without names or addresses, and deleted after 30 days (`RETENTION_DAYS`).
 - **Proxy:** in production, put one HTTPS proxy in front of `web` that sets `X-Forwarded-For`. Browsers only allow the microphone on HTTPS.
-- **Every spoken answer is a film** in `apps/web/public/films`, named after its entry in `packages/profile/src/answers.json`. The AI picks the one that fits. Change the words there and that film must be made again. Typed questions that no film covers get a written answer.
+- **His voice** only comes from the films in `apps/web/public/films`, named after the entries in `packages/profile/src/answers.json`. Some answers reuse a sentence cut out of a film (`packages/profile/src/lines.ts`). On a call, an answer that was never filmed is shown as a caption.
 - **Dictation and listening on a call** use the visitor's browser, best in Chrome and Edge. Some browsers send the sound to their maker to turn it into text. Typing works everywhere.
 - **`apps/web/public/resume.pdf`** is public. The phone number was left out of it on purpose.

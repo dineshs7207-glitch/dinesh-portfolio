@@ -2,11 +2,12 @@ import { AskButton, CallButton, GoLink, ResumeButton } from '@/components/action
 import { Buddy } from '@/components/Buddy';
 import { Details } from '@/components/Details';
 import { PlusIcon } from '@/components/icons';
+import { Hologram } from '@/components/Hologram';
 import { Living } from '@/components/Living';
 import { Logo } from '@/components/Logo';
 import { LoopReturn } from '@/components/LoopReturn';
-import { Rating } from '@/components/Rating';
 import { SeeCard } from '@/components/SeeCard';
+import { Strip } from '@/components/Strip';
 import { Work } from '@/components/Work';
 import { certifications, education, headlineNumbers, jobs, person, skills } from '@portfolio/profile';
 import type { Metadata } from 'next';
@@ -42,6 +43,7 @@ export default function Portfolio() {
                 <ResumeButton />
               </div>
             </div>
+            <Hologram />
             <GoLink className="shot glass" href="/talk">
               <span className="frame">
                 <Living />
@@ -81,18 +83,20 @@ export default function Portfolio() {
           <section id="skills">
             <h2>What I work with</h2>
             <ul className="companies glass" aria-label="Companies I have worked with">
-              {jobs.map(({ company, logo }) => <li key={company}><Logo id={logo} />{company.split(/[,(]/)[0].trim()}</li>)}
+              {jobs.map(({ company, logo }) => {
+                const name = company.split(/[,(]/)[0].trim();
+                return <li key={company}><SeeCard id={`at-${logo}`} className="company" label={`${name}: what I did there`}><Logo id={logo} />{name}</SeeCard></li>;
+              })}
             </ul>
-            <ul className="skills">
+            <Strip label="Skill areas">
               {skills.map(({ id, name, tools }) => (
-                <li key={id}>
-                  <SeeCard id={id}>
-                    <b>{name}</b>
-                    {[...tools].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([tool, level]) => <Rating key={tool} name={tool} level={level} />)}
-                  </SeeCard>
-                </li>
+                <SeeCard key={id} id={id} className="chip glass">
+                  <b>{name}</b>
+                  <span>{[...tools].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tool]) => tool).join(', ')}</span>
+                </SeeCard>
               ))}
-            </ul>
+            </Strip>
+            <SeeCard id={skills[0].id} className="btn all">See every skill, one area at a time</SeeCard>
           </section>
 
           <section id="education">

@@ -8,6 +8,11 @@ const quips: [RegExp, string][] = [
   [/weather|forecast for|\brain(ing)?\b|temperature (today|outside)/i, 'I live in a browser tab, so it is mostly cloud here. Azure, to be exact. Ask me about that forecast.'],
   [/cricket|football|soccer|\b(nba|ipl|nfl|fifa)\b|who won/i, "The only score I follow is test coverage. It's at 85 percent and holding. Want to know how we kept it there?"],
   [/\bjokes?\b|make me laugh|something funny/i, "Here's one: \"It works on my machine.\" So I learned Docker, and now we ship the machine."],
+  [/\bjokes?\b|make me laugh|something funny|another one/i, 'My shortest joke: "It\'s a small change."'],
+  [/\bjokes?\b|make me laugh|something funny|another one/i, 'I would tell you a joke about asynchronous messages, but you might not get it straight away.'],
+  [/\bjokes?\b|make me laugh|something funny|another one/i, 'Why did the developer go broke? He used up all his cache. I fixed that one with Redis.'],
+  [/\bjokes?\b|make me laugh|something funny|another one/i, 'There are two hard things in software: naming things, caching, and being off by one.'],
+  [/\bjokes?\b|make me laugh|something funny|another one/i, 'A payment walks into a bar. The bartender says: we have already served you. That is why I check for duplicates.'],
   [/recipe|\bcook|\b(lunch|dinner|breakfast|pizza|biryani)\b|hungry/i, "My cooking peaked at a website that pours coffee when you scroll. It's in my portfolio, and nobody has been burned yet."],
   [/meaning of life|purpose of life/i, '42, with full test coverage. For smaller questions, try my projects.'],
   [/(ai|robots?|you).*(replace|take|steal).*(jobs?|developers?|engineers?|programmers?)/i, "I'm an AI answering questions about a developer, so I may not be neutral. My view from the work: AI writes the first draft, and somebody still has to approve it."],
@@ -25,4 +30,5 @@ const quips: [RegExp, string][] = [
   [/say something|entertain me|surprise me|random/i, "All right: in one of my projects here you can switch off the servers while payments are running and still lose nothing. Say \"show me the payments demo\" and I'll break it for you."],
 ];
 
-export const quipFor = (question: string) => quips.find(([pattern]) => pattern.test(question))?.[1];
+/** One he has not told yet, if there is any. */
+export const quipFor = (question: string, told: string[] = []) => quips.find(([pattern, text]) => pattern.test(question) && !told.includes(text))?.[1];

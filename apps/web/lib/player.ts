@@ -1,4 +1,4 @@
-import { filmOf, hasOwnCamera, idleFilm } from '@portfolio/profile';
+import { hasOwnCamera, idleFilm, partsOf, type Part } from '@portfolio/profile';
 
 const FADE = 260;
 
@@ -24,6 +24,8 @@ class Player {
   private run = 0;
   private finish?: () => void;
   private silent = false;
+  private sound = false;
+  private from = 0;
   private readonly listeners = new Set<() => void>();
 
   subscribe = (listener: () => void) => {
@@ -103,14 +105,15 @@ class Player {
   }
 
   /** Loads a film behind the one on show, then fades to it. */
-  private async show(file: string, sound: boolean, live: () => boolean) {
+  private async show(file: string, sound: boolean, live: () => boolean, from = 0) {
     const next = this.videos.find((video) => video !== this.front)!;
     const before = this.front;
     next.src = `/films/${file}`;
     next.muted = !sound;
-    next.currentTime = 0;
+    next.currentTime = from;
     this.frame(next, 1, 50, true);
     await next.play();
+    if (from && next.currentTime < from - 0.2) next.currentTime = from;
     if (!live()) {
       if (next !== this.front) next.pause();
       return null;
@@ -147,10 +150,20 @@ class Player {
     this.front = undefined;
   }
 
-  /** Resolves with true when the answer has been said or stopped, false when there is no film of it. */
-  async play(text: string, { sound, onStart, onSentence }: Options): Promise<boolean> {
-    this.stop();
-    const film = filmOf(text);
+  /** Plays every part of an answer that was filmed, one after another. */
+  async play(text: string, options: Options) {
+    this.sound = options.sound;
+    const turn = ++this.turn;
+    for (const part of partsOf(text)) {
+      if (turn !== this.turn) return;
+      if (part.film) await this.say(part, { ...options, sound: this.sound });
+    }
+  }
+  private turn = 0;
+
+  /** Resolves with true when the part has been said or stopped, false when there is no film of it. */
+  async say({ text, film, from = 0, to }: Part, { sound, onStart, onSentence }: Options): Promise<boolean> {
+    this.finishNow();
     const still = !sound && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!film || still || (!sound && !this.slots.length)) return false;
     this.build();
@@ -159,7 +172,7 @@ class Player {
     const ended = new Promise<void>((resolve) => (this.finish = resolve));
     let video: HTMLVideoElement | null;
     try {
-      video = await this.show(`${film}.mp4`, sound, live);
+      video = await this.show(`${film}.mp4`, sound, live, from);
     } catch {
       if (!live()) return true;
       this.finish = undefined;
@@ -167,6 +180,7 @@ class Player {
       return false;
     }
     if (!video) return true; // stopped while it was loading
+    this.from = from;
     onStart?.();
     this.setSilent(!sound);
 
@@ -174,7 +188,8 @@ class Player {
     let shown = -1;
     video.ontimeupdate = () => {
       if (!live() || !video.duration) return;
-      let at = (video.currentTime / video.duration) * text.length;
+      if (to && video.currentTime >= to) return this.done();
+      let at = (Math.max(0, video.currentTime - from) / ((to ?? video.duration) - from)) * text.length;
       let i = 0;
       while (i < parts.length - 1 && at > parts[i].length) at -= parts[i++].length;
       if (i === shown) return;
@@ -199,13 +214,18 @@ class Player {
   }
 
   stop() {
+    this.turn++;
+    this.finishNow();
+  }
+  private finishNow() {
     if (this.finish) this.done();
   }
 
-  /** Starts a silent answer again from the top, with its sound. */
+  /** Starts a silent answer again, with its sound. */
   hear() {
     if (!this.silent || !this.front) return;
-    this.front.currentTime = 0;
+    this.sound = true;
+    this.front.currentTime = this.from;
     this.front.muted = false;
     this.setSilent(false);
   }

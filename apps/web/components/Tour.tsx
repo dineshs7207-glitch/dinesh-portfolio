@@ -1,18 +1,12 @@
 'use client';
-import { person, tours, type Step } from '@portfolio/profile';
-import Image from 'next/image';
+import { tours, type Step } from '@portfolio/profile';
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { StopIcon } from './icons';
+import { setSlider } from '@/lib/press';
+import { Telling } from './Telling';
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** Long enough to read the line at an easy pace. */
 const reading = (text: string) => 1500 + text.length * 48;
-
-/** React only notices a slider that was moved through the browser's own setter. */
-function setSlider(input: HTMLInputElement, value: number) {
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-}
 
 /** He uses the working model himself, with a pointer the visitor can follow, and explains each step as it happens. */
 export function Tour({ projectId, stage, onEnd }: { projectId: string; stage: RefObject<HTMLElement | null>; onEnd: () => void }) {
@@ -96,11 +90,7 @@ export function Tour({ projectId, stage, onEnd }: { projectId: string; stage: Re
 
   return (
     <>
-      <div className="telling" role="status">
-        <Image src="/face.jpg" alt="" width={44} height={44} />
-        <p><b>{person.name}, step {at + 1} of {steps.length}</b><span key={at}>{steps[at].say}</span></p>
-        <button type="button" className="round" aria-label="Stop showing me" onClick={onEnd}><StopIcon /></button>
-      </div>
+      <Telling text={steps[at].say} at={at + 1} of={steps.length} onEnd={onEnd} />
       {steps[0].at === undefined && <span className="pointer" ref={pointer} aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3l14 8.500-6.200 1.500L9.500 19z" /></svg></span>}
     </>
   );

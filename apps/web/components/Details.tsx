@@ -1,11 +1,12 @@
 'use client';
-import { certifications, education, skills, type Certificate, type SkillArea } from '@portfolio/profile';
+import { certifications, education, jobs, skills, type Certificate, type Job, type SkillArea } from '@portfolio/profile';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Graduation } from './Graduation';
 import { LeftIcon, OpenIcon, RightIcon } from './icons';
 import { Layer } from './Layer';
+import { Logo } from './Logo';
 import { Rating } from './Rating';
 import { origin } from './SeeCard';
 
@@ -37,7 +38,26 @@ function CertificateCard({ item }: { item: Certificate }) {
   );
 }
 
-const groups = [skills, education, certifications].map((group) => group.map(({ id }) => id as string));
+/** One company: what it does, what he did there and what it was built with. */
+function Place({ job }: { job: Job }) {
+  return (
+    <>
+      <div className="place">
+        <Logo id={job.logo} />
+        <div><h2>{job.company}</h2><p>{job.role}, {job.dates}</p></div>
+      </div>
+      <p>{job.about}</p>
+      <ul className="metrics">{job.metrics.map(([value, label]) => <li key={label}><b>{value}</b>{label}</li>)}</ul>
+      <h3>What I did there</h3>
+      <ul className="did">{job.highlights.map((text) => <li key={text}>{text}</li>)}</ul>
+      <h3>Worked with</h3>
+      <ul className="tags">{job.stack.map((name) => <li key={name}>{name}</li>)}</ul>
+      <button type="button" className="btn dark" onClick={() => window.history.replaceState(null, '', `/?project=${job.project}`)}>See the project <OpenIcon /></button>
+    </>
+  );
+}
+
+const groups = [jobs.map(({ logo }) => `at-${logo}`), ...[skills, education, certifications].map((group) => group.map(({ id }) => id as string))];
 
 /** One skill area, degree or certificate, grown out of its card. The arrows go to the next one of its kind. */
 export function Details() {
@@ -53,19 +73,21 @@ export function Details() {
   };
   const step = (by: number) => group && window.history.replaceState(null, '', `/?see=${group[(group.indexOf(id!) + by + group.length) % group.length]}`);
 
+  const job = jobs.find(({ logo }) => shown === `at-${logo}`);
   const area = skills.find((item) => item.id === shown);
   const degree = education.find((item) => item.id === shown);
   const certificate = certifications.find((item) => item.id === shown);
-  const label = area?.name ?? degree?.title ?? certificate?.title ?? 'Detail';
+  const label = job?.company ?? area?.name ?? degree?.title ?? certificate?.title ?? 'Detail';
   return (
     <Layer open={!!group} onClose={close} from={origin.from} label={label} className="detail">
       <header>
         <button type="button" className="btn" onClick={close}><LeftIcon /> Back</button>
-        <span />
+        <span>{group && `${group.indexOf(id!) + 1} of ${group.length}`}</span>
         <button type="button" className="round" aria-label="Previous" onClick={() => step(-1)}><LeftIcon /></button>
         <button type="button" className="round" aria-label="Next" onClick={() => step(1)}><RightIcon /></button>
       </header>
       <div className="detail-body" key={shown}>
+        {job && <Place job={job} />}
         {area && <><h2>{area.name}</h2><Skill area={area} /></>}
         {degree && (
           <>

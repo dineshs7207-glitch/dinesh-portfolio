@@ -7,6 +7,8 @@ export interface ChatMessage {
 export interface Asked {
   spoken?: boolean;
   viewing?: string;
+  /** What he said while showing the visitor around. */
+  heard?: string[];
 }
 
 /** The interview only knows this interface, so the model vendor can change without touching it. */

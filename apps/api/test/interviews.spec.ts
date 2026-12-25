@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { answerText, preparedAnswer, quipFor, showIdOf, shows } from '@portfolio/profile';
+import { answerIdOf, answerText, commandOf, interruption, preparedAnswer, quipFor, sayAgain, showIdOf, shows } from '@portfolio/profile';
 import request from 'supertest';
 import { AnswerProvider, ChatMessage } from '../src/ai/answer-provider';
 import { AppModule } from '../src/app.module';
@@ -166,5 +166,49 @@ describe('interviews', () => {
     await db.query("UPDATE interviews SET created_at = now() - interval '31 days' WHERE id = $1", [id]);
     await app.get(InterviewsRepository).deleteOlderThan(30);
     await http().get(`/api/v1/interviews/${id}`).expect(404);
+  });
+});
+
+describe('talking with him', () => {
+  const chat = (questions: string[], context: Record<string, unknown> = {}) => {
+    const said: string[] = [];
+    for (const question of questions) said.push(preparedAnswer(question, { ...context, said }));
+    return said;
+  };
+
+  it('never says the same thing twice before he has said it five ways', () => {
+    for (const id of ['stack', 'projects', 'about', 'experience', 'contact', 'fallback', 'vialto', 'team', 'go-skills', 'walk-work']) {
+      const said: string[] = [];
+      for (let i = 0; i < 5; i++) said.push(sayAgain(id, said));
+      expect(new Set(said).size).toBe(5);
+    }
+  });
+
+  it('offers to explain a section, and takes the answer', () => {
+    const ids = (questions: string[]) => chat(questions).map((text) => answerIdOf(text));
+    expect(ids(['go to work', 'explain the entire thing'])).toEqual(['projects', 'walk-work']);
+    expect(ids(['go to work', 'the second one'])).toEqual(['projects', 'betterment']);
+    expect(ids(['show me your experience', 'all of them'])).toEqual(['go-experience', 'walk-experience']);
+    expect(ids(['go to skills', 'no thanks'])).toEqual(['go-skills', 'no']);
+  });
+
+  it('answers about the project that is open, or was just explained', () => {
+    expect(chat(['which database did you use?'], { viewing: 'betterment' })[0]).toContain('PostgreSQL, SQL Server and Redis');
+    expect(chat(['tell me about the healthcare project', 'what was your part?'])[1]).toMatch(/^My part: I /);
+    expect(chat(['what is your tech stack?'], { viewing: 'vialto' }).map(answerIdOf)).toEqual(['stack']);
+  });
+
+  it('hears the visitor over his own voice', () => {
+    const saying = 'At Betterment I kept portfolio data in Redis, so the dashboards got it straight away.';
+    expect(interruption('at betterment i kept portfolio data in reddis so the dash boards', saying)).toBe('');
+    expect(interruption('at betterment i kept portfolio wait what about healthcare', saying)).toBe('wait what about healthcare');
+    expect(interruption('stop', saying)).toBe('stop');
+  });
+
+  it('knows an instruction from a question', () => {
+    expect(commandOf('Can you please scroll down?')).toEqual({ do: 'down' });
+    expect(commandOf('click on Place order')).toEqual({ do: 'press', what: 'place order' });
+    expect(commandOf('set the amount to $5,000')).toEqual({ do: 'amount', value: 5000 });
+    expect(commandOf('What do you do?')).toBeUndefined();
   });
 });

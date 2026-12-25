@@ -40,7 +40,7 @@ export function CallCaption() {
 export function CallButtons() {
   const { status, muted, toggleMute, jumpIn, end, start, resume } = useStage().call;
   if (status === 'ended') {
-    return <button type="button" className="disc answer" aria-label="Call again" onClick={() => void start()}><CallIcon /></button>;
+    return <button type="button" className="disc answer wide" onClick={() => void start()}><CallIcon /> Call again</button>;
   }
   if (status === 'paused') {
     return (

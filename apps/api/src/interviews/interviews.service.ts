@@ -1,5 +1,5 @@
 import { HttpException, Injectable, Logger, NotFoundException, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
-import { answerText, chooserPrompt, preparedAnswer, systemPrompt } from '@portfolio/profile';
+import { chooserPrompt, guidedAnswer, lineOf, preparedAnswer, sayAgain, systemPrompt, answerText } from '@portfolio/profile';
 import { createHash } from 'node:crypto';
 import { AnswerProvider, Asked, ChatMessage } from '../ai/answer-provider';
 import { AppConfig } from '../config';
@@ -59,14 +59,21 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
 
   /**
    * Prefers an answer that was filmed, given word for word so the page can play the film.
-   * On a call every answer is a filmed one, or a line that comes with a demo and is shown as a caption:
-   * he is never heard without being seen to say it.
+   * On a call he prefers what he can be heard saying; the rest is shown as a caption, so he is never heard without
+   * being seen to say it. He does not use the same words twice until he has run out of them.
    */
   async *answer(id: string, question: string, signal: AbortSignal, asked: Asked = {}): AsyncGenerator<AnswerEvent> {
-    const { spoken } = asked;
-    const context = await this.repository.messages(id, CONTEXT_MESSAGES);
+    const { spoken, viewing, heard = [] } = asked;
+    const history = await this.repository.messages(id, HISTORY_MESSAGES);
+    const context = history.slice(-CONTEXT_MESSAGES);
+    const said = [...heard.map(lineOf).filter((line) => line !== undefined), ...history.filter(({ role }) => role === 'assistant').map(({ content }) => content)];
+    const guided = guidedAnswer(question, { viewing, spoken, said });
+    if (guided) {
+      yield* this.finish(id, guided, 'prepared');
+      return;
+    }
     // Only an opening question has no context, so only its answer is safe to share between visitors.
-    const cacheKey = context.length === 1 ? this.cacheKey(question, asked) : null;
+    const cacheKey = history.length === 1 && !heard.length ? this.cacheKey(question, asked) : null;
     const cached = cacheKey && this.ai.enabled ? await this.redis.get(cacheKey).catch(() => null) : null;
     if (cached) {
       yield* this.finish(id, cached, 'cache');
@@ -76,7 +83,8 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
     let text = '';
     if (await this.withinAiBudget()) {
       try {
-        const filmed = answerText(await this.ai.choose(context, signal, asked)) ?? (spoken ? answerText('fallback') : undefined);
+        const chosen = await this.ai.choose(context, signal, asked);
+        const filmed = answerText(chosen) ? sayAgain(chosen, said, spoken) : spoken ? sayAgain('fallback', said, spoken) : undefined;
         if (signal.aborted) return;
         if (filmed) {
           if (cacheKey) await this.redis.set(cacheKey, filmed, DAY).catch(() => undefined);
@@ -99,7 +107,7 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
     }
 
     if (!text.trim()) {
-      yield* this.finish(id, preparedAnswer(question, asked), 'prepared');
+      yield* this.finish(id, preparedAnswer(question, { viewing, spoken, said }), 'prepared');
       return;
     }
     await this.repository.addMessage(id, { role: 'assistant', content: text }, 'ai');

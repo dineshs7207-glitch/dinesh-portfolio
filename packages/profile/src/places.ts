@@ -1,11 +1,10 @@
-import type { AnswerId } from './answers';
-import { projects } from './facts';
+import { jobs, projects, skills } from './facts';
+import type { AnswerId } from './lines';
 import { shownProject } from './tours';
 
 /** Where on the site an answer can be seen, so that he can take the visitor there. */
 export interface Place {
   label: string;
-  /** Only a project opens by itself on a call. Other places are offered, unless the visitor asked to be taken. */
   project?: string;
   section?: string;
   /** A skill area, degree or certificate, opened over its section. */
@@ -19,6 +18,8 @@ const skill = (detail: string): Place => ({ label: 'See how I rate it', section:
 const certificatesPlace: Place = { label: 'See my degrees and certificates', section: 'education' };
 const project = (id: string): Place => ({ label: 'Open this project', project: id });
 
+/** One degree or certificate, when the question names it. */
+const named: [RegExp, string][] = [[/master/i, 'masters'], [/bachelor|srm\b/i, 'bachelors'], [/azure|microsoft/i, 'azure'], [/aws|amazon/i, 'aws'], [/google|gcp/i, 'gcp']];
 const places: Record<AnswerId, Place> = {
   cafe: project('betwen-us'),
   vialto: project('vialto'),
@@ -37,14 +38,20 @@ const places: Record<AnswerId, Place> = {
   frontend: skill('frontend'),
   backend: skill('backend'),
   cloud: skill('cloud'),
-  devops: skill('cloud'),
+  devops: skill('devops'),
+  messaging: skill('messaging'),
+  architecture: skill('architecture'),
+  observability: skill('observability'),
   data: skill('data'),
   testing: skill('testing'),
   security: skill('security'),
+  'go-experience': { label: 'See my experience', section: 'experience' },
+  'go-skills': skillsPlace,
+  'go-education': certificatesPlace,
+  'go-contact': { label: 'See how to reach me', section: 'contact' },
+  ...Object.fromEntries(jobs.map(({ logo }) => [`at-${logo}`, { label: 'Open this job', section: 'experience', detail: `at-${logo}` }])),
 };
 
-/** One degree or certificate, when the question names it. */
-const named: [RegExp, string][] = [[/master/i, 'masters'], [/bachelor|srm\b/i, 'bachelors'], [/azure|microsoft/i, 'azure'], [/aws|amazon/i, 'aws'], [/google|gcp/i, 'gcp']];
 
 export function placeFor(id?: AnswerId, question = ''): Place | undefined {
   if (!id) return;
@@ -60,34 +67,18 @@ export function addressOf({ project, section, detail }: Place) {
   return `/${detail ? `?see=${detail}` : ''}#${section}`;
 }
 
-/** The filmed answer about a project, and the project an answer is about. */
-export const answerAbout = (projectId?: string) => Object.keys(places).find((id) => projectId && places[id].project === projectId);
-export const projectOf = (id?: AnswerId) => projects.find((item) => item.id === placeFor(id)?.project);
+/** Everything that can be open on the visitor's screen. */
+export const viewable = [...projects.map(({ id }) => id), ...jobs.map(({ logo }) => `at-${logo}`), ...skills.map(({ id }) => id), ...named.map(([, id]) => id)];
+
+/** The answer about what is open on the screen, and the project an answer is about. */
+export const answerAbout = (viewing?: string) =>
+  viewing === 'azure' || viewing === 'aws' || viewing === 'gcp' ? 'certificates'
+  : viewing === 'masters' || viewing === 'bachelors' ? 'education'
+  : Object.keys(places).find((id) => viewing && (places[id].project === viewing || places[id].detail === viewing));
+export const projectOf = (id?: AnswerId) => {
+  const of = placeFor(id)?.project ?? jobs.find(({ logo }) => id === `at-${logo}`)?.project;
+  return projects.find((item) => item.id === of);
+};
 
 /** "Take me to", "show me", "open". */
 export const wantsToGo = (question: string) => /\b(show|take me|open|go to|bring me|let me see|navigate)\b/i.test(question);
-
-export type Command = 'back' | 'next' | 'previous' | 'down' | 'up' | 'home' | 'talk' | 'resume';
-
-const commands: [RegExp, Command][] = [
-  [/^((go|take me|come) )?back$|^close( (it|this|that|(the|this) \w+))?$/, 'back'],
-  [/^((go|take me) to |show me |open )?(the )?next( one| project)?$/, 'next'],
-  [/^((go|take me) to |show me |open )?(the )?(previous|last)( one| project)$/, 'previous'],
-  [/^(scroll|go|move)( the page)? down( a (bit|little))?$/, 'down'],
-  [/^(scroll|go|move)( the page)? up( a (bit|little))?$/, 'up'],
-  [/^((go|take me) )?(back )?to the (sofa|room|chat)$|^(open|show|view|see|(go|take me) to)( me)? (the )?(sofa|room|chat)( room| page)?$/, 'talk'],
-  [/^((go|take me) )?(back )?to the (start|beginning|top|home ?page)$|^(go |take me )?home$|^(open|show|view|see|(go|take me) to)( me)? (your |the )?portfolio$/, 'home'],
-  [/^(open|show|download|get|give|send)( me)? (your |the |a )?(resume|résumé|cv)$/, 'resume'],
-];
-
-/** A short instruction to move around the site. Nothing needs saying: he just does it. */
-export function commandOf(text: string): Command | undefined {
-  const plain = text
-    .toLowerCase()
-    .replace(/[.,!?]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^((ok|okay|hey|please|now|and|so|can you|could you|dinesh|let's) )+/, '')
-    .replace(/( (please|now|for me|again))+$/, '');
-  return commands.find(([pattern]) => pattern.test(plain))?.[1];
-}

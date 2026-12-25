@@ -39,6 +39,12 @@ export interface Job {
   highlights: string[];
   /** Extra detail for the AI; not shown on the page. */
   detail: string;
+  /** What the company does, for its popup. */
+  about: string;
+  metrics: [value: string, label: string][];
+  stack: string[];
+  /** The project on this page that came out of it. */
+  project: string;
 }
 
 export const person = {
@@ -227,7 +233,13 @@ export const jobs: Job[] = [
       'Built document pipelines that combine OCR, Azure OpenAI and backend validation.',
       'Deployed on AKS with Redis and API Management, cutting operating costs by 30%.',
       'Handle production support with Grafana and Azure Monitor, and mentor developers through code reviews.',
+      'Wrote versioned REST APIs with guards, interceptors and validation, protected by OAuth 2.0, Azure AD and roles.',
+      'Built the React 19 and Next.js front end from reusable components.',
     ],
+    about: 'Global mobility, tax and immigration firm with 10,000+ clients in 150+ countries.',
+    metrics: [['70%', 'less manual effort'], ['60%', 'faster case processing'], ['30%', 'lower operating costs'], ['2x', 'transaction volume']],
+    stack: ['React 19', 'Next.js', 'TypeScript', 'Bootstrap', 'Node.js', 'NestJS', 'Express', 'Orkes Conductor', 'Azure OpenAI', 'PostgreSQL', 'MongoDB', 'Redis', 'Kafka', 'API Management', 'Azure AD', 'AKS', 'Helm', 'GitLab CI/CD', 'SonarQube', 'Jest', 'Grafana'],
+    project: 'vialto',
     detail:
       'Global mobility, tax and immigration firm. Versioned NestJS APIs with guards, interceptors and DTO validation. Background workers poll task queues and coordinate OCR and document generation. Integrated Tiger Systems case records, persisting state in PostgreSQL with transactional consistency; MongoDB with the repository pattern. React 19 and Next.js front end, with Next.js API routes in front of the microservices. OAuth 2.0, Azure AD, RBAC and SSO. Kafka messaging, Helm, GitLab CI/CD, SonarQube gates, Jest and React Testing Library.',
   },
@@ -241,7 +253,13 @@ export const jobs: Job[] = [
       'Designed microservices with Domain-Driven Design and CQRS.',
       'Built anomaly detection with Azure Cognitive Services to flag suspicious transactions.',
       'Worked with audit and compliance on SEC 17a-4 and FINRA Rule 4511.',
+      'Built Angular 15 dashboards with NgRx and RxJS on live market feeds.',
+      'Automated net asset values, fee accruals and reconciliation with SQL Server stored procedures.',
     ],
+    about: 'Digital wealth manager with $70B+ under management and 1M+ customers.',
+    metrics: [['20M+', 'records tuned'], ['40%', 'faster portfolio lookups']],
+    stack: ['Angular 15', 'TypeScript 5', 'NgRx', 'RxJS', 'Bootstrap 5', 'Node.js', 'NestJS', 'PostgreSQL', 'Azure SQL', 'SQL Server 2022', 'Redis', 'Azure Service Bus', 'Azure Functions', 'Cognitive Services', 'AKS', 'Terraform', 'Azure DevOps', 'Playwright', 'Splunk'],
+    project: 'betterment',
     detail:
       'Digital wealth manager. Portfolio lookups got 40% faster through Redis caching of portfolio data. Multi-tenant datasets of more than 20 million records in PostgreSQL and Azure SQL were tuned with partitioning, composite indexes and query-plan work. Risk models on Azure Functions for volatility and credit exposure. SQL Server stored procedures for NAV, fee accruals and reconciliation. Angular 15 with NgRx and RxJS for live market feeds. Terraform environments, Azure DevOps pipelines, Splunk dashboards, Jest and Playwright.',
   },
@@ -255,7 +273,13 @@ export const jobs: Job[] = [
       'Built Angular dashboards for fund disbursements, revenue and budgets.',
       'Built revenue forecasting and anomaly detection with Azure Machine Learning.',
       'Aligned the systems with GAAP, SOX and NIST standards alongside auditors and analysts.',
+      'Released with no downtime on Kubernetes, during peak payment periods.',
+      'Automated the nightly reconciliation with PowerShell and Shell scripts.',
     ],
+    about: 'Public-sector finance: payment processing, treasury and revenue management.',
+    metrics: [['Zero', 'downtime releases'], ['85%+', 'test coverage'], ['25%', 'better code quality']],
+    stack: ['Angular 12', 'TypeScript', 'Bootstrap 4', 'Node.js', 'NestJS', 'PostgreSQL', 'SQL Server 2019', 'ActiveMQ', 'Azure Machine Learning', 'API Management', 'OAuth 2.0', 'JWT', 'Docker', 'AKS', 'Jenkins', 'Azure DevOps', 'AppDynamics', 'Mocha', 'Jasmine', 'Karma', 'PowerShell'],
+    project: 'state-of-ny',
     detail:
       'Zero-downtime releases came from Docker on Azure Kubernetes Service with Jenkins and Azure DevOps pipelines. ActiveMQ decoupled the payment services. Factory and Repository patterns in NestJS. Mocha, Chai, Jasmine and Karma kept coverage above 85%. SonarQube, static analysis and peer reviews improved code quality by 25%. AppDynamics for latency and failures. OAuth 2.0 and JWT behind Azure API Management.',
   },
@@ -269,7 +293,13 @@ export const jobs: Job[] = [
       'Built NestJS APIs for eligibility, prior authorization and claims.',
       'Built accessible React dashboards for providers and care coordinators.',
       'Ran HIPAA-compliant services on AWS with Fargate, Lambda, SQS and S3.',
+      'Tuned PostgreSQL queries, indexes and schemas, so reports came back sooner.',
+      'Automated releases with AWS CodePipeline and CodeBuild.',
     ],
+    about: 'Healthcare client: member enrollment, claims adjudication and provider networks.',
+    metrics: [['HIPAA', 'compliant on AWS'], ['Real-time', 'eligibility checks']],
+    stack: ['React', 'JavaScript (ES6)', 'Bootstrap', 'Node.js', 'NestJS', 'Express', 'PostgreSQL', 'ECS Fargate', 'Lambda', 'SQS', 'S3', 'CodePipeline', 'CodeBuild', 'CloudWatch', 'Mocha', 'Chai'],
+    project: 'healthcare',
     detail:
       'Tuned PostgreSQL queries, indexes and schemas to cut report latency. AWS CodePipeline and CodeBuild for releases, CloudWatch for monitoring, Mocha and Chai for tests.',
   },
@@ -286,78 +316,95 @@ export interface SkillArea {
   also: string[];
 }
 
+/** The eleven groups on the resume, in its order and with its names. */
 export const skills: SkillArea[] = [
   {
     id: 'frontend',
     name: 'Frontend',
-    short: 'React (up to 19), Next.js, Angular 12 to 15, TypeScript, NgRx, RxJS, React Query, Material UI',
+    short: 'React (up to 19), Next.js, Angular (12 to 15), TypeScript, JavaScript, NgRx, RxJS, React Query, Material UI, Bootstrap, HTML5, CSS3',
     metrics: [['React 19', 'in production'], ['Angular 12 to 15', 'on finance dashboards'], ['40%', 'faster portfolio lookups']],
-    tools: [['React', 95], ['Next.js', 90], ['Angular', 88], ['TypeScript', 95], ['JavaScript', 95], ['NgRx and RxJS', 85], ['Bootstrap', 85], ['Tailwind, GSAP', 80]],
-    also: ['React Query', 'Material UI', 'HTML5', 'CSS3'],
+    tools: [['React', 95], ['TypeScript', 95], ['JavaScript (ES6+)', 95], ['Next.js', 90], ['Angular', 88], ['HTML5 and CSS3', 92], ['NgRx and RxJS', 85], ['React Query', 85], ['Bootstrap', 88], ['Material UI', 84]],
+    also: ['Tailwind CSS and GSAP, on the café site'],
   },
   {
     id: 'backend',
     name: 'Backend',
-    short: 'Node.js, NestJS, Express, REST APIs, WebSockets, background workers, OpenAPI',
+    short: 'Node.js, NestJS, Express, REST APIs, API versioning, middleware, background workers, WebSockets, Swagger and OpenAPI',
     metrics: [['4 of 4', 'jobs on Node.js and NestJS'], ['70%', 'less manual effort'], ['2x', 'transaction volume']],
-    tools: [['Node.js', 95], ['NestJS', 95], ['Express', 90], ['REST APIs', 95], ['Azure API Management', 85], ['Background workers', 88]],
-    also: ['WebSockets', 'Swagger and OpenAPI', 'API versioning'],
-  },
-  {
-    id: 'ai',
-    name: 'AI and automation',
-    short: 'Azure OpenAI, document pipelines, OCR, Orkes Conductor, Azure Machine Learning, Cognitive Services',
-    metrics: [['70%', 'less manual effort'], ['60%', 'faster case processing']],
-    tools: [['Azure OpenAI', 90], ['OCR pipelines', 85], ['Orkes Conductor', 88], ['Azure Cognitive Services', 78], ['Azure Machine Learning', 75]],
-    also: ['People approving the sensitive steps'],
+    tools: [['Node.js', 95], ['NestJS', 95], ['REST APIs', 95], ['Express', 90], ['API versioning', 90], ['Swagger and OpenAPI', 90], ['Background workers', 88], ['WebSockets', 80]],
+    also: ['Middleware', 'Guards and interceptors', 'DTO validation'],
   },
   {
     id: 'architecture',
     name: 'Architecture',
-    short: 'Microservices, Domain-Driven Design, CQRS, event-driven design, Clean Architecture',
+    short: 'Microservices, Domain-Driven Design, CQRS, event-driven design, Clean Architecture, SOLID',
     metrics: [['Zero', 'downtime releases'], ['30%', 'lower operating costs']],
-    tools: [['Microservices', 93], ['Event-driven design', 90], ['Domain-Driven Design', 85], ['CQRS', 82], ['Clean Architecture', 88], ['SOLID principles', 92], ['Repository pattern', 92]],
-    also: ['Design reviews'],
+    tools: [['Microservices', 93], ['SOLID principles', 92], ['Event-driven design', 90], ['Clean Architecture', 88], ['Domain-Driven Design', 85], ['CQRS', 82]],
+    also: ['Repository and Factory patterns', 'Dependency injection', 'Design reviews'],
+  },
+  {
+    id: 'ai',
+    name: 'AI and automation',
+    short: 'Azure OpenAI, generative AI document pipelines, OCR, Orkes Conductor, Azure Cognitive Services, Azure Machine Learning',
+    metrics: [['70%', 'less manual effort'], ['60%', 'faster case processing']],
+    tools: [['Azure OpenAI', 90], ['AI document pipelines', 90], ['Orkes Conductor', 88], ['OCR', 85], ['Azure Cognitive Services', 78], ['Azure Machine Learning', 75]],
+    also: ['Anomaly detection', 'Revenue forecasting', 'People approving the sensitive steps'],
   },
   {
     id: 'data',
-    name: 'Data and messaging',
-    short: 'PostgreSQL, MongoDB, SQL Server, Redis, Kafka, Azure Service Bus, ActiveMQ, SQS',
+    name: 'Databases and caching',
+    short: 'PostgreSQL, MongoDB, SQL Server, Azure SQL Database, Redis, schema design, indexing, query tuning, stored procedures',
     metrics: [['20M+', 'records indexed and tuned'], ['40%', 'faster lookups with Redis']],
-    tools: [['PostgreSQL', 93], ['SQL Server', 85], ['MongoDB', 82], ['Redis', 88], ['Apache Kafka', 80], ['Azure Service Bus', 85], ['ActiveMQ', 78], ['Amazon SQS', 78]],
-    also: ['Schema design', 'Query tuning', 'Stored procedures'],
+    tools: [['PostgreSQL', 93], ['Redis', 88], ['SQL Server', 85], ['Azure SQL Database', 85], ['MongoDB', 82]],
+    also: ['Schema design', 'Indexing and partitioning', 'Query tuning', 'Stored procedures'],
+  },
+  {
+    id: 'messaging',
+    name: 'Messaging',
+    short: 'Apache Kafka, Azure Service Bus, ActiveMQ, Amazon SQS',
+    metrics: [['4 of 4', 'jobs with a message broker'], ['2x', 'transaction volume']],
+    tools: [['Azure Service Bus', 85], ['Apache Kafka', 80], ['ActiveMQ', 78], ['Amazon SQS', 78]],
+    also: ['Settlement confirmations', 'Claim status updates'],
   },
   {
     id: 'cloud',
-    name: 'Cloud and DevOps',
-    short: 'Azure, AWS and GCP, Docker, Kubernetes, Helm, Terraform, GitLab CI/CD, Azure DevOps, Jenkins',
-    metrics: [['30%', 'lower cloud costs'], ['Zero', 'downtime releases'], ['3', 'cloud certifications']],
-    tools: [['Azure', 93], ['AWS', 80], ['Docker', 92], ['Kubernetes (AKS)', 87], ['Azure DevOps', 88], ['Helm, GitLab CI/CD', 82], ['Terraform', 80], ['Jenkins', 80], ['GitHub Actions', 82]],
-    also: ['Google Cloud (certified)'],
+    name: 'Cloud',
+    short: 'Azure (AKS, API Management, Functions, OpenAI, Storage, Monitor), AWS (ECS Fargate, Lambda, S3, SQS, CloudWatch, CodePipeline), Google Cloud (GKE, Cloud Run, Cloud Functions, Pub/Sub, Cloud SQL, IAM)',
+    metrics: [['30%', 'lower cloud costs'], ['3', 'cloud certifications']],
+    tools: [['Azure', 93], ['Azure Kubernetes Service', 87], ['Azure API Management', 85], ['Azure Functions', 84], ['AWS', 80], ['AWS Lambda and Fargate', 80], ['Google Cloud', 75]],
+    also: ['Azure Storage and Monitor', 'Amazon S3 and CloudWatch', 'GKE, Cloud Run, Pub/Sub, Cloud SQL'],
+  },
+  {
+    id: 'devops',
+    name: 'DevOps',
+    short: 'Docker, Kubernetes, Helm, Terraform, GitLab CI/CD, Azure DevOps, Jenkins, GitHub Actions',
+    metrics: [['Zero', 'downtime releases'], ['4 of 4', 'jobs with automated releases']],
+    tools: [['Docker', 92], ['Azure DevOps', 88], ['Kubernetes', 87], ['GitLab CI/CD', 84], ['Helm', 82], ['GitHub Actions', 82], ['Terraform', 80], ['Jenkins', 80]],
+    also: ['AWS CodePipeline and CodeBuild', 'Security scanning in the pipeline'],
   },
   {
     id: 'security',
     name: 'Security and compliance',
-    short: 'OAuth 2.0, JWT, OpenID Connect, RBAC, SSO, PCI DSS, SOX, FINRA, HIPAA',
+    short: 'OAuth 2.0, JWT, OpenID Connect, Azure AD, RBAC, SSO, PCI DSS, SOX, SEC 17a-4, FINRA, HIPAA',
     metrics: [['SOX', 'public finance'], ['FINRA', 'wealth management'], ['HIPAA', 'healthcare']],
-    tools: [['OAuth 2.0', 92], ['JWT', 92], ['Azure AD, RBAC, SSO', 90], ['PCI DSS', 80], ['SEC 17a-4, FINRA 4511', 82], ['SOX, GAAP, NIST', 82], ['HIPAA', 82]],
-    also: ['OpenID Connect'],
+    tools: [['OAuth 2.0 and JWT', 92], ['Azure AD, RBAC, SSO', 90], ['OpenID Connect', 86], ['SEC 17a-4 and FINRA', 82], ['SOX', 82], ['HIPAA', 82], ['PCI DSS', 80]],
+    also: ['GAAP', 'NIST', 'HITECH', 'OWASP'],
   },
   {
     id: 'testing',
-    name: 'Testing',
-    short: 'Jest, React Testing Library, Playwright, Mocha, Jasmine, Postman, SonarQube',
+    name: 'Testing and quality',
+    short: 'Jest, React Testing Library, Playwright, Mocha, Chai, Jasmine, Karma, Postman, SonarQube',
     metrics: [['85%+', 'test coverage'], ['25%', 'better code quality']],
-    tools: [['Jest', 92], ['React Testing Library', 88], ['Playwright', 85], ['Mocha and Chai', 85], ['Jasmine and Karma', 80], ['Postman', 90], ['SonarQube', 88]],
-    also: ['Quality gates in CI'],
+    tools: [['Jest', 92], ['Postman', 90], ['React Testing Library', 88], ['SonarQube', 88], ['Playwright', 85], ['Mocha and Chai', 85], ['Jasmine and Karma', 80]],
+    also: ['Quality gates in CI', 'Peer reviews'],
   },
   {
     id: 'observability',
-    name: 'Observability',
-    short: 'Grafana, Azure Monitor, Splunk, AppDynamics, CloudWatch',
+    name: 'Observability and tools',
+    short: 'Grafana, Azure Monitor, Splunk, AppDynamics, CloudWatch, PowerShell, Python, Git, JIRA, Confluence, Agile Scrum',
     metrics: [['5', 'monitoring tools'], ['4 of 4', 'jobs, watched in production']],
-    tools: [['Grafana', 85], ['Azure Monitor', 86], ['Splunk', 82], ['AppDynamics', 80], ['Amazon CloudWatch', 80]],
-    also: ['Production support', 'Root-cause analysis'],
+    tools: [['Git', 92], ['JIRA and Confluence', 90], ['Azure Monitor', 86], ['Grafana', 85], ['Splunk', 82], ['PowerShell', 82], ['AppDynamics', 80], ['Amazon CloudWatch', 80], ['Python', 72]],
+    also: ['Agile Scrum and Kanban', 'Production support', 'Root-cause analysis'],
   },
 ];
 

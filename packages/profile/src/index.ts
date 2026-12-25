@@ -5,3 +5,8 @@ export * from './places';
 export * from './tours';
 export * from './quips';
 export * from './moods';
+export * from './lines';
+export * from './walks';
+export * from './hearing';
+export * from './commands';
+export * from './feelings';

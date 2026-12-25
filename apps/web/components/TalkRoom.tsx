@@ -1,5 +1,6 @@
 'use client';
 import { person } from '@portfolio/profile';
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { GoLink, ResumeButton } from './actions';
 import { Avatar, HearButton, type Mode } from './Avatar';
@@ -28,10 +29,13 @@ export function TalkRoom() {
   const idle = useIdle(messages, thinking);
   const mode: Mode = call.live ? callMode(call.status) : thinking ? 'thinking' : 'ready';
 
-  const { status, dismiss } = call;
+  const { status, dismiss, lasted } = call;
+  const ended = status === 'ended';
   useEffect(() => {
-    if (status === 'ended') dismiss();
-  }); // the full screen needs no "call ended" window
+    if (!ended) return;
+    const timer = setTimeout(dismiss, 6000);
+    return () => clearTimeout(timer);
+  }, [ended, dismiss]);
 
   return (
     <main id="room" data-mode={mode} data-call={call.live}>
@@ -60,6 +64,15 @@ export function TalkRoom() {
             <Chips />
           </div>
         </>
+      )}
+
+      {(status === 'calling' || ended) && (
+        <div className="ring big" data-ended={ended}>
+          <span><Image src="/face.jpg" alt="" width={120} height={120} /></span>
+          <b>{person.name}</b>
+          {ended && <small role="status">{lasted ? `Call ended, ${Math.floor(lasted / 60)}:${String(lasted % 60).padStart(2, '0')}` : 'Call ended'}</small>}
+          {ended && <button type="button" className="text" onClick={dismiss}>Back to the chat</button>}
+        </div>
       )}
 
       <nav className="side" aria-label="Portfolio and resume">
