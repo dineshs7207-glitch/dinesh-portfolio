@@ -11,12 +11,12 @@ const clamp = (value: number, min: number, max: number) => Math.max(min, Math.mi
 const between = (min: number, max: number) => min + Math.random() * (max - min);
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 /** Its size on the screen; it is a little taller than wide. */
-const sizeOf = () => (innerWidth <= 860 ? 46 : 54);
-const TALL = 1.145;
+const sizeOf = () => (innerWidth <= 860 ? 50 : 58);
+const TALL = 1.125;
 
-const PIECES = ['ear-left', 'ear-right', 'tail', 'leg-right', 'torso', 'leg-left', 'arm-right', 'head', 'arm-left'];
-/** Cut into pieces, so that each can move. */
-function Elephant() {
+const PIECES = ['leg-right', 'leg-left', 'torso', 'arm-right', 'head', 'arm-left'];
+/** Cut into pieces, so that each can move. Its eyes are drawn on its screen, so that they can look, blink and smile. */
+function Robot() {
   const body = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const puppet = bringToLife(body.current!);
@@ -27,11 +27,27 @@ function Elephant() {
       puppet.stop();
     };
   }, []);
-  const picture = (name: string) => <Image src={`/buddy/${name}.webp`} alt="" width={210} height={240} draggable={false} unoptimized />;
   return (
-    <span className="elephant">
-      <span className="e-body" ref={body}>
-        {PIECES.map((name) => <span key={name} className={`e-${name}`}>{picture(name.replace('ear-', ''))}{name === 'head' && <>{picture('head-shut')}<span className="e-trunk"><span className="e-tip">{picture('tip')}</span>{picture('trunk')}</span></>}</span>)}
+    <span className="robot">
+      <span className="r-body" ref={body} data-eyes="open">
+        {PIECES.map((name) => (
+          <span key={name} className={`r-${name}`}>
+            <Image src={`/buddy/${name}.webp`} alt="" width={288} height={324} draggable={false} unoptimized />
+            {name === 'head' && (
+              <svg viewBox="0 0 1080 1215">
+                <g className="r-look">
+                  <g className="r-open">
+                    <g transform="rotate(-13 236 592)"><ellipse className="r-lid" cx="236" cy="592" rx="76" ry="146" /></g>
+                    <g transform="rotate(-15 545 617)"><ellipse className="r-lid" cx="545" cy="617" rx="100" ry="146" /></g>
+                  </g>
+                  <g className="r-happy"><path d="M158 660q34-150 88-132 62 20 72 150" /><path d="M440 690q22-168 108-160 88 10 116 178" /></g>
+                  <g className="r-love"><path d="M236 720c-120-100-118-214-52-218 34-2 48 26 54 48 8-20 26-44 58-38 66 12 48 120-60 208z" /><path d="M548 746c-148-108-150-236-66-242 42-2 62 28 68 52 8-24 32-50 74-42 84 16 62 136-76 232z" /></g>
+                  <g className="r-low"><rect x="210" y="500" width="400" height="190" rx="44" transform="rotate(4 410 595)" /><path d="M640 566l2 86" /><path className="charge" d="M268 552l-6 78" /></g>
+                </g>
+              </svg>
+            )}
+          </span>
+        ))}
       </span>
     </span>
   );
@@ -50,7 +66,7 @@ interface Turn {
 }
 
 /**
- * The game. The elephant is drawn in a window that ends at the edge of a card, so it seems to come out from behind it.
+ * The game. The robot is drawn in a window that ends at the edge of a card, so it seems to come out from behind it.
  * It runs from the mouse most of the time, sometimes comes along with it, and reacts to how fast the page is scrolled.
  */
 function play(hole: HTMLElement, pet: HTMLElement) {
@@ -200,7 +216,7 @@ function play(hole: HTMLElement, pet: HTMLElement) {
   };
 }
 
-/** A little elephant to put anywhere on the screen. Press it, then Start, and it plays hide and seek until Stop. */
+/** A little robot to put anywhere on the screen. Press it, then Start, and it plays hide and seek until Stop. */
 export function Buddy() {
   const [spot, setSpot] = useState<{ x: number; y: number } | null>(null);
   const [menu, setMenu] = useState(false);
@@ -210,8 +226,8 @@ export function Buddy() {
       setMenu(false);
       setPlaying(!!detail);
     };
-    window.addEventListener('elephant', onGame);
-    return () => window.removeEventListener('elephant', onGame);
+    window.addEventListener('robot', onGame);
+    return () => window.removeEventListener('robot', onGame);
   }, []);
   const hole = useRef<HTMLDivElement>(null);
   const pet = useRef<HTMLButtonElement>(null);
@@ -285,16 +301,16 @@ export function Buddy() {
     return (
       <>
         <div key="game" className="hole" ref={hole} hidden>
-          <button type="button" className="buddy" ref={pet} tabIndex={-1} aria-hidden="true" onClick={() => game.current?.tickle()}><Elephant /></button>
+          <button type="button" className="buddy" ref={pet} tabIndex={-1} aria-hidden="true" onClick={() => game.current?.tickle()}><Robot /></button>
         </div>
-        <button type="button" className="btn buddy-stop" onClick={() => setPlaying(false)}><StopIcon /> Stop the elephant</button>
+        <button type="button" className="btn buddy-stop" onClick={() => setPlaying(false)}><StopIcon /> Stop the robot</button>
       </>
     );
   }
   return (
     <div key="home" className="buddy-home" style={{ left: spot.x, top: spot.y }} data-right={spot.x > innerWidth / 2}>
-      <button type="button" className="buddy" aria-label="Elephant. Drag it anywhere, or press it to play" aria-expanded={menu}
-        onPointerDown={onDown} onKeyDown={onKeyDown} onClick={() => !dragged.current && setMenu(!menu)}><Elephant /></button>
+      <button type="button" className="buddy" aria-label="Robot. Drag it anywhere, or press it to play" aria-expanded={menu}
+        onPointerDown={onDown} onKeyDown={onKeyDown} onClick={() => !dragged.current && setMenu(!menu)}><Robot /></button>
       {menu && (
         <div className="buddy-menu">
           <p>Hide and seek?</p>

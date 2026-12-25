@@ -1,6 +1,7 @@
 'use client';
 import { tours, type Step } from '@portfolio/profile';
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { appIn, boxOf, findInApp } from '@/lib/app';
 import { setSlider } from '@/lib/press';
 import { Telling } from './Telling';
 
@@ -24,9 +25,9 @@ export function Tour({ projectId, stage, onEnd }: { projectId: string; stage: Re
     let spot: HTMLElement | null = null;
     const film = steps[0].at !== undefined;
 
-    const find = async (name: string) => {
-      for (let tries = 0; live && tries < 160; tries++) {
-        const element = box.querySelector<HTMLElement>(`[data-tour="${name}"]`);
+    const find = async (name: string, most = 160) => {
+      for (let tries = 0; live && tries < most; tries++) {
+        const element = box.querySelector<HTMLElement>(`[data-tour="${name}"]`) ?? findInApp(name, box);
         if (element && !(element as HTMLButtonElement).disabled) return element;
         await pause(100);
       }
@@ -36,11 +37,11 @@ export function Tour({ projectId, stage, onEnd }: { projectId: string; stage: Re
       if (spot) delete spot.dataset.spot;
       spot = element;
       element.dataset.spot = act;
-      element.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      element.scrollIntoView({ block: element.ownerDocument === document ? 'center' : 'nearest', behavior: 'smooth' });
     };
     const follow = () => {
       if (!spot || !pointer.current) return;
-      const a = spot.getBoundingClientRect();
+      const a = boxOf(spot);
       const b = box.getBoundingClientRect();
       pointer.current.style.transform = `translate(${a.left - b.left + box.scrollLeft + Math.min(a.width * 0.6, a.width - 18)}px, ${a.top - b.top + box.scrollTop + Math.min(a.height * 0.6, 60)}px)`;
     };
@@ -50,8 +51,11 @@ export function Tour({ projectId, stage, onEnd }: { projectId: string; stage: Re
       await pause(900); // the sheet is still sliding up
       for (let i = 0; live && i < steps.length; i++) {
         const step = steps[i];
-        const element = await find(step.target);
-        if (!live || !element) break;
+        const element = await find(step.target, step.optional ? 12 : undefined);
+        if (!live) return;
+        if (!element && step.optional) continue;
+        if (!element) break;
+        appIn(box)?.addEventListener('pointerdown', takeOver, { once: true });
         setAt(i);
         point(element, step.act);
         await pause(1300);
@@ -75,11 +79,10 @@ export function Tour({ projectId, stage, onEnd }: { projectId: string; stage: Re
       video.currentTime = 0;
       await video.play().catch(() => live && end.current());
     };
-    void (film ? watch() : run());
-
     // The visitor taking over ends it. What he presses himself is not a real tap.
-    const takeOver = (event: Event) => event.isTrusted && !(event.target as HTMLElement).closest('.telling') && end.current();
+    const takeOver = (event: Event) => event.isTrusted && !(event.target as HTMLElement).closest?.('.telling') && end.current();
     box.addEventListener('click', takeOver);
+    void (film ? watch() : run());
     return () => {
       live = false;
       clearInterval(timer);

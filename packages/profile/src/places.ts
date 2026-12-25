@@ -9,6 +9,8 @@ export interface Place {
   section?: string;
   /** A skill area, degree or certificate, opened over its section. */
   detail?: string;
+  /** The page with every project. */
+  all?: boolean;
   /** He runs the project's working model and explains it. */
   tour?: boolean;
 }
@@ -26,7 +28,10 @@ const places: Record<AnswerId, Place> = {
   betterment: project('betterment'),
   'new-york': project('state-of-ny'),
   healthcare: project('healthcare'),
-  projects: { label: 'See all five projects', section: 'work' },
+  nexora: project('nexora'),
+  balam: project('balam'),
+  projects: { label: 'See my projects', section: 'work' },
+  'go-projects': { label: 'View all my projects', all: true },
   site: { label: 'Look around my portfolio', section: 'work' },
   experience: { label: 'See my experience', section: 'experience' },
   team: { label: 'See my experience', section: 'experience' },
@@ -62,10 +67,13 @@ export function placeFor(id?: AnswerId, question = ''): Place | undefined {
   return matches.length === 1 ? { ...place, detail: matches[0][1] } : place;
 }
 
-export function addressOf({ project, section, detail }: Place) {
-  if (project) return `/?project=${project}`;
+/** A project opens over the page the visitor is on, if that page has projects. */
+export function addressOf({ project, section, detail, all }: Place, path = '/') {
+  if (project) return `${path === ALL_PROJECTS ? path : '/'}?project=${project}`;
+  if (all) return ALL_PROJECTS;
   return `/${detail ? `?see=${detail}` : ''}#${section}`;
 }
+export const ALL_PROJECTS = '/projects';
 
 /** Everything that can be open on the visitor's screen. */
 export const viewable = [...projects.map(({ id }) => id), ...jobs.map(({ logo }) => `at-${logo}`), ...skills.map(({ id }) => id), ...named.map(([, id]) => id)];

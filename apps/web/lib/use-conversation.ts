@@ -1,5 +1,6 @@
 'use client';
 import { lineKey, viewable } from '@portfolio/profile';
+import { pointedAt } from './at-hand';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, askQuestion, loadInterview, startInterview, type Message } from './conversation-api';
 
@@ -21,9 +22,9 @@ const recall = () => {
 };
 
 /** What is open on the visitor's screen. Read from the address, and only passed on when it is a real one. */
-const viewing = () => {
+const viewing = (question: string) => {
   const query = new URLSearchParams(window.location.search);
-  const id = query.get('project') ?? query.get('see');
+  const id = query.get('project') ?? query.get('see') ?? pointedAt(question);
   return viewable.find((known) => known === id);
 };
 
@@ -78,7 +79,7 @@ export function useConversation() {
           setThinking(false);
           show(answer);
           onAnswer?.(answer, false);
-        }, { spoken, viewing: viewing(), heard: heard.slice(-60).map(lineKey).filter((key) => key !== undefined) });
+        }, { spoken, viewing: viewing(text), heard: heard.slice(-60).map(lineKey).filter((key) => key !== undefined) });
       };
       try {
         const answer = await send().catch((error) => {

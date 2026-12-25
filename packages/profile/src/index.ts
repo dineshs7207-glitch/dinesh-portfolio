@@ -10,3 +10,5 @@ export * from './walks';
 export * from './hearing';
 export * from './commands';
 export * from './feelings';
+export * from './names';
+export * from './billboard';

@@ -3,7 +3,7 @@ import type { AnswerId } from './lines';
 
 /** What he goes through, in order, when the visitor wants to hear all of a section. */
 export const walks: Record<AnswerId, AnswerId[]> = {
-  'walk-work': ['vialto', 'betterment', 'new-york', 'healthcare', 'cafe'],
+  'walk-work': ['vialto', 'betterment', 'new-york', 'healthcare', 'cafe', 'nexora', 'balam'],
   'walk-experience': jobs.map(({ logo }) => `at-${logo}`),
   'walk-skills': ['frontend', 'backend', 'architecture', 'ai-work', 'data', 'messaging', 'cloud', 'devops', 'security', 'testing', 'observability'],
   'walk-education': ['education', 'certificates'],
@@ -31,7 +31,7 @@ export function walkAsked(text: string): AnswerId | 'this' | undefined {
   if (/^\W*((please|yes|ok(ay)?|sure|can you|could you|just|explain|tell me|show me|go through|walk me through|give me|i want|about)\W+)*(all|everything|every ?one|both|each one|the (whole|entire|full|complete)( (thing|list|story|lot))?)\b( of (them|it|those|that))?( (please|then|one by one|in order))*\W*$/i.test(text)) return 'this';
 }
 
-const NUMBERS = [/\bfirst\b|\bnumber one\b/i, /\bsecond\b|\bnumber two\b/i, /\bthird\b|\bnumber three\b/i, /\bfourth\b|\bnumber four\b/i, /\bfifth\b|\bnumber five\b/i];
+const NUMBERS = [/\bfirst\b|\bnumber one\b/i, /\bsecond\b|\bnumber two\b/i, /\bthird\b|\bnumber three\b/i, /\bfourth\b|\bnumber four\b/i, /\bfifth\b|\bnumber five\b/i, /\bsixth\b|\bnumber six\b/i, /\bseventh\b|\bnumber seven\b/i];
 /** "The second one", of what he has just offered. */
 export function oneOf(walk: AnswerId, text: string): AnswerId | undefined {
   if (/\blast( one)?\b/i.test(text)) return walks[walk].at(-1);

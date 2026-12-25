@@ -1,12 +1,15 @@
 import { projects } from './facts';
 
-/** What he does on screen while he says a line. Targets are `data-tour` names in the working models. */
+/** What he does on screen while he says a line. Targets are `data-tour` names in the working models, and
+ * the words on a button inside his own apps. */
 export interface Step {
   say: string;
   /** `press` a button, `set` a slider, or just `look` at something. */
   act: 'press' | 'set' | 'look';
   target: string;
   value?: number;
+  /** Left out when it isn't there, because it was done before. */
+  optional?: boolean;
   /** For the recorded walk through a real website: the second at which the line starts. */
   at?: number;
 }
@@ -47,6 +50,21 @@ export const tours: Record<string, Step[]> = {
     { act: 'press', target: 'approval', say: 'So we ask for the approval, and the second check turns green.' },
     { act: 'press', target: 'submit', say: 'Now the claim goes through, and the provider is told straight away.' },
   ],
+  nexora: [
+    { act: 'look', target: 'Overview', say: 'This is what a sales team sees in the morning: what was won, what is open, and the forecast.' },
+    { act: 'press', target: 'Pipeline', say: 'Here is every open deal, in columns. You drag one along as it moves forward.' },
+    { act: 'press', target: 'Schedule', say: "Then the team's calendar. Calls, meetings and tasks, all in one place." },
+    { act: 'press', target: 'Finance', say: 'A won deal ends up here, as an invoice. This tells you who still has to pay.' },
+    { act: 'press', target: 'Automations', say: 'And these are the follow-ups nobody has to remember. The app does them.' },
+    { act: 'press', target: 'Growth', say: 'It all adds up in the reports. Now you try it, everything can be pressed.' },
+  ],
+  balam: [
+    { act: 'press', target: 'Exercises', say: 'These are the exercises, 110 of them. Tap one and it shows you how.' },
+    { act: 'press', target: 'Home', say: 'You can build your own workout, but there are ready-made ones too.' },
+    { act: 'press', target: 'Add Full body basics', optional: true, say: "I'll take the full body one. Five exercises, three rounds." },
+    { act: 'press', target: 'Start Full body basics', say: 'One tap, and it starts. It counts, it tells me what is next, and when to rest.' },
+    { act: 'press', target: 'Pause', say: "I'll pause it there, before somebody has to do the push-ups. Your turn." },
+  ],
 };
 
 /** What he says before he starts, one for each project. */
@@ -56,6 +74,8 @@ const openers: Record<string, string> = {
   betterment: "Happy to. I'll place a trade, one bad and one good, and tell you what it's doing.",
   'state-of-ny': "Yes, let me break something on purpose. I'll stop a server, then release a new version, and explain as I go.",
   healthcare: "Sure. I'll send in a claim that gets refused, then fix it, and explain it as we go.",
+  nexora: "Sure. I'll click through the sales app and tell you what each part is for.",
+  balam: "Of course. I'll set up a workout and start it. You can stay seated.",
 };
 
 const SHOW = 'show-';

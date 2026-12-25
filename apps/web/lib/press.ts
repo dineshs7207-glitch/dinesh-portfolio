@@ -1,3 +1,5 @@
+import { findInApp } from './app';
+
 const visible = (element: Element) => {
   const { width, height } = element.getBoundingClientRect();
   return width > 0 && height > 0 && !element.closest('[aria-hidden=true],.again,#call') && !(element as HTMLButtonElement).disabled;
@@ -31,11 +33,23 @@ export function press(words: string, hidden = false): boolean {
     const fit = hits / wanted.length + hits / has.length / 2; // the shorter name wins
     if (fit > score) [best, score] = [element, fit];
   }
-  if (!best) return !hidden && press(words, true);
+  if (!best) {
+    if (hidden) return false;
+    const inside = findInApp(words, front());
+    return inside ? (inside.click(), true) : press(words, true);
+  }
   if (hidden) return uncover(best, () => press(words));
   best.scrollIntoView({ block: 'center', behavior: 'instant' });
   best.click();
   return true;
+}
+
+/** The same for "open the pipeline" or "show my own", which only count when something has exactly that name. */
+export function pressNamed(words: string): boolean {
+  const wanted = plain(words);
+  const named = [...front().querySelectorAll<HTMLElement>('button,a[href]')].find((element) => visible(element) && plain(element.getAttribute('aria-label') || element.textContent || '') === wanted) ?? findInApp(words, front());
+  named?.click();
+  return !!named;
 }
 
 /** React only notices a slider that was moved through the browser's own setter. */

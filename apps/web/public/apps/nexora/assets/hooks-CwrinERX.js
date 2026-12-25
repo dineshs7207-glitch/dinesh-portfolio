@@ -1,0 +1,1 @@
+import{r}from"./vendor-ispK9Iro.js";const a="(max-width: 760px)";function o(e){return r.useSyncExternalStore(t=>{const n=window.matchMedia(e);return n.addEventListener("change",t),()=>n.removeEventListener("change",t)},()=>window.matchMedia(e).matches)}function s(){return o(a)}export{s as u};

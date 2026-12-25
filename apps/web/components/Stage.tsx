@@ -1,8 +1,10 @@
 'use client';
-import { addressOf, answerIdOf, commandOf, feelingOf, moodOf, placeFor, projects, sayAgain, sectionAsked, walks, wantsToGo, type Place } from '@portfolio/profile';
+import { addressOf, ALL_PROJECTS, answerIdOf, feelingOf, moodOf, orderIn, placeFor, projects, sayAgain, sectionAsked, walkFor, walks, wantsToGo, wishIn, type Place } from '@portfolio/profile';
 import { face } from '@/lib/face';
 import { player } from '@/lib/player';
-import { press, slide } from '@/lib/press';
+import { cardInFront, lately, pointedAt } from '@/lib/at-hand';
+import { press, pressNamed, slide } from '@/lib/press';
+import { halt, justScrolled, scroll } from '@/lib/scroller';
 import { useCall } from '@/lib/use-call';
 import { heard, useConversation } from '@/lib/use-conversation';
 import { usePathname, useRouter } from 'next/navigation';
@@ -66,9 +68,11 @@ export function StageProvider({ children }: { children: ReactNode }) {
     arrived.current?.();
   }, [path]);
 
+  const trips = useRef(0);
   const go = useCallback(
     async (href: string, { x, y }: Point) => {
       if (arrived.current) return;
+      const trip = ++trips.current;
       const arrival = new Promise<void>((resolve) => {
         arrived.current = resolve;
         setTimeout(resolve, 8000); // never leave the page covered
@@ -89,6 +93,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
       if (moving) {
         const lift = [{ transform: 'none', borderRadius: '0' }, { transform: 'translateY(-101%)', borderRadius: '0 0 50% 50% / 0 0 18% 18%' }];
         await cover.animate(lift, { duration: 750, easing: EASE, fill: 'forwards' }).finished;
+        if (trip !== trips.current) return; // the visitor is already on the way to the next page
         cover.hidden = true;
         cover.getAnimations().forEach((animation) => animation.cancel());
       }
@@ -108,8 +113,10 @@ export function StageProvider({ children }: { children: ReactNode }) {
 
   const visit = useCallback(
     async (place: Place, from: Point) => {
-      const address = addressOf(place);
-      if (here.current !== '/') {
+      halt();
+      const address = addressOf(place, here.current);
+      const where = window.location.pathname + window.location.search;
+      if (address.split(/[?#]/)[0] !== here.current) {
         await go(address, from);
         if (place.tour) startTour(place.project!);
         return;
@@ -117,7 +124,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
       setPopup((now) => ({ ...now, name: null }));
       if (place.tour) startTour(place.project!);
       else endTour();
-      if (window.location.pathname + window.location.search !== address) window.history[place.project || place.detail ? 'pushState' : 'replaceState'](null, '', address);
+      if (where !== address) window.history[place.project || place.detail ? 'pushState' : 'replaceState'](null, '', address);
       // Once an open project has closed, the page can scroll again.
       if (place.section) setTimeout(() => document.getElementById(place.section!)?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }), 120);
     },
@@ -179,90 +186,167 @@ export function StageProvider({ children }: { children: ReactNode }) {
     [plan, visit],
   );
 
-  /** Short instructions such as "go back" or "next project". True when he did it, so nothing needs asking or saying. */
+  /**
+   * What the visitor tells him to do. True when it is done and nothing needs saying; words when he still has something
+   * to say to them; false when it was no order, but a question.
+   */
   const callRef = useRef<ReturnType<typeof useCall>>(null);
   const obey = useCallback(
-    (text: string) => {
-      const command = commandOf(text);
+    (text: string): boolean | string => {
+      const order = orderIn(text);
+      const live = !!callRef.current?.live;
       const behavior = calm() ? 'auto' : 'smooth';
       const walk = agenda.current;
-      if (!command) {
+      const path = here.current;
+      const query = new URLSearchParams(window.location.search);
+      const show = (place: Place) => void visit(place, middle());
+      const top = (value: number) => setTimeout(() => scrollTo({ top: value, behavior }), 60);
+
+      if (!order) {
+        const wish = wishIn(text);
+        // "Show my own", "open the pipeline": something on the screen with that name.
+        const named = wish.trim().match(/^(?:(?:ok|okay|please|now|can you|could you)[ ,]+)*(?:go|show|open|see|view|switch|take me)(?: me)?(?: (?:to|only|just))*(?: (?:the|my|your))? (.+?)[.!?]*$/i)?.[1];
+        const section = sectionAsked(wish);
+        if (named && !section && named.split(' ').length < 6 && (pressNamed(named) || pressNamed(named.replace(/ (page|tab|section|screen|button)$/i, '')))) return true;
         restStop(); // a question comes first. "Continue" picks the walk up again.
-        return false;
+        // On a call the page moves at once, and he talks once it is on its way.
+        const place = live && section && path !== '/talk' ? placeFor(section) : undefined;
+        if (place) show(place);
+        return section && wish !== text ? wish : false;
       }
+
+      const { command, words } = order;
+      const talkingTo = live ? words : true; // on a call he says something about where they have arrived
+      if (command.do !== 'scroll') halt();
       switch (command.do) {
+        case 'nod':
+          // After "all of them, or one?" it is a yes.
+          if (!live || walkFor(answerIdOf(said.current.at(-1) ?? ''))) return false;
+          window.dispatchEvent(new CustomEvent('feel', { detail: 'yes' }));
+          return true;
         case 'stop':
           restStop();
           endTour();
           player.stop();
           return true;
         case 'continue':
-          if (!walk || walk.at >= walk.stops.length) return false;
+          if (!walk || walk.at >= walk.stops.length) return justScrolled() ? (scroll('on'), true) : false;
           walk.waiting = false;
-          if (!callRef.current?.live) walkOn();
+          if (!live) walkOn();
           return true;
         case 'resume': setPopup({ name: 'resume', from: middle() }); return true;
         case 'call':
-          if (callRef.current?.live) return false;
+          if (live) return false;
           void callRef.current?.start();
           return true;
         case 'hang-up':
-          if (!callRef.current?.live) return false;
-          callRef.current.end();
+          if (!live) return false;
+          callRef.current!.end();
           return true;
         case 'mute':
-          if (!callRef.current?.live || callRef.current.muted) return false;
-          callRef.current.toggleMute();
+          if (!live || callRef.current!.muted) return false;
+          callRef.current!.toggleMute();
           return true;
         case 'bigger':
         case 'smaller':
           window.dispatchEvent(new CustomEvent('call-size', { detail: command.do === 'bigger' ? 1.35 : 1 / 1.35 }));
           return true;
         case 'clear': reset(); return true;
-        case 'press':
-          return press(command.what);
+        case 'press': return press(command.what);
         case 'amount': return slide(command.value);
+        case 'robot':
+        case 'robot-stop': {
+          const act = () => window.dispatchEvent(new CustomEvent('robot', { detail: command.do === 'robot' }));
+          if (path === '/talk') void go('/', middle()).then(act);
+          else act();
+          return true;
+        }
         case 'talk':
-          if (here.current === '/talk') return false;
+          if (path === '/talk') return false;
           void go('/talk', middle());
           return true;
       }
-      if (command.do === 'elephant' || command.do === 'elephant-stop' || command.do === 'home' || command.do === 'bottom') {
-        const act = () => {
-          if (command.do === 'elephant' || command.do === 'elephant-stop') return void window.dispatchEvent(new CustomEvent('elephant', { detail: command.do === 'elephant' }));
-          window.history.replaceState(null, '', '/');
-          setTimeout(() => scrollTo({ top: command.do === 'home' ? 0 : document.querySelector('#contact')!.getBoundingClientRect().bottom + scrollY - innerHeight + 40, behavior }), 120);
-        };
-        if (here.current === '/') act();
-        else void go('/', middle()).then(act);
-      } else if (command.do === 'next' && walk && walk.at < walk.stops.length) {
-        walk.waiting = false;
-        if (!callRef.current?.live) walkOn();
-        return true;
-      } else {
-        if (here.current !== '/') return false;
-        const query = new URLSearchParams(window.location.search);
-        if (command.do === 'back') {
-          if (popupOpen.current) setPopup((now) => ({ ...now, name: null }));
-          else if (query.size) window.history.replaceState(null, '', '/');
-          else return false;
-        } else if (command.do === 'next' || command.do === 'previous') {
-          const forward = command.do === 'next';
-          if (query.has('see')) document.querySelector<HTMLElement>(`.detail [aria-label=${forward ? 'Next' : 'Previous'}]`)?.click();
-          else {
-            const at = projects.findIndex(({ id }) => id === query.get('project'));
-            window.history.replaceState(null, '', `/?project=${projects[at < 0 ? 0 : (at + (forward ? 1 : projects.length - 1)) % projects.length].id}`);
-          }
-        } else {
-          const by = innerHeight * (command.do === 'down' ? 0.75 : -0.75);
-          (document.querySelector('.layer[data-open=true] :is(.readme,.detail-body)') ?? window).scrollBy({ top: by, behavior });
-        }
-        endTour();
-      }
+
       restStop();
+      if (command.do === 'next' && walk && walk.at < walk.stops.length) {
+        walk.waiting = false;
+        if (!live) walkOn();
+        return true;
+      }
+      const gallery = document.querySelector<HTMLElement>('.layer.gallery[data-open=true]');
+      const turn = (name: string) => (gallery ?? document).querySelector<HTMLElement>(`[aria-label="${name}"]`)?.click();
+      switch (command.do) {
+        case 'projects-all':
+          if (path === ALL_PROJECTS) window.history.replaceState(null, '', path);
+          else show({ label: '', all: true });
+          break;
+        case 'open': {
+          const front = path === '/' ? cardInFront() : undefined;
+          const id = command.project ?? query.get('project') ?? front ?? lately.project;
+          if (!id) return false; // which one? He asks.
+          if (id === 'all') show({ label: '', all: true });
+          else show({ label: '', project: id });
+          return id === 'all' ? true : talkingTo;
+        }
+        case 'home':
+          if (path !== '/') void go('/', middle());
+          else {
+            window.history.replaceState(null, '', '/');
+            top(0);
+          }
+          break;
+        case 'top':
+        case 'bottom': {
+          if (path === '/talk') return false;
+          const layer = document.querySelector('.layer[data-open=true] :is(.readme,.detail-body)');
+          if (layer) layer.scrollTo({ top: command.do === 'top' ? 0 : layer.scrollHeight, behavior });
+          else if (command.do === 'top') top(0);
+          else top((document.querySelector('#contact') ?? document.querySelector('main'))!.getBoundingClientRect().bottom + scrollY - innerHeight + 40);
+          break;
+        }
+        case 'scroll':
+          if (command.bare && !justScrolled()) return false; // "more" of what he was telling
+          if (path === '/talk') void go('/', middle());
+          else scroll(command.by, command.way, command.inside);
+          return true; // a running demo goes on
+        case 'shots':
+        case 'ad':
+          if (!query.has('project')) {
+            const id = pointedAt('this project') ?? lately.project;
+            if (!id || path === '/talk') return false;
+            show({ label: '', project: id });
+            setTimeout(() => window.dispatchEvent(new Event(command.do)), 900);
+          } else window.dispatchEvent(new Event(command.do));
+          return true;
+        case 'back':
+          if (popupOpen.current) setPopup((now) => ({ ...now, name: null }));
+          else if (gallery) turn('Close screenshots');
+          else if (query.size) window.history.replaceState(null, '', path);
+          else if (path === ALL_PROJECTS) void go('/#work', middle());
+          else if (path === '/talk') void go('/', middle());
+          else return false;
+          break;
+        case 'next':
+        case 'previous': {
+          const forward = command.do === 'next';
+          if (gallery) turn(`${forward ? 'Next' : 'Previous'} screenshot`);
+          else if (query.has('see')) document.querySelector<HTMLElement>(`.detail [aria-label=${forward ? 'Next' : 'Previous'}]`)?.click();
+          else {
+            const front = query.has('project') || path !== '/' ? undefined : cardInFront();
+            if (front === 'all' && forward) return show({ label: '', all: true }), true;
+            if (front) return document.querySelector<HTMLElement>(`main [aria-label="${forward ? 'Next' : 'Previous'} card"]`)?.click(), true;
+            const at = projects.findIndex(({ id }) => id === (query.get('project') ?? lately.project));
+            const id = projects[at < 0 ? 0 : (at + (forward ? 1 : projects.length - 1)) % projects.length].id;
+            if (query.has('project')) window.history.replaceState(null, '', `${path}?project=${id}`);
+            else show({ label: '', project: id });
+          }
+          break;
+        }
+      }
+      endTour();
       return true;
     },
-    [endTour, go, reset, restStop, walkOn],
+    [endTour, go, reset, restStop, visit, walkOn],
   );
   const popupOpen = useRef(false);
   useEffect(() => {
@@ -281,11 +365,14 @@ export function StageProvider({ children }: { children: ReactNode }) {
 
   const typed = useRef(0);
   const type = useCallback(
-    (text: string) => {
+    (typedText: string) => {
+      let text = typedText;
       const turn = ++typed.current;
       if (live) jumpIn();
       player.stop();
-      if (obey(text)) return void setPopup((now) => (now.name === 'ask' ? { ...now, name: null } : now));
+      const done = obey(text);
+      if (done === true) return void setPopup((now) => (now.name === 'ask' ? { ...now, name: null } : now));
+      if (done) text = done;
       const mood = moodOf(text);
       let reacted: Promise<void> = mood ? face.show(mood) : Promise.resolve();
       if (live) return void ask(text);

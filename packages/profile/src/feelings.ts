@@ -1,11 +1,11 @@
 import { answerIdOf } from './films';
 
-/** What goes with an answer. The elephant acts it out, and on a call so does he when it is a funny one. */
+/** What goes with an answer. The robot acts it out, and on a call so does he when it is a funny one. */
 export type Feeling = 'greet' | 'proud' | 'yes' | 'funny' | 'puzzled' | 'sad';
 
 const feelings: [RegExp, Feeling][] = [
   [/^(greeting|hello|how-are-you|thanks|go-contact|contact|help)$/, 'greet'],
-  [/^(vialto|betterment|healthcare|new-york|cafe|strengths|at-|certificates|ai-work|show-|education)/, 'proud'],
+  [/^(vialto|betterment|healthcare|new-york|cafe|nexora|balam|strengths|at-|certificates|ai-work|show-|education)/, 'proud'],
   [/^(walk-|go-|projects|availability|relocat)/, 'yes'],
   [/^(fallback|off-topic)$/, 'puzzled'],
   [/^no$/, 'sad'],

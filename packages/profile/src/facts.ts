@@ -11,7 +11,40 @@ export interface Project {
   about: string[];
   did: string[];
   stack: string[];
-  try: Live | Demo;
+  /** Made on his own, not for an employer. */
+  own?: boolean;
+  /** Like the screenshots in an app store. Files in apps/web/public/shots, made by apps/web/scripts/shots.mjs. */
+  shots: Shot[];
+  /** The advert made for it, first in the row like an app preview. The picture shows until it plays. */
+  ad?: AdFilm;
+  try: Live | Demo | App;
+}
+
+export interface Shot {
+  src: string;
+  title: string;
+  text: string;
+  /** Held upright, in a phone. */
+  phone?: boolean;
+}
+
+export interface AdFilm extends Shot {
+  /** Under apps/web/public/ads. */
+  film: string;
+  width: number;
+  height: number;
+}
+
+/** One of his own apps, running inside the page with sample data. */
+export interface App {
+  kind: 'app';
+  /** Under apps/web/public/apps. */
+  src: string;
+  url: string;
+  source?: string;
+  image: string;
+  phone?: boolean;
+  hint: string;
 }
 
 /** A public website, shown running beside the project's write-up. */
@@ -50,8 +83,9 @@ export interface Job {
 export const person = {
   name: 'Dinesh Sarikonda',
   role: 'Senior Full-Stack Engineer',
-  email: 'Dinesh.work009@gmail.com',
-  linkedin: 'https://www.linkedin.com/in/dineshsarikonda',
+  email: 'sarikondadinesh4@gmail.com',
+  linkedin: 'https://www.linkedin.com/in/rdinesh89',
+  x: 'https://x.com/rdinesh89',
   headline: 'I build finance platforms and the AI that runs their paperwork.',
   intro:
     'Senior full-stack engineer with 5+ years across fintech, wealth management, public-sector finance and healthcare. React and Angular in front, Node.js and NestJS behind, on Azure, AWS and GCP.',
@@ -76,6 +110,7 @@ export const headlineNumbers: [string, string][] = [
 export const projects: Project[] = [
   {
     id: 'betwen-us',
+    own: true,
     company: 'Betwēn Us, a café in Hyderabad',
     title: 'A café website that moves as you scroll',
     summary:
@@ -100,6 +135,14 @@ export const projects: Project[] = [
       'Set up GitHub Actions to check, build and publish every change.',
     ],
     stack: ['Next.js 14', 'React 18', 'TypeScript', 'Tailwind CSS', 'GSAP', 'Lenis', 'Framer Motion', 'GitHub Actions'],
+    ad: { film: '/ads/betwen-us.mp4', src: '/ads/betwen-us.webp', title: 'Something is brewing', text: 'The launch ad, 31 seconds.', width: 800, height: 800 },
+    shots: [
+      { src: '/shots/betwen-us-1.webp', title: 'The cup fills as you scroll', text: 'A short coffee film is tied to the page.' },
+      { src: '/shots/betwen-us-2.webp', title: 'Choose your drink', text: 'Arrows, a swipe or a tap on a picture.' },
+      { src: '/shots/betwen-us-3.webp', title: '90 dishes, found in a second', text: 'Search and filters on the whole menu.' },
+      { src: '/shots/betwen-us-4.webp', title: 'Made for the phone too', text: 'Order, call or get directions in two taps.', phone: true },
+      { src: '/shots/betwen-us-5.webp', title: 'The menu in your hand', text: 'The same search, one thumb.', phone: true },
+    ],
     try: {
       kind: 'site',
       url: 'https://dineshs7207-glitch.github.io/BetweenUs/',
@@ -134,6 +177,12 @@ export const projects: Project[] = [
       'Deployed on AKS with Redis and API Management, cutting operating costs by 30%.',
     ],
     stack: ['React 19', 'Next.js', 'NestJS', 'Orkes Conductor', 'Azure OpenAI', 'OCR', 'PostgreSQL', 'Kafka', 'AKS'],
+    shots: [
+      { src: '/shots/vialto-1.webp', title: 'Pick a case', text: 'Three made-up people, each moving country.' },
+      { src: '/shots/vialto-2.webp', title: 'The software reads the form', text: 'Nobody types the details in again.' },
+      { src: '/shots/vialto-3.webp', title: 'It writes, a person decides', text: 'Nothing goes out without approval.' },
+      { src: '/shots/vialto-4.webp', title: 'Approved and sent', text: 'The whole case, step by step.' },
+    ],
     try: { kind: 'cases', hint: 'Pick a case, run it, then approve the draft or send it back.' },
   },
   {
@@ -162,6 +211,12 @@ export const projects: Project[] = [
       'Built anomaly detection with Azure Cognitive Services to flag suspicious transactions.',
     ],
     stack: ['Angular 15', 'NgRx', 'RxJS', 'NestJS', 'PostgreSQL', 'SQL Server', 'Redis', 'Azure Service Bus', 'Terraform'],
+    shots: [
+      { src: '/shots/betterment-1.webp', title: 'Every order is checked', text: 'Cash and limits, before anything moves.' },
+      { src: '/shots/betterment-2.webp', title: 'A bad order stops here', text: 'With the reason, straight away.' },
+      { src: '/shots/betterment-3.webp', title: 'Cleared, then settled', text: 'One step at a time.' },
+      { src: '/shots/betterment-4.webp', title: 'The ledger agrees', text: 'The number an advisor has to trust.' },
+    ],
     try: { kind: 'trades', hint: 'Place an order and watch it get checked, cleared and settled. Try one that is too big.' },
   },
   {
@@ -190,6 +245,12 @@ export const projects: Project[] = [
       'Kept test coverage above 85%, and worked with auditors on GAAP, SOX and NIST standards.',
     ],
     stack: ['Angular', 'NestJS', 'ActiveMQ', 'Docker', 'AKS', 'Jenkins', 'Azure DevOps', 'Azure Machine Learning', 'AppDynamics'],
+    shots: [
+      { src: '/shots/state-of-ny-1.webp', title: 'Payments never stop', text: 'Each goes to a server that is running.' },
+      { src: '/shots/state-of-ny-2.webp', title: 'One server down', text: 'The others pick up its work.' },
+      { src: '/shots/state-of-ny-3.webp', title: 'A new version, live', text: 'One server at a time.' },
+      { src: '/shots/state-of-ny-4.webp', title: 'Lost payments: zero', text: 'Every server on version 2.' },
+    ],
     try: { kind: 'payments', hint: 'Release version 2 while payments are running. Tap a server to stop it.' },
   },
   {
@@ -218,9 +279,104 @@ export const projects: Project[] = [
       'Tuned PostgreSQL queries, indexes and schemas to cut report latency.',
     ],
     stack: ['React', 'NestJS', 'Express', 'PostgreSQL', 'ECS Fargate', 'Lambda', 'SQS', 'S3', 'CloudWatch'],
+    shots: [
+      { src: '/shots/healthcare-1.webp', title: 'Is this member covered?', text: 'The answer comes back at once.' },
+      { src: '/shots/healthcare-2.webp', title: 'Refused, with the reason', text: 'So the provider knows what to fix.' },
+      { src: '/shots/healthcare-3.webp', title: 'Approval first', text: 'The second check turns green.' },
+      { src: '/shots/healthcare-4.webp', title: 'Claim accepted', text: 'And the provider is told straight away.' },
+    ],
     try: { kind: 'claims', hint: 'Choose a member and a service, then submit the claim.' },
   },
+  {
+    id: 'nexora',
+    own: true,
+    company: 'Nexora CRM',
+    title: 'One place for a sales team to work',
+    summary: 'A sales app for a whole team: deals, customers, schedule, invoices and reports, with follow-ups that run by themselves.',
+    stats: [['18', 'open deals on the sample board'], ['7', 'work areas in one app'], ['1 tap', 'to see who still has to pay']],
+    flow: [
+      ['A lead comes in', 'React, TypeScript'],
+      ['It moves along the board', 'Drag and drop'],
+      ['Follow-ups happen by themselves', 'Automations, Node.js'],
+      ['The whole team shares it', 'Supabase'],
+      ['It ends as an invoice', 'Reports, export'],
+    ],
+    question: 'Tell me about Nexora CRM.',
+    about: [
+      'Nexora is a sales app I designed and built on my own. Small teams keep deals in one tool, meetings in another and invoices in a third, and something always falls in between.',
+      'So this one keeps it all together. The copy here runs in your browser with made-up customers, and you can press everything.',
+    ],
+    did: [
+      'Designed the whole interface, dark and light, for desktop and phone.',
+      'Built the deal board, contacts, leads, tasks, schedule, invoices, products and reports.',
+      'Built an automations builder, for work such as "when a deal is won, create the onboarding tasks".',
+      'Added team members by email invitation, with Supabase for sign-in and data and a Node.js API.',
+    ],
+    stack: ['React', 'TypeScript', 'Vite', 'Supabase', 'Node.js'],
+    ad: { film: '/ads/nexora.mp4', src: '/ads/nexora.webp', title: 'Meet Nexora', text: 'The product film, 57 seconds.', width: 1280, height: 720 },
+    shots: [
+      { src: '/shots/nexora-1.webp', title: 'The month at a glance', text: 'Won deals, win rate and the forecast.' },
+      { src: '/shots/nexora-2.webp', title: 'Every deal on one board', text: 'Drag it along as it moves.' },
+      { src: '/shots/nexora-3.webp', title: "The team's week", text: 'Calls, meetings and tasks together.' },
+      { src: '/shots/nexora-4.webp', title: 'Who still has to pay', text: 'Invoices, quotes and cash flow.' },
+      { src: '/shots/nexora-5.webp', title: 'Work that does itself', text: 'Follow-ups that run on their own.' },
+      { src: '/shots/nexora-6.webp', title: 'Reports that explain', text: 'This quarter beside the last one.' },
+    ],
+    try: {
+      kind: 'app',
+      src: '/apps/nexora/index.html',
+      url: 'https://dineshs7207-glitch.github.io/NexoraCRM/',
+      source: 'https://github.com/dineshs7207-glitch/NexoraCRM',
+      image: '/projects/nexora.webp',
+      hint: 'Sample data. The live one is by invitation.',
+    },
+  },
+  {
+    id: 'balam',
+    own: true,
+    company: 'Balam Fitness',
+    title: 'Home workouts that keep the time for you',
+    summary: 'A phone app for training at home: ready-made workouts, a timer that calls every round, streaks, badges and groups with friends.',
+    stats: [['110', 'exercises, each one drawn'], ['5', 'ready-made workouts'], ['1 tap', 'to start a workout']],
+    flow: [
+      ['Pick a workout or build one', 'Expo, React Native'],
+      ['The timer runs the rounds', 'TypeScript'],
+      ['Streaks and badges add up', 'Supabase'],
+      ['Friends train along', 'Groups'],
+    ],
+    question: 'Tell me about the Balam Fitness app.',
+    about: [
+      'Balam is a workout app I made for people who train at home and don\'t want to think about it. Press start, and it tells you what to do and when to rest.',
+      'One code base runs on phones and in the browser, which is how you can use it right here.',
+    ],
+    did: [
+      'Built the app once in React Native for phones and the web.',
+      'Made the workout timer with rounds, reps, breaks and sounds.',
+      'Added playlists, streaks, badges and groups of friends.',
+      'Made it work without an account, with sign-in only for sharing.',
+    ],
+    stack: ['React Native', 'Expo', 'TypeScript', 'Supabase'],
+    ad: { film: '/ads/balam.mp4', src: '/ads/balam.webp', title: 'No gym? No problem.', text: 'The app ad, 77 seconds.', width: 720, height: 1280, phone: true },
+    shots: [
+      { src: '/shots/balam-1.webp', title: 'Start with one tap', text: 'Ready-made workouts, or your own.', phone: true },
+      { src: '/shots/balam-2.webp', title: '110 exercises', text: 'Each one shown, none needs a gym.', phone: true },
+      { src: '/shots/balam-3.webp', title: 'It keeps the time', text: 'Rounds, reps and breaks, with sound.', phone: true },
+      { src: '/shots/balam-4.webp', title: 'Every move explained', text: 'What to do, and what to look out for.', phone: true },
+      { src: '/shots/balam-5.webp', title: 'See yourself improve', text: 'Streaks, minutes and badges.', phone: true },
+    ],
+    try: {
+      kind: 'app',
+      src: '/apps/balam/index.html',
+      url: 'https://dineshs7207-glitch.github.io/balam-app/',
+      image: '/projects/balam.webp',
+      phone: true,
+      hint: 'Sign-in is off here. What you do stays in this browser.',
+    },
+  },
 ];
+
+/** On the home page. The rest are behind "View all projects". */
+export const featured = projects.slice(0, 3);
 
 export const jobs: Job[] = [
   {

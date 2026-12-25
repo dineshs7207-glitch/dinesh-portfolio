@@ -35,8 +35,8 @@ export const variants: Record<AnswerId, string[]> = {
   ],
   projects: [
     `Here they are. ${c.which}`,
-    'Five of them, each with something to try. Say "all of them", or name one: Vialto, Betterment, State of New York, healthcare, or the café.',
-    "If you only have time for one, make it the AI workflow platform. Shall I open it, or go through all five?",
+    'Seven of them, each with something to try. Say "all of them", or name one: Vialto, Betterment, State of New York, healthcare, the café, Nexora or Balam.',
+    "If you only have time for one, make it the AI workflow platform. Shall I open it, or go through all of them?",
     'For AI, pick Vialto. For money moving safely, Betterment or State of New York. For something pretty, the café. Which one?',
   ],
   cafe: [
@@ -68,6 +68,20 @@ export const variants: Record<AnswerId, string[]> = {
     'I also built the React dashboards that providers and care coordinators use, made to be accessible and to work on any screen.',
     'It ran on AWS in line with HIPAA: Fargate for the services, Lambda and SQS for updates, S3 for documents.',
     'In the demo, try sending the MRI claim without an approval. It comes back with the reason, which is exactly what providers needed.',
+  ],
+  nexora: [
+    'Nexora is a sales app I built on my own: deals, customers, schedule, invoices and reports in one place. It is running right here, so press anything.',
+    'I made it because small teams keep deals in one tool and invoices in another. React and TypeScript in front, with Supabase and a Node.js API behind.',
+    'My favourite part is the automations: when a deal is won, the follow-up tasks create themselves.',
+    'The board is the heart of it. A deal moves from new to won, and the forecast changes with it.',
+    'Everything you see in it is sample data. The code is public, and the live version is by invitation.',
+  ],
+  balam: [
+    'Balam is a workout app for people who train at home. Press start, and it calls every exercise, round and break.',
+    'It is React Native with Expo, so one code base runs on phones and in this browser. Supabase keeps streaks and friend groups.',
+    'There are 110 exercises in it, each one drawn, and none of them needs a gym.',
+    'I like how little you have to do. One tap and it runs: rounds, reps, breaks, even the sound.',
+    'You can use it here without an account. Your knees are your own responsibility.',
   ],
   certificates: [
     'Azure Solutions Architect Expert from Microsoft, Professional Cloud Architect from Google Cloud, and AI Practitioner from AWS.',
@@ -164,7 +178,7 @@ export const variants: Record<AnswerId, string[]> = {
   ],
   contact: [
     c.email,
-    'Dinesh.work009@gmail.com is the quickest way to the real me. LinkedIn works too: linkedin.com/in/dineshsarikonda.',
+    'sarikondadinesh4@gmail.com is the quickest way to the real me. LinkedIn works too: linkedin.com/in/rdinesh89.',
     'In the US now, and happy to move for the right team, anywhere in the world.',
     'Write to me with the role and the team, and I will answer that one myself.',
   ],
@@ -209,10 +223,17 @@ export const variants: Record<AnswerId, string[]> = {
     c.knowWhat,
     "I didn't quite get that. Could you say it in another way?",
     "I don't have that one. You could ask what I built, where I worked, or how I use AI.",
-    'That is not in my notes. The real Dinesh would know: Dinesh.work009@gmail.com.',
+    'That is not in my notes. The real Dinesh would know: sarikondadinesh4@gmail.com.',
   ],
 
   /* Places he shows. Each one ends by asking what to explain. */
+  'go-projects': [
+    'Here is everything I have built. Name one, and I will open it.',
+    'All seven, on one wall. Say "open Nexora", or whichever you like.',
+    'The whole collection. You can filter it, or just tell me where to go.',
+    'Back at the wall. Which one this time?',
+    'Everything in one place. Say "show me how it works" once you are in one.',
+  ],
   'go-experience': [
     `${filmText('experience')} ${c.which}`,
     'Here is my experience: four companies. Shall I go through all of them, or one?',
@@ -236,7 +257,7 @@ export const variants: Record<AnswerId, string[]> = {
   ],
   'go-contact': [
     `${filmText('contact')} ${c.email}`,
-    'Here is how to reach me: Dinesh.work009@gmail.com, or LinkedIn.',
+    'Here is how to reach me: sarikondadinesh4@gmail.com, or LinkedIn.',
     'My email and LinkedIn are right here. The resume is one button away.',
     'You found the contact part again. I take that as a good sign.',
     'Here you are. Write whenever you like.',
@@ -273,7 +294,7 @@ export const variants: Record<AnswerId, string[]> = {
   ],
 
   /* He goes through a whole section. */
-  'walk-work': ["All five, then. Stop me whenever you like.", 'From the top. Say "next" to skip one.', 'All of them again, happily. Interrupt me any time.', 'Here we go: five stories, best one first.', 'Settle in, all five coming up.'],
+  'walk-work': ["All seven, then. Stop me whenever you like.", 'From the top. Say "next" to skip one.', 'All of them again, happily. Interrupt me any time.', 'Here we go: seven stories, best one first.', 'Settle in, all of them coming up.'],
   'walk-experience': ['The whole story, then, starting with today.', 'All four, newest first. Say "next" to skip one.', 'Once more through all of them. Interrupt me any time.', 'From Vialto back to where it began.', 'Four companies, one after another.'],
   'walk-skills': ['All of them, then. I will keep each one short.', 'One area at a time. Say "next" to skip one.', 'Every area again. Interrupt me any time.', 'Let us walk down the whole shelf.', 'Everything on the list, front to back.'],
   'walk-education': ['Both degrees and all three certificates, then.', 'One at a time. Say "next" to skip one.', 'Again, from the start.', 'Caps and badges, coming up.', 'School first, then the badges.'],
@@ -284,5 +305,7 @@ export const variants: Record<AnswerId, string[]> = {
   'show-betterment': ['Another trade, then. Watch the checks.', 'I will try to spend too much first. It will not let me.', 'From order to ledger, one more time.', 'Let me move some pretend money.'],
   'show-state-of-ny': ['I will switch a server off again. Nobody panic.', 'Watch the lost count. It stays where it is.', 'One more release, with the payments still running.', 'Let us be rude to a server.'],
   'show-healthcare': ['Another claim, first the wrong way and then the right one.', 'Watch the second check, that is where it goes wrong.', 'Let me send that MRI claim again.', 'From refused to accepted, step by step.'],
+  'show-nexora': ['The sales app again. Watch the deals move.', 'Let me click through it, you just follow the pointer.', 'One more lap: board, calendar, invoices, automations.', 'Sure, I will play the salesman.'],
+  'show-balam': ['Workout time again. I press, you stretch.', 'Another round. I will set one up and start it.', 'Let me start the timer once more.', 'Same app, same tiger. Watch the timer.'],
   no: ['No problem. What would you like instead?', 'All right. Look around, I am here if you need me.', 'Fine by me. Just ask when you want something.', 'Sure, another time.', 'Okay. Anything else?'],
 };

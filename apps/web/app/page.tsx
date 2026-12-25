@@ -1,11 +1,12 @@
-import { AskButton, CallButton, GoLink, ResumeButton } from '@/components/actions';
+import { AskButton, CallButton, ResumeButton } from '@/components/actions';
+import { Billboard } from '@/components/Billboard';
 import { Buddy } from '@/components/Buddy';
 import { Details } from '@/components/Details';
 import { PlusIcon } from '@/components/icons';
 import { Hologram } from '@/components/Hologram';
-import { Living } from '@/components/Living';
 import { Logo } from '@/components/Logo';
 import { LoopReturn } from '@/components/LoopReturn';
+import { MeLink } from '@/components/MeLink';
 import { SeeCard } from '@/components/SeeCard';
 import { Strip } from '@/components/Strip';
 import { Work } from '@/components/Work';
@@ -21,10 +22,7 @@ export default function Portfolio() {
     <div id="site">
       <div className="wrap">
         <nav className="nav glass" aria-label="Sections">
-          <GoLink className="me" href="/talk" label={`Talk to ${person.name}`}>
-            <Image src="/face.jpg" alt="" width={40} height={40} />
-            {person.name}
-          </GoLink>
+          <MeLink hint />
           <a href="#work">Work</a>
           <a href="#experience">Experience</a>
           <a href="#skills">Skills</a>
@@ -44,12 +42,9 @@ export default function Portfolio() {
               </div>
             </div>
             <Hologram />
-            <GoLink className="shot glass" href="/talk">
-              <span className="frame">
-                <Living />
-              </span>
-              <span className="btn">Ask me anything</span>
-            </GoLink>
+            <div className="shot glass">
+              <div className="frame"><Billboard /></div>
+            </div>
           </div>
 
           <ul className="nums glass">
@@ -59,7 +54,6 @@ export default function Portfolio() {
           </ul>
 
           <section id="work">
-            <h2>Work I&apos;m proud of</h2>
             <Suspense><Work /></Suspense>
           </section>
 
@@ -121,7 +115,9 @@ export default function Portfolio() {
               <p>
                 <a href={`mailto:${person.email}`}>{person.email}</a>
                 <br />
-                <a href={person.linkedin}>linkedin.com/in/dineshsarikonda</a>
+                <a href={person.linkedin}>{person.linkedin.replace('https://www.', '')}</a>
+                <br />
+                <a href={person.x}>{person.x.replace('https://', '')}</a>
               </p>
               <div className="row">
                 <AskButton className="btn dark">Let's talk</AskButton>

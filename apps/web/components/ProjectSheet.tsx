@@ -6,6 +6,7 @@ import { DemoFrame } from './demos/DemoFrame';
 import { CloseIcon, LeftIcon, OpenIcon, PlayIcon, RightIcon } from './icons';
 import { Layer } from './Layer';
 import { LiveSite } from './LiveSite';
+import { Shots } from './Shots';
 import { useStage } from './Stage';
 import { Tour } from './Tour';
 
@@ -59,6 +60,7 @@ export function ProjectSheet({ project, onClose, onStep }: Props) {
           <div className="split" data-tab={tab} key={shown.id}>
             <article className="readme" ref={readme} tabIndex={0} aria-label="About this project">
               <h2>{shown.title}</h2>
+              <Shots project={shown} active={!!project} />
               {shown.about.map((text) => <p key={text}>{text}</p>)}
               <div className="stat">
                 {shown.stats.map(([value, label]) => <div key={label}><b>{value}</b>{label}</div>)}
@@ -71,13 +73,13 @@ export function ProjectSheet({ project, onClose, onStep }: Props) {
               <ul className="tags">{shown.stack.map((name) => <li key={name}>{name}</li>)}</ul>
               <div className="row">
                 <AskButton className="btn dark" question={shown.question}>Ask me about this</AskButton>
-                {shown.try.kind === 'site' && <a className="btn" href={shown.try.source} target="_blank" rel="noreferrer">See the code <OpenIcon /></a>}
+                {'source' in shown.try && shown.try.source && <a className="btn" href={shown.try.source} target="_blank" rel="noreferrer">See the code <OpenIcon /></a>}
               </div>
             </article>
             <section className="try" ref={stage} data-showing={!!showing} aria-label="Try it">
               {showing ? <Tour key={`tour-${showing}`} projectId={shown.id} stage={stage} onEnd={endTour} />
                 : <button type="button" className="btn watch" onClick={() => startTour(shown.id)}><PlayIcon /> Show me how it works</button>}
-              {shown.try.kind === 'site' ? <LiveSite site={shown.try} title={shown.company} film={!!showing} /> : <DemoFrame key={`demo-${seen}`} demo={shown.try} />}
+              {'url' in shown.try ? <LiveSite key={shown.try.kind === 'app' ? `app-${seen}` : 'site'} site={shown.try} title={shown.company} film={!!showing} /> : <DemoFrame key={`demo-${seen}`} demo={shown.try} />}
             </section>
           </div>
         </>

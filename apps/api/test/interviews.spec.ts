@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { answerIdOf, answerText, commandOf, interruption, preparedAnswer, quipFor, sayAgain, showIdOf, shows } from '@portfolio/profile';
+import { answerIdOf, answerText, commandOf, interruption, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows } from '@portfolio/profile';
 import request from 'supertest';
 import { AnswerProvider, ChatMessage } from '../src/ai/answer-provider';
 import { AppModule } from '../src/app.module';
@@ -206,9 +206,20 @@ describe('talking with him', () => {
   });
 
   it('knows an instruction from a question', () => {
-    expect(commandOf('Can you please scroll down?')).toEqual({ do: 'down' });
+    expect(commandOf('Can you please scroll down?')).toMatchObject({ do: 'scroll', way: 1 });
     expect(commandOf('click on Place order')).toEqual({ do: 'press', what: 'place order' });
     expect(commandOf('set the amount to $5,000')).toEqual({ do: 'amount', value: 5000 });
     expect(commandOf('What do you do?')).toBeUndefined();
+    const does = (text: string) => commandOf(text)?.do;
+    expect(['view all the projects', 'okay I saw this project, go to the next project', 'show me the screenshots', 'stop scrolling', 'go back'].map(does)).toEqual(['projects-all', 'next', 'shots', 'stop', 'back']);
+    expect(commandOf('open the workout app')).toMatchObject({ do: 'open', project: 'balam' });
+    expect(commandOf('scroll up a little')).toMatchObject({ do: 'scroll', way: -1 });
+  });
+
+  it('lets the visitor finish the sentence', () => {
+    // A complete order is quick to follow; a sentence left hanging is waited for.
+    expect(patience('go to the next project', true)).toBeLessThanOrEqual(1000);
+    expect(patience('can you tell me about the', true)).toBeGreaterThanOrEqual(3000);
+    expect(patience('which database did you use at Betterment', false)).toBeGreaterThan(patience('which database did you use at Betterment', true));
   });
 });

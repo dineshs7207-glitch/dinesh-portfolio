@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import script from '../../../packages/profile/src/answers.json';
+import { projects } from '@portfolio/profile';
 
 /** Stand-ins for the browser's speech features, which need a real microphone and speaker. `hear` is what the visitor says next, `interrupt` what they say over him. */
 async function fakeSpeech(page: Page) {
@@ -13,17 +14,27 @@ async function fakeSpeech(page: Page) {
     Object.defineProperty(window, 'speechSynthesis', { value: { speak: () => w.said.push('BROWSER VOICE'), getVoices: () => [], cancel: () => undefined } });
     w.SpeechRecognition = class {
       onresult: any; onend: any; continuous = false; on = false;
+      static busy = false; // the visitor waits to be answered before saying the next thing
       start() {
         this.on = true;
-        const words = (this.continuous && document.querySelector('.discs') ? w.interrupt : w.hear).shift();
         const step = (ms: number, run: () => void) => setTimeout(() => this.on && run(), ms);
-        if (words) {
-          step(80, () => this.onresult?.({ results: [[{ transcript: words.slice(0, 6) }]] }));
-          step(200, () => this.onresult?.({ results: [[{ transcript: words }]] }));
-        }
-        if (!this.continuous) step(words ? 350 : 1000, () => { this.on = false; this.onend?.(); });
+        const hear = (text: string, isFinal: boolean) => this.onresult?.({ results: [Object.assign([{ transcript: text }], { isFinal })] });
+        const listen = (waited = 0) => {
+          const words: string | undefined = w.SpeechRecognition.busy ? undefined : (this.continuous && document.querySelector('.state')?.textContent?.includes('Speaking') ? w.interrupt : w.hear).shift();
+          if (words === undefined) return waited >= 1000 && !this.continuous ? this.end() : void step(100, () => listen(waited + 100));
+          if (!words) return this.end(); // the browser gave up
+          w.SpeechRecognition.busy = true;
+          // "a ... b" is said with a pause in the middle.
+          const [first, second] = words.split(' ... ');
+          step(80, () => hear(first.slice(0, 6), false));
+          step(200, () => hear(first, true));
+          if (second) step(1300, () => hear(words.replace(' ... ', ' '), true));
+          if (!this.continuous) step(second ? 1450 : 350, () => this.end());
+        };
+        step(100, () => listen()); // by then the page shows whether he is speaking
       }
-      abort() { this.on = false; this.onend?.(); }
+      end() { this.on = false; this.onend?.(); }
+      abort() { w.SpeechRecognition.busy = false; if (this.on) this.end(); }
     };
   });
 }
@@ -115,7 +126,7 @@ test('a call goes back and forth until the visitor hangs up', async ({ page }) =
   await expect(film(page)).toHaveAttribute('src', '/films/hello.mp4');
   await expect(page.locator('.caption')).toContainText('Hi, good to meet you.');
   await page.getByRole('button', { name: 'Jump in' }).click();
-  await expect(film(page)).toHaveAttribute('src', '/films/fallback.mp4');
+  await expect(film(page)).toHaveAttribute('src', '/films/fallback.mp4', { timeout: 12_000 });
   await page.getByRole('button', { name: 'Jump in' }).click();
   expect(await said(page)).toEqual(['greeting.mp4', 'hello.mp4', 'fallback.mp4']);
   await expect(page.locator('.state')).toContainText('Listening');
@@ -250,7 +261,7 @@ test('projects open beside something to try, and the back button closes them', a
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   const sheet = page.locator('.project .panel');
   const tryIt = async () => { const tab = sheet.getByRole('button', { name: 'Try it' }); if (await tab.isVisible()) await tab.click(); };
-  await expect(page.getByRole('button', { name: /^Open project/ })).toHaveCount(5);
+  await expect(page.getByRole('button', { name: /^Open project/ })).toHaveCount(3);
   await page.getByRole('button', { name: /^Open project/ }).first().click();
   await expect(sheet.getByRole('heading', { level: 2 })).toHaveText('A café website that moves as you scroll');
   await expect(page).toHaveURL('/?project=betwen-us');
@@ -270,7 +281,7 @@ test('projects open beside something to try, and the back button closes them', a
   await expect(sheet.getByRole('button', { name: 'Order blocked' })).toBeDisabled();
   await sheet.getByRole('slider').fill('5000');
   await sheet.getByRole('button', { name: 'Place order' }).click();
-  await expect(sheet.getByLabel('Ledger')).toContainText('Bought $5,000 of US stocks');
+  await expect(sheet.getByLabel('Ledger', { exact: true })).toContainText('Bought $5,000 of US stocks');
   await expect(sheet.getByLabel('Portfolio')).toContainText('$45,000');
 
   await sheet.getByRole('button', { name: 'Next project' }).click();
@@ -347,12 +358,12 @@ test('the projects turn like cards, by arrow, dot, key and drag', async ({ page,
   await page.getByLabel('Next card').click();
   await expect(card(page)).toContainText('AI workflow');
   await centred();
-  await page.getByLabel(/^Card 5 of 5/).click();
-  await expect(card(page)).toContainText('Member eligibility');
+  await page.getByLabel(/^Card 4 of 4/).click();
+  await expect(card(page)).toContainText('There is more');
   await centred();
   await expect(page.getByLabel('Next card')).toBeDisabled();
   await page.keyboard.press('ArrowLeft');
-  await expect(card(page)).toContainText('Payments');
+  await expect(card(page)).toContainText('Trade validation');
   await centred();
   if (isMobile) return;
   const at = (await page.locator('.deck li[data-active=true]').boundingBox())!;
@@ -360,7 +371,7 @@ test('the projects turn like cards, by arrow, dot, key and drag', async ({ page,
   await page.mouse.down();
   await page.mouse.move(at.x + 700, at.y + 60, { steps: 8 });
   await page.mouse.up();
-  await expect(card(page)).toContainText('Trade validation');
+  await expect(card(page)).toContainText('AI workflow');
   await centred();
   expect(new URL(page.url()).search).toBe('');
 });
@@ -441,9 +452,6 @@ test('the home page leads to the talk room, and old links still work', async ({ 
   await expect(page.locator('.companies li')).toHaveCount(4);
   await page.getByRole('link', { name: 'Talk to Dinesh Sarikonda' }).click();
   await expect(page).toHaveURL('/talk');
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Ask me anything' }).click();
-  await expect(page).toHaveURL('/talk');
 });
 
 test('the phone button in the header starts a call on the spot', async ({ page }) => {
@@ -499,7 +507,7 @@ test('asked to go to the work, he offers to explain all of it, and does', async 
   await page.getByRole('navigation').getByRole('button', { name: "Let's talk" }).click();
   await box(page).fill('Explain the entire thing');
   await box(page).press('Enter');
-  await expect(page.locator('.telling')).toContainText('1 of 5');
+  await expect(page.locator('.telling')).toContainText('1 of 7');
   await expect(page).toHaveURL(/project=vialto/);
   await page.getByRole('button', { name: 'Go on to the next one' }).click();
   await expect(page).toHaveURL(/project=betterment/);
@@ -516,7 +524,7 @@ test('typed instructions press what is on the screen', async ({ page, isMobile }
     await box(page).press('Enter');
     await expect(page.getByRole('dialog', { name: 'Talk to Dinesh Sarikonda' })).toHaveCount(0);
   }
-  await expect(page.getByLabel('Ledger')).toContainText('Bought $7,000');
+  await expect(page.getByLabel('Ledger', { exact: true })).toContainText('Bought $7,000');
 });
 
 test('a company opens what he did there', async ({ page }) => {
@@ -567,25 +575,25 @@ test('after the end the page begins again', async ({ page, isMobile }) => {
   await expect(page.locator('.again')).toBeHidden();
 });
 
-test('the elephant can be put anywhere, plays when told to, and stops', async ({ page }) => {
+test('the robot can be put anywhere, plays when told to, and stops', async ({ page }) => {
   await page.goto('/');
-  const elephant = page.getByRole('button', { name: /^Elephant/ });
-  const at = (await elephant.boundingBox())!;
+  const robot = page.getByRole('button', { name: /^Robot/ });
+  const at = (await robot.boundingBox())!;
   await page.mouse.move(at.x + 20, at.y + 20);
   await page.mouse.down();
   await page.mouse.move(at.x + 170, at.y - 180, { steps: 5 });
   await page.mouse.up();
-  const put = (await elephant.boundingBox())!;
+  const put = (await robot.boundingBox())!;
   expect(put.x).toBeCloseTo(at.x + 150, 0);
   expect(put.y).toBeCloseTo(at.y - 200, 0);
   await expect(page.getByRole('button', { name: 'Start' })).toHaveCount(0); // a drag is not a press
-  await elephant.click();
+  await robot.click();
   await page.getByRole('button', { name: 'Start' }).click();
-  await expect(elephant).toHaveCount(0);
+  await expect(robot).toHaveCount(0);
   await expect(page.locator('.hole')).toBeVisible({ timeout: 4000 });
-  await page.getByRole('button', { name: 'Stop the elephant' }).click();
+  await page.getByRole('button', { name: 'Stop the robot' }).click();
   await expect(page.locator('.hole')).toHaveCount(0);
-  await expect.poll(async () => (await elephant.boundingBox())!.x).toBeCloseTo(put.x, 0);
+  await expect.poll(async () => (await robot.boundingBox())!.x).toBeCloseTo(put.x, 0);
 });
 
 test('a question shows on his face before he answers', async ({ page }) => {
@@ -621,4 +629,145 @@ test('left alone on a call, he fools about, then pauses it', async ({ page }) =>
   await page.getByRole('button', { name: 'Carry on' }).click();
   await expect.poll(() => said(page), { timeout: 12_000 }).toContain('hello.mp4');
   expect((await said(page)).filter((file) => file === 'greeting.mp4')).toHaveLength(1); // no second introduction
+});
+
+test('a call waits until the visitor has finished the sentence', async ({ page }) => {
+  await page.goto('/talk');
+  await willHear(page, 'can you tell me about your ... team film:team');
+  await startCall(page);
+  await skipGreeting(page);
+  await expect(page.locator('.caption')).toContainText('teams of six');
+  expect(await said(page)).toEqual(['greeting.mp4', 'team.mp4']);
+  await page.getByRole('button', { name: 'End call' }).click();
+  await expect(page.locator('.log .q')).toHaveCount(1);
+  await expect(page.locator('.log .q')).toContainText('can you tell me about your team');
+});
+
+test('the voice runs the whole portfolio, and the call goes on from page to page', async ({ page }) => {
+  test.setTimeout(80_000);
+  await page.goto('/');
+  await page.evaluate(() => { (window as any).samePage = true; });
+  await page.getByRole('button', { name: 'Call me now' }).click();
+  const call = page.locator('#call');
+  await expect(call).toBeVisible();
+  const say = async (words: string) => {
+    // He answers some orders with a line of his own: the visitor goes on without waiting for the end of it.
+    await expect(async () => {
+      const jump = call.getByRole('button', { name: 'Jump in' });
+      if (await jump.isVisible()) await jump.click({ timeout: 1000 });
+      await expect(call.locator('.state')).toContainText('Listening', { timeout: 1000 });
+    }).toPass({ timeout: 20_000 });
+    await willHear(page, words);
+  };
+  const top = () => page.evaluate(() => scrollY);
+  await say('scroll down a little');
+  await expect.poll(top).toBeGreaterThan(100);
+  await say('go to the skills section');
+  await expect(page.locator('#skills')).toBeInViewport({ timeout: 10_000 });
+  await say('view all the projects');
+  await expect(page).toHaveURL('/projects', { timeout: 15_000 });
+  await expect(page.locator('.tile')).toHaveCount(7);
+  await expect(page.locator('.buddy')).toBeVisible();
+  await say('open the workout app');
+  await expect(page).toHaveURL('/projects?project=balam', { timeout: 15_000 });
+  await say('show me the screenshots');
+  await expect(page.locator('.gallery')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('.gallery')).toContainText('2 of 6');
+  await say('go back');
+  await expect(page.locator('.gallery')).toHaveCount(0);
+  await say('play the ad');
+  const ad = page.locator('.gallery .ad-film video');
+  await expect.poll(() => ad.evaluate((video: HTMLVideoElement) => !video.paused && video.muted)).toBe(true); // he can still hear the visitor
+  await say('close it');
+  await expect(page.locator('.gallery')).toHaveCount(0);
+  await say('okay I saw this project, go to the previous project');
+  await expect(page).toHaveURL('/projects?project=nexora', { timeout: 10_000 });
+  await say('go back to the portfolio');
+  await expect(page).toHaveURL(/:3000\/(#.*)?$/, { timeout: 15_000 });
+  await expect(call).toBeVisible();
+  expect(await page.evaluate(() => (window as any).samePage)).toBe(true); // never a new tab or a reload
+});
+
+test('every project shows its screenshots, small in a row and large', async ({ page, request }) => {
+  for (const { id, shots } of projects) {
+    expect(shots.length, id).toBeGreaterThanOrEqual(4);
+    for (const { src } of shots) expect((await request.head(src)).status(), src).toBe(200);
+  }
+  await page.goto('/projects');
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await page.getByRole('button', { name: /^Open project: One place/ }).click();
+  const row = page.locator('.shots>ul');
+  await page.locator('.shots').getByLabel('Scroll the screenshots on').click();
+  await expect.poll(() => row.evaluate((ul) => ul.scrollLeft)).toBeGreaterThan(100);
+  await page.getByRole('button', { name: 'Enlarge: Every deal on one board' }).click();
+  const gallery = page.locator('.gallery');
+  await expect(gallery).toContainText('3 of 7');
+  await page.keyboard.press('ArrowRight');
+  await expect(gallery).toContainText('4 of 7');
+  await page.keyboard.press('Escape');
+  await expect(gallery).toHaveCount(0);
+  await expect(page.locator('.project')).toBeVisible();
+});
+
+test('all projects open in the same tab, can be filtered, and lead back', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: /^View all projects/ }).click();
+  await expect(page).toHaveURL('/projects');
+  await expect(page.locator('.tile')).toHaveCount(7);
+  await page.getByRole('button', { name: /^My own/ }).click();
+  await expect(page.locator('.tile')).toHaveCount(3);
+  await page.getByRole('link', { name: 'Back to portfolio' }).click();
+  await expect(page).toHaveURL(/:3000\/(#work)?$/);
+});
+
+test('his own apps run inside the page, and he can show them', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/projects?project=nexora');
+  const tab = page.getByRole('button', { name: 'Try it', exact: true });
+  if (await tab.isVisible()) await tab.click();
+  await expect(page.frameLocator('iframe[data-app]').getByText('Sales Overview').first()).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Show me how it works' }).click();
+  await expect(page.locator('.telling')).toContainText('step 1 of', { timeout: 15_000 });
+  await expect(page.frameLocator('iframe[data-app]').getByText('Deal Pipeline').first()).toBeVisible({ timeout: 30_000 });
+});
+
+test('the billboard turns by itself and by its dots, and every banner leads somewhere', async ({ page }) => {
+  await page.goto('/');
+  const banner = page.locator('.banner[data-on=true]');
+  await expect(banner).toContainText('Seven projects');
+  await expect(banner).toContainText('70% less manual work', { timeout: 12_000 });
+  for (const [name, address] of [['Certified on three clouds', /see=azure/], ['5+ years, four teams', /:3000\/(#experience)?$/], ['Zero downtime', /project=state-of-ny/], ['Seven projects, all here to try', /\/projects$/]] as const) {
+    await page.getByRole('group', { name: 'Banners' }).getByRole('button', { name }).click();
+    await expect(banner).toContainText(name);
+    await banner.click();
+    await expect(page).toHaveURL(address);
+    if (name.startsWith('5+')) await expect(page.locator('#experience')).toBeInViewport();
+    if (!name.startsWith('Seven')) await page.goto('/');
+  }
+});
+
+test('the picture beside his name says once that it can be pressed', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('Tap my picture and talk to me')).toBeVisible();
+  await expect(page.getByText('Tap my picture and talk to me')).toHaveCount(0, { timeout: 14_000 });
+  await page.reload();
+  await page.waitForTimeout(2500);
+  await expect(page.getByText('Tap my picture and talk to me')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Talk to Dinesh Sarikonda' }).click();
+  await expect(page).toHaveURL('/talk');
+});
+
+test('a project with an ad plays it first, silently in the row and aloud when opened', async ({ page, request }) => {
+  const withAd = projects.filter((project) => project.ad);
+  expect(withAd.map(({ id }) => id).sort()).toEqual(['balam', 'betwen-us', 'nexora']);
+  for (const { ad } of withAd) for (const file of [ad!.film, ad!.src]) expect((await request.head(file)).status(), file).toBe(200);
+  await page.goto('/projects?project=betwen-us');
+  const preview = page.locator('.shots>ul .ad-film video');
+  await preview.scrollIntoViewIfNeeded();
+  await expect.poll(() => preview.evaluate((video: HTMLVideoElement) => !video.paused && video.muted)).toBe(true);
+  await page.getByRole('button', { name: /^Watch the ad/ }).click();
+  const film = page.locator('.gallery .ad-film video');
+  await expect.poll(() => film.evaluate((video: HTMLVideoElement) => !video.paused && !video.muted)).toBe(true);
+  await page.getByLabel('Next screenshot').click();
+  await expect.poll(() => film.evaluate((video: HTMLVideoElement) => video.paused)).toBe(true);
 });

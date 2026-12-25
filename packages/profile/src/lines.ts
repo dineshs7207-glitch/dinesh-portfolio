@@ -21,6 +21,7 @@ export const cuts = {
   allYours: { text: "Ask me about my work, my projects or my background, and I'm all yours.", film: 'off-topic', from: 3.5 },
   tryAsking: { text: 'Try asking about my projects, my tech stack or my background.', film: 'fallback', from: 3.5 },
   takeYou: { text: "Tell me where, and I'll take you there.", film: 'site', from: 11.5 },
+  work: { text: 'An AI workflow platform, trade settlement, state payments, healthcare claims, and a café website.', film: 'projects', from: 1.45, to: 9.2 },
   which: { text: 'Which one shall I walk you through?', film: 'projects', from: 9.3 },
   inFront: { text: 'React, Next.js and Angular in front.', film: 'stack', from: 0, to: 3.7 },
   behind: { text: 'Node.js and NestJS behind.', film: 'stack', from: 3.8, to: 6.5 },
