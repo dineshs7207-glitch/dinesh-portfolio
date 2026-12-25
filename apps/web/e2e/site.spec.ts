@@ -256,11 +256,11 @@ test('the call follows the visitor into the portfolio, and can be moved, resized
   expect((await said(page)).filter((file) => file === 'greeting.mp4')).toHaveLength(1); // he says who he is once
 });
 
-test('projects open beside something to try, and the back button closes them', async ({ page }) => {
+test('projects open beside something to try, and the back button closes them', async ({ page, isMobile }) => {
   await page.goto('/');
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   const sheet = page.locator('.project .panel');
-  const tryIt = async () => { const tab = sheet.getByRole('button', { name: 'Try it' }); if (await tab.isVisible()) await tab.click(); };
+  const tryIt = async () => { if (isMobile) await sheet.getByRole('button', { name: 'Try it' }).click(); };
   await expect(page.getByRole('button', { name: /^Open project/ })).toHaveCount(3);
   await page.getByRole('button', { name: /^Open project/ }).first().click();
   await expect(sheet.getByRole('heading', { level: 2 })).toHaveText('A café website that moves as you scroll');
@@ -722,11 +722,10 @@ test('all projects open in the same tab, can be filtered, and lead back', async 
   await expect(page).toHaveURL(/:3000\/(#work)?$/);
 });
 
-test('his own apps run inside the page, and he can show them', async ({ page }) => {
+test('his own apps run inside the page, and he can show them', async ({ page, isMobile }) => {
   test.setTimeout(60_000);
   await page.goto('/projects?project=nexora');
-  const tab = page.getByRole('button', { name: 'Try it', exact: true });
-  if (await tab.isVisible()) await tab.click();
+  if (isMobile) await page.getByRole('button', { name: 'Try it', exact: true }).click();
   await expect(page.frameLocator('iframe[data-app]').getByText('Sales Overview').first()).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Show me how it works' }).click();
   await expect(page.locator('.telling')).toContainText('step 1 of', { timeout: 15_000 });
