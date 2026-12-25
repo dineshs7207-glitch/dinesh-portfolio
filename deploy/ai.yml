@@ -18,7 +18,7 @@ services:
   voice:
     image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
     restart: unless-stopped
-    command: uvx --index https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match pocket-tts@4.0.1 serve --host 0.0.0.0 --voice ${VOICE:-michael}
+    command: uvx --index https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match --with 'tokenizers<0.23' pocket-tts@4.0.1 serve --host 0.0.0.0 --default-voice ${VOICE:-michael}
     environment:
       UV_CACHE_DIR: /cache/uv
       HF_HOME: /cache/hf

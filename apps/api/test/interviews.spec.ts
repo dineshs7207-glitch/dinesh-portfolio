@@ -157,6 +157,7 @@ describe('interviews', () => {
     // Money, and running something on the page, are never left to it.
     ai.calls = [];
     expect((await ask(id, 'What salary do you want?', { spoken: true })).text).toBe(answerText('private'));
+    expect((await ask(id, 'Can you start on Monday?', { spoken: true })).last.source).toBe('prepared');
     expect((await ask(id, 'Show me the payments demo', { spoken: true })).text).toBe(shows.find((show) => show.id === showIdOf('state-of-ny'))!.text);
     expect(ai.calls).toHaveLength(0);
     ai.failAfter = 0;

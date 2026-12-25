@@ -26,6 +26,8 @@ services:
       # The free model and voice in deploy/ai.yml. While they aren't running, he uses his prepared answers.
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:e2b}
+      # More threads than deploy/ai.yml gives it processors makes the model several times slower.
+      OLLAMA_THREADS: ${OLLAMA_THREADS:-3}
       VOICE_URL: ${VOICE_URL:-http://voice:8000}
       AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-500}
       QUESTIONS_PER_10_MIN: ${QUESTIONS_PER_10_MIN:-20}

@@ -1,6 +1,6 @@
 /**
  * Asks a model on Ollama what recruiters ask, with his real instructions, and times it together with the voice.
- * Build packages/profile first. OLLAMA_URL and VOICE_URL say where they run: node scripts/talk-check.mjs gemma4:e2b llama3.2:3b
+ * Build packages/profile first. OLLAMA_URL and VOICE_URL say where they run: node scripts/talk-check.mjs gemma4:e2b@3 llama3.2:3b@2 (@ sets the threads)
  */
 import { createRequire } from 'node:module';
 const { talkPrompt, fitToSay, sentencesIn } = createRequire(import.meta.url)('../packages/profile');
@@ -9,7 +9,7 @@ const VOICE = process.env.VOICE_URL;
 const talks = [
   ['Hey, how is it going today?', 'So what are you working on these days?', 'Nice, what was the hardest part of that?', 'And what did it change for them?'],
   ['Did you ever work at Google?', 'What do you do for fun?', 'Do you know Java?', 'Who won the cricket match yesterday?', 'Why should we hire you?'],
-  ['How many years have you used React?', 'Tell me about the café website', 'Where did you study?', 'Can you start on Monday?'],
+  ['How many years have you used React?', 'Tell me about the café website', 'Where did you study?', 'What would your team say about you?'],
 ];
 const seconds = (since) => `${((Date.now() - since) / 1000).toFixed(1)}s`;
 const speak = async (text) => {
@@ -18,8 +18,9 @@ const speak = async (text) => {
 };
 
 if (VOICE) for (let i = 0; i < 100; i++) if (await fetch(`${VOICE}/health`).then((r) => r.ok, () => false)) break; else await new Promise((r) => setTimeout(r, 3000));
-for (const model of process.argv.slice(2)) {
-  console.log(`MODEL ${model}`, (await (await fetch(`${OLLAMA}/api/pull`, { method: 'POST', body: JSON.stringify({ model, stream: false }) })).text()).slice(0, 80));
+for (const choice of process.argv.slice(2)) {
+  const [model, threads] = choice.split('@');
+  console.log(`MODEL ${choice}`, (await (await fetch(`${OLLAMA}/api/pull`, { method: 'POST', body: JSON.stringify({ model, stream: false }) })).text()).slice(0, 80));
   for (const questions of talks) {
     const messages = [{ role: 'system', content: talkPrompt }];
     for (const content of questions) {
@@ -27,7 +28,7 @@ for (const model of process.argv.slice(2)) {
       const asked = Date.now();
       const response = await fetch(`${OLLAMA}/api/chat`, {
         method: 'POST',
-        body: JSON.stringify({ model, messages, stream: true, think: false, keep_alive: '5m', options: { num_ctx: 4096, num_predict: 110, temperature: 0.6, repeat_penalty: 1.1 } }),
+        body: JSON.stringify({ model, messages, stream: true, think: false, keep_alive: '5m', options: { num_ctx: 4096, num_predict: 110, temperature: 0.6, repeat_penalty: 1.1, num_thread: Number(threads) || undefined } }),
       });
       const said = [];
       const dropped = [];

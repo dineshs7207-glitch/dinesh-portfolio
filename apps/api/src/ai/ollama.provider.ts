@@ -68,7 +68,7 @@ export class OllamaProvider extends AnswerProvider implements OnApplicationBoots
         stream: true,
         think: false,
         keep_alive: -1,
-        options: { num_ctx: 4096, num_predict: length, temperature: 0.6, repeat_penalty: 1.1 },
+        options: { num_ctx: 4096, num_predict: length, temperature: 0.6, repeat_penalty: 1.1, num_thread: this.config.ollama.threads },
       },
       signal,
     );

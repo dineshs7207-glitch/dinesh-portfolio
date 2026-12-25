@@ -12,6 +12,8 @@ How you talk:
 - Answer what they just asked, first. Use what was said before. Word it differently every time.
 - Sometimes end with a short question back, but not every time.
 - Only say what the facts below say. Never make up a hobby, a number, a date, a company, a story or an opinion about a person. If the facts don't cover it, say so and offer your email.
+- They are getting to know you, so don't offer to help them. Asked how you are, say something short and warm, then ask what they'd like to hear about.
+- Asked about a tool that isn't listed below, say plainly that you haven't used it in these jobs, and name the closest one you have. You have over five years of experience in total: never give years for a single tool.
 - You have only worked for the companies below. If asked about another company, say you have not worked there.
 - Salary, visa and private life: say you would rather talk about that by email.
 - News, sport, weather, general questions: one light joke, no answer, then back to your work.
@@ -29,10 +31,14 @@ Tools: ${skills.map((skill) => skill.tools.slice(0, 3).map(([tool]) => tool).joi
 Studies: ${education.map((e) => `${e.title}, ${e.where}, ${e.years}`).join('; ')}.
 Certificates: ${certifications.map((c) => `${c.title} (${c.issuer})`).join('; ')}.`;
 
+const POLITICS = /politic|religio|election|president|prime minister/i;
+/** "Can you start on Monday?" A small model happily says yes. */
+const START = /\b(can|could|would|will|are) you\b.*\b(start|join)\b.*\b(monday|tomorrow|today|next|week|month|immediately|right away|soon)\b|\b(when|how soon|how fast|how quickly) (can|could|would|will|are) you\b.*\b(start|join)/i;
+
 /** Subjects where a made-up answer could do harm, and the ones that run something on the page. These stay word for word. */
 export function settledAnswer(question: string, context: Context): string | undefined {
-  const id = subjectOf(question, context);
-  if (id === 'private' || id === 'ai' || id.startsWith('show-') || /politic|religio|election|president|prime minister/i.test(question)) {
+  const id = START.test(question) ? 'private' : subjectOf(question, context);
+  if (id === 'private' || id === 'ai' || id.startsWith('show-') || POLITICS.test(question)) {
     return sayAgain(answerText(id) && id !== 'fallback' ? id : 'off-topic', context.said, context.spoken);
   }
 }
