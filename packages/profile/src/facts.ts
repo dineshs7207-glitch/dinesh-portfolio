@@ -145,7 +145,7 @@ export const projects: Project[] = [
     ],
     try: {
       kind: 'site',
-      url: 'https://dineshs7207-glitch.github.io/BetweenUs/',
+      url: 'https://betweenus.dineshrevanths.tech/',
       source: 'https://github.com/dineshs7207-glitch/BetweenUs',
       image: '/projects/betwen-us.jpg',
       film: '/projects/betwen-us.mp4',
@@ -325,7 +325,7 @@ export const projects: Project[] = [
     try: {
       kind: 'app',
       src: '/apps/nexora/index.html',
-      url: 'https://dineshs7207-glitch.github.io/NexoraCRM/',
+      url: 'https://crm.dineshrevanths.tech/',
       source: 'https://github.com/dineshs7207-glitch/NexoraCRM',
       image: '/projects/nexora.webp',
       hint: 'Sample data. The live one is by invitation.',
@@ -367,7 +367,7 @@ export const projects: Project[] = [
     try: {
       kind: 'app',
       src: '/apps/balam/index.html',
-      url: 'https://dineshs7207-glitch.github.io/balam-app/',
+      url: 'https://balam.dineshrevanths.tech/',
       image: '/projects/balam.webp',
       phone: true,
       hint: 'Sign-in is off here. What you do stays in this browser.',

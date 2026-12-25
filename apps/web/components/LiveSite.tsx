@@ -28,7 +28,7 @@ export function LiveSite({ site, title, film }: { site: Live | App; title: strin
   return (
     <div className="live" data-kind={site.kind}>
       <div className="toolbar">
-        <span className="address">{site.url.replace('https://', '')}</span>
+        <span className="address">{site.url.replace(/^https:\/\/|\/$/g, '')}</span>
         <button type="button" className="round" aria-label="Desktop size" aria-pressed={!phone} onClick={() => setView('desktop')}><DesktopSizeIcon /></button>
         <button type="button" className="round" aria-label="Phone size" aria-pressed={phone} onClick={() => setView('phone')}><PhoneSizeIcon /></button>
         <a className="round" href={site.url} target="_blank" rel="noreferrer" aria-label={`Open the ${app ? 'app' : 'website'} in a new tab`}><OpenIcon /></a>

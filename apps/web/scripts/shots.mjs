@@ -8,7 +8,7 @@ import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
 
 const SITE = process.env.SITE_URL ?? 'http://localhost:3000';
-const CAFE = process.env.CAFE_URL ?? 'https://dineshs7207-glitch.github.io/BetweenUs/';
+const CAFE = process.env.CAFE_URL ?? 'https://betweenus.dineshrevanths.tech/';
 const OUT = fileURLToPath(new URL('../public/shots/', import.meta.url));
 const only = process.argv.slice(2);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

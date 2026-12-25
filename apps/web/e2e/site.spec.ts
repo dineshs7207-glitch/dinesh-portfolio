@@ -57,7 +57,7 @@ const skipGreeting = (page: Page) => page.getByRole('button', { name: 'Jump in' 
 test.beforeEach(async ({ page }) => {
   await fakeSpeech(page);
   // The live project is a real website; the tests must not depend on it.
-  await page.route('https://dineshs7207-glitch.github.io/**', (route) => route.fulfill({ contentType: 'text/html', body: '<button onclick="this.textContent=\'Tapped\'">Tap me</button>' }));
+  await page.route('https://*.dineshrevanths.tech/**', (route) => route.fulfill({ contentType: 'text/html', body: '<button onclick="this.textContent=\'Tapped\'">Tap me</button>' }));
   page.on('pageerror', (error) => { throw error; });
 });
 
