@@ -40,7 +40,12 @@ def model():
             vocab_json=part("vocab.json"), token_scores_json=part("token_scores.json")))))
 
 
-def sound_of(film):
+def sound_of(films):
+    """One film, or more of them joined with a plus."""
+    return np.concatenate([sound_in(film) for film in films.split("+")])
+
+
+def sound_in(film):
     """The sound of a film, without the quiet at both ends."""
     with av.open(io.BytesIO(fetch(f"{FILMS}/{film}.mp4"))) as file:
         to = av.AudioResampler(format="flt", layout="mono", rate=RATE)
@@ -60,9 +65,10 @@ class Voice:
         self.tts, self.lock = model(), threading.Lock()
         self.like(film, steps)
 
-    def like(self, film, steps):
+    def like(self, film, steps, **extra):
         self.how = sherpa.GenerationConfig()
         self.how.reference_audio, self.how.reference_sample_rate, self.how.num_steps = sound_of(film), RATE, steps
+        self.how.extra = {"max_reference_audio_len": 30, "seed": 7, **extra}
 
     def say(self, text):
         with self.lock:

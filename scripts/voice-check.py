@@ -28,9 +28,9 @@ for line in LINES:
     old.append(np.frombuffer(wav[44:], np.int16).astype(np.float32) / 32768)
 print("OLD voice against him", round(float(like(old)), 2), flush=True)
 made = v.Voice()
-for film in ("greeting", "about", "strengths", "experience"):
-    for steps in (1, 2, 4):
-        made.like(film, steps); made.say("Hello there.")
+for film in ("greeting", "about", "strengths", "greeting+about", "strengths+experience+about"):
+    for steps, extra in ((2, {}), (5, {}), (5, {"temperature": 0.4})):
+        made.like(film, steps, **extra); made.say("Hello there.")
         began = time.time(); sounds = [made.say(line) for line in LINES]; took = time.time() - began
         seconds = sum(map(len, sounds)) / v.RATE
-        print("NEW", film, "steps", steps, "like him", round(float(like(sounds)), 2), f"{took:.1f}s for {seconds:.1f}s", "|", " / ".join(map(heard, sounds)), flush=True)
+        print("NEW", film, "steps", steps, extra, "like him", round(float(like(sounds)), 2), f"{took:.1f}s for {seconds:.1f}s", "|", " / ".join(map(heard, sounds)), flush=True)
