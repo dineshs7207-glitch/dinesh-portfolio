@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { answerIdOf, answerText, commandOf, interruption, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows, thinking, thinkingFor, sentencesIn, guidedAnswer, notesFor, projects, stopsNow, walks, lineKey, lineOf, mend, bestHeard, openingsUsed, saidBefore, asksTooMuch, mayAsk, settledAnswer } from '@portfolio/profile';
+import { answerIdOf, answerText, commandOf, interruption, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows, thinking, thinkingFor, sentencesIn, guidedAnswer, notesFor, projects, stopsNow, walks, lineKey, lineOf, mend, bestHeard, openingsUsed, fitToSay, saidBefore, asksTooMuch, mayAsk, settledAnswer } from '@portfolio/profile';
 import request from 'supertest';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -377,6 +377,9 @@ describe('talking with him', () => {
     for (const fine of ['are you satisfied with it', 'the location of the office', 'take stock of it', 'she was certified']) expect(mend(fine)).toBe(fine);
     expect(answerIdOf(asked('open the kitchen')!)).toBe('which-place');
     expect(asked('open something interesting')).toBeUndefined();
+    for (const made of ['The owners really loved how it felt.', 'They usually say I keep things clean.']) expect(fitToSay(made)).toBe('');
+    for (const true_ of ['People still approve the hard cases.', 'I like how it turned out.', 'People can order in two taps.']) expect(fitToSay(true_)).toBe(true_);
+    expect(answerIdOf(settledAnswer('Did the owners like it?', { spoken: true, viewing: 'betwen-us' })!)).toBe('not-known');
     for (const jumble of ['table seven green running', 'purple monkey seven dish', 'floor window eating sixteen paper', 'uh the thing with']) expect([jumble, answerIdOf(asked(jumble) ?? '')]).toEqual([jumble, 'say-again']);
     for (const fine of ['that is really cool', 'I run a small bakery', 'my name is Ramesh', 'sounds good to me', 'what about scaling', 'and after that', 'is it raining there', 'tell me something nice', 'explain the retry thing', 'why Node']) expect([fine, asked(fine)]).toEqual([fine, undefined]);
     const first = asked('blue the for carrot when')!;

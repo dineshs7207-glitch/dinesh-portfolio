@@ -94,7 +94,8 @@ const notMine = OTHERS.filter((tool) => !new RegExp(`(?<![\\w.])${plain(tool)}(?
 /** Subjects where a made-up answer could do harm, and the ones that run something on the page. These stay word for word. */
 export function settledAnswer(question: string, context: Context): string | undefined {
   const id = START.test(question) ? 'private' : subjectOf(question, context);
-  if ((id === 'not-known' || id === 'fallback') && (PERSONAL.test(question) || OPINION.test(question))) return sayAgain('not-known', context.said, context.spoken);
+  // With a project open, "did the owners like it" is about that project, and still nothing he can know.
+  if (OPINION.test(question) || ((id === 'not-known' || id === 'fallback') && PERSONAL.test(question))) return sayAgain('not-known', context.said, context.spoken);
   if (id === 'fallback' && NOISE.test(question)) return pardon(context.said);
   if (id === 'fallback' && jumbled(question)) return pardon(context.said);
   if (id === 'fallback' && NOWHERE.test(mend(question).trim())) return sayAgain('which-place', context.said);
@@ -121,6 +122,7 @@ export function notesFor(question: string, viewing?: string): string {
   if (/\b(team|colleagues?|boss|manager)\b.*\b(say|think|describe)\b/i.test(question)) return '[You cannot speak for them. Say what you do in a team: mentor other engineers in code reviews.]';
   const id = projectMeant(question) ?? viewing;
   const project = projects.find((item) => item.id === id);
+  if (/\bhow (long|many (days|weeks|months|hours))\b(?!.*\bexperience\b)/i.test(question)) return `[They ask how long ${project ? project.company : 'it'} took. You don't have a number for that. Say so in a light way, then tell what took the most care.]`;
   if (!project) return '';
   const notes = looksFor.filter(([asked]) => asked.test(question)).slice(0, 2).flatMap(([, tell]) => tell(project));
   // What shares a word with the question comes first: "can I use it without an account?"
@@ -133,6 +135,9 @@ export function notesFor(question: string, viewing?: string): string {
 }
 for (const project of projects) for (const number of numbers(JSON.stringify([project.about, project.did, project.stats, project.stack, project.flow]))) known.add(number);
 
+/** "The owners really loved it", "they usually say I": praise that nobody has given. */
+const PRAISE = /\b(they|everyone|everybody|people|the (team|teams|owners?|clients?|customers?|users?|boss|managers?)|my (team|boss|managers?|colleagues))\b (\w+ly |all |always |often |would |'d |also )*(say|said|love[ds]?|like[ds]? (it|how|the|that)|told me|praised?|appreciate[ds]?|were (so |very |really )?(happy|pleased|thrilled|impressed))\b/i;
+
 /** One sentence as he may say it, or '' when it holds something that is not in his facts. */
 export function fitToSay(sentence: string, question = ''): string {
   const text = sentence
@@ -141,6 +146,7 @@ export function fitToSay(sentence: string, question = ''): string {
     .replace(/\s+/g, ' ')
     .trim();
   if (!/\p{L}/u.test(text) || /[$€£₹]|\b(dollars|per year|per hour|annually)\b/i.test(text)) return '';
+  if (PRAISE.test(text)) return '';
   const allowed = new Set(numbers(question));
   return numbers(text).every((number) => known.has(number) || allowed.has(number)) ? text : '';
 }
