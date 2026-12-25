@@ -29,7 +29,7 @@ for line in LINES:
 print("OLD voice against him", round(float(like(old)), 2), flush=True)
 made = v.Voice()
 for film in ("greeting", "about", "strengths", "greeting+about", "strengths+experience+about"):
-    for steps, extra in ((2, {}), (5, {}), (5, {"temperature": 0.4})):
+    for steps, extra in ((2, {}), (8, {}), (4, {"temperature": "0.4"}), (4, {"temperature": "0.4", "seed": "3"})):
         made.like(film, steps, **extra); made.say("Hello there.")
         began = time.time(); sounds = [made.say(line) for line in LINES]; took = time.time() - began
         seconds = sum(map(len, sounds)) / v.RATE

@@ -68,7 +68,7 @@ class Voice:
     def like(self, film, steps, **extra):
         self.how = sherpa.GenerationConfig()
         self.how.reference_audio, self.how.reference_sample_rate, self.how.num_steps = sound_of(film), RATE, steps
-        self.how.extra = {"max_reference_audio_len": 30, "seed": 7, **extra}
+        self.how.extra = {"max_reference_audio_len": "30", "seed": "7", **extra}
 
     def say(self, text):
         with self.lock:
