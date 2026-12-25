@@ -1,4 +1,5 @@
 import { hasOwnCamera, idleFilm, partsOf, type Part } from '@portfolio/profile';
+import { lipsFor, talkingFilm, type Piece } from './lips';
 
 const FADE = 260;
 /** A moment of nothing, played from the visitor's tap so that phones let his voice through later. */
@@ -65,13 +66,14 @@ class Player {
     if (!media || media.paused) return;
     media.pause();
     this.talking = media;
+    if (this.mimic) this.idle();
   }
   release() {
     this.free?.();
     this.held = this.free = undefined;
     const media = this.talking;
     this.talking = undefined;
-    if (media && (this.hush || this.finish)) void media.play().catch(() => undefined);
+    if (media && (this.hush || this.finish)) void media.play().then(() => this.mimic?.()).catch(() => undefined);
   }
 
   subscribe = (listener: () => void) => {
@@ -90,7 +92,10 @@ class Player {
     this.build();
     this.slots.push(slot);
     this.place();
-    if (!this.finish && (!this.front || this.front.paused)) this.idle();
+    if (!this.finish && (!this.front || this.front.paused)) {
+      if (this.mimic) this.mimic();
+      else this.idle();
+    }
     return () => {
       this.slots.splice(this.slots.indexOf(slot), 1);
       this.place();
@@ -111,7 +116,9 @@ class Player {
       return video;
     });
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && !this.finish) this.idle();
+      if (document.hidden || this.finish) return;
+      if (this.mimic) this.mimic();
+      else this.idle();
     });
   }
 
@@ -119,9 +126,10 @@ class Player {
     const slot = this.slots.at(-1);
     if (!slot) {
       if (this.silent) this.stop();
-      if (this.finish) document.body.append(this.box!); // between two pictures he keeps talking, out of sight
+      const talks = Boolean(this.finish ?? this.mimic);
+      if (talks) document.body.append(this.box!); // between two pictures he keeps talking, out of sight
       else this.box!.remove();
-      this.box!.hidden = Boolean(this.finish);
+      this.box!.hidden = talks;
       return;
     }
     this.box!.hidden = false;
@@ -135,6 +143,7 @@ class Player {
   unlock() {
     this.build();
     this.voice ??= new Audio();
+    this.learn();
     try {
       this.volume = Number(localStorage.getItem('volume') ?? 1) || 1; // he is never silent when a call begins
     } catch {
@@ -197,6 +206,63 @@ class Player {
       })
       .catch(() => live() && this.rest());
   }
+
+  /** The film in which he only talks, kept at hand during a call so that any moment of it is there at once. */
+  private talkative = talkingFilm;
+  private learnt = false;
+  private learn() {
+    if (this.learnt) return;
+    this.learnt = true;
+    fetch(talkingFilm)
+      .then((response) => (response.ok ? response.blob() : Promise.reject(new Error())))
+      .then((film) => (this.talkative = URL.createObjectURL(film)))
+      .catch(() => (this.learnt = false));
+  }
+
+  /** Puts a piece of that film behind the one on show, ready to begin. */
+  private async cue(at: number) {
+    const next = this.videos.find((video) => video !== this.front)!;
+    if (next.src !== new URL(this.talkative, location.href).href) next.src = this.talkative;
+    next.onended = next.ontimeupdate = next.onerror = null;
+    next.muted = true;
+    next.pause();
+    await new Promise<void>((resolve) => {
+      const ready = () => (next.removeEventListener('seeked', ready), resolve());
+      next.addEventListener('seeked', ready);
+      setTimeout(ready, 900);
+      next.currentTime = at;
+    });
+    this.frame(next, 1.06, 50, true);
+    return next;
+  }
+
+  /** His face for a voice that was never filmed: his mouth opens and closes with the sound. */
+  private async mime(voice: HTMLAudioElement, pieces: Piece[], ready?: () => void) {
+    if (!this.slots.length) return ready?.();
+    const run = ++this.run;
+    const live = () => run === this.run;
+    for (const [i, { start, at }] of pieces.entries()) {
+      if (i + 1 < pieces.length && voice.currentTime > pieces[i + 1].start - 0.1) continue; // he is past that already
+      const next = await this.cue(at + Math.max(0, voice.currentTime - start));
+      ready?.();
+      while (live() && (voice.paused || voice.currentTime < start - 0.04)) await new Promise((resolve) => setTimeout(resolve, 12));
+      if (!live()) return;
+      const late = voice.currentTime - start + at - next.currentTime;
+      if (late > 0.12) next.currentTime += late;
+      const before = this.front;
+      this.front = next;
+      next.dataset.on = 'true';
+      void next.play().catch(() => undefined);
+      if (before && before !== next) {
+        delete before.dataset.on;
+        await new Promise((resolve) => setTimeout(resolve, FADE)); // it is still fading, so it cannot be the next one yet
+        if (!live()) return;
+        before.pause();
+      }
+    }
+  }
+  /** Goes on with it from where the voice is now. */
+  private mimic?: () => void;
 
   /** Back to the photo underneath. */
   private rest() {
@@ -263,12 +329,14 @@ class Player {
     return true;
   }
 
-  /** Says something nobody has filmed: his voice, while the picture shows him listening and moving. */
+  /** Says something nobody has filmed: his voice, with his mouth moving to it. */
   async speak(sound: Blob, onStart: () => void, onTime?: (share: number) => void): Promise<boolean> {
     this.finishNow();
     const voice = (this.voice ??= new Audio());
     const run = ++this.spoken;
+    this.hush?.();
     const address = URL.createObjectURL(sound);
+    voice.pause();
     voice.src = address;
     voice.ontimeupdate = () => run === this.spoken && voice.duration && onTime?.(voice.currentTime / voice.duration);
     let hushed = false as boolean;
@@ -277,11 +345,22 @@ class Player {
         hushed = true;
         this.hush = undefined;
         if (run === this.spoken) voice.pause();
+        if (this.mimic) {
+          this.mimic = undefined;
+          this.idle();
+        }
         resolve(true);
       };
       voice.onended = () => this.hush?.();
-      voice.onerror = () => resolve(false);
+      voice.onerror = () => (this.hush?.(), resolve(false));
     });
+    this.build();
+    const pieces = await lipsFor(sound);
+    if (!hushed && pieces?.length) {
+      this.mimic = () => void this.mime(voice, pieces);
+      // His mouth and his voice begin together, but nobody waits long for a picture.
+      await Promise.race([new Promise<void>((resolve) => void this.mime(voice, pieces, resolve)), new Promise((resolve) => setTimeout(resolve, 450))]);
+    }
     if (this.held) await this.held;
     if (hushed) return ended;
     voice.volume = this.volume;
@@ -290,7 +369,7 @@ class Player {
       await voice.play();
       onStart();
     } catch {
-      if (this.hush) return false;
+      if (this.hush) return this.hush(), false;
     }
     return ended.finally(() => URL.revokeObjectURL(address));
   }

@@ -17,7 +17,7 @@ NAME = "sherpa-onnx-pocket-tts-int8-2026-01-26"
 MODEL = f"https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/{NAME}.tar.bz2"
 FILMS = os.environ.get("FILMS", "http://web:3000/films")
 FILM = os.environ.get("FILM", "greeting")
-STEPS = int(os.environ.get("STEPS", "2"))
+STEPS = int(os.environ.get("STEPS", "4"))
 
 
 def fetch(url):
@@ -53,7 +53,7 @@ def sound_in(film):
     return trim(np.concatenate(pieces))
 
 
-def trim(sound, keep=0.06):
+def trim(sound, keep=0.1):
     loud = np.flatnonzero(np.abs(sound) > 0.012)
     if not len(loud):
         return sound
@@ -68,14 +68,20 @@ class Voice:
     def like(self, film, steps, **extra):
         self.how = sherpa.GenerationConfig()
         self.how.reference_audio, self.how.reference_sample_rate, self.how.num_steps = sound_of(film), RATE, steps
-        self.how.extra = {"max_reference_audio_len": "30", "seed": "7", **extra}
+        self.how.extra = {"max_reference_audio_len": "30", "temperature": "0.4", "seed": "3", **extra}
 
     def say(self, text):
         with self.lock:
             made = self.tts.generate(text, self.how)
         sound = trim(np.asarray(made.samples, dtype=np.float32))
         top = float(np.abs(sound).max(initial=0))
-        return sound * min(3.0, 0.8 / top) if top else sound
+        # As loud as he is in his films, so that nobody has to reach for the volume between two sentences.
+        return sound * min(4.0, 0.97 / top, loudness(self.how.reference_audio) / loudness(sound)) if top else sound
+
+
+def loudness(sound):
+    sound = np.asarray(sound)
+    return float(np.sqrt(np.mean(sound[np.abs(sound) > 0.01] ** 2))) or 1.0
 
 
 def serve(voice):

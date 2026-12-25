@@ -68,16 +68,17 @@ class Fillers {
       /* then he thinks in silence */
     }
   }
-  pick(kind: Thinking) {
-    const ready = thinking[kind].filter((text) => this.sounds.has(text));
+  /** One he has not used yet while thinking about this. */
+  pick(kind: Thinking, used: string) {
+    const ready = thinking[kind].filter((text) => this.sounds.has(text) && !used.includes(text));
     if (!ready.length) return;
     const text = fresh(`thinking-${kind}`, ready);
     return { text, sound: this.sounds.get(text)! };
   }
 }
 const fillers = new Fillers();
-/** How long he is quiet before each filler, in ms. People leave a short gap too, and a quick answer needs no filler. */
-const QUIET_FOR = [450, 900, 1800];
+/** How long he is quiet before the first filler and between two of them, in ms: a breath, never a silence that sounds like loading. */
+const QUIET_FOR = [280, 380, 520];
 
 /** He says who he is on the first call after the page has loaded, and never again. */
 let introduced = false;
@@ -304,13 +305,13 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
     mute.current = false;
     setMuted(false);
     setPhase('calling');
-    /** Fills the time until something is ready, without ever talking over it or going on and on. */
+    /** Fills the time until something is ready, for as long as it takes, without ever talking over it. */
     const fill = async (ready: Promise<unknown>, kinds: Thinking[], given = () => false) => {
       let there = false;
       const over = ready.then(() => undefined, () => undefined).then(() => void (there = true));
-      for (const [i, kind] of kinds.entries()) {
-        await Promise.race([over, pause(QUIET_FOR[i])]);
-        const filler = !there && live() && !given() && !paused.current && fillers.pick(kind);
+      for (let i = 0; ; i++) {
+        await Promise.race([over, pause(QUIET_FOR[Math.min(i, 2)])]);
+        const filler = !there && live() && !given() && !paused.current && (fillers.pick(i < kinds.length ? kinds[i] : 'more', murmur.current) || fillers.pick('pause', murmur.current));
         if (!filler) break;
         murmur.current += ` ${filler.text}`;
         await player.speak(filler.sound, () => setCaption({ who: 'dinesh', text: filler.text }));
@@ -525,7 +526,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
           interrupt();
           player.stop();
         });
-        await Promise.race([Promise.all([fill(ready, [thinkingFor(question), 'more', 'more'], () => !!whole), mood && face.show(mood)]), interrupted]);
+        await Promise.race([Promise.all([fill(ready, [thinkingFor(question)], () => !!whole), mood && face.show(mood)]), interrupted]);
         thinkingNow.current = false;
         if (whole && live()) {
           // They had not finished: he forgets his answer and hears them out.

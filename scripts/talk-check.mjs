@@ -17,6 +17,9 @@ const talks = [
   ['', 'table seven green running', 'purple monkey seven dish', 'that is really cool', 'I run a small bakery', 'is it raining there', 'floor window eating sixteen paper'],
   ['', 'open the kitchen', 'what about scaling', 'my name is Ramesh', 'clouds he would running fast tree', 'sounds good to me', 'tell me something interesting'],
   ['vialto', 'explain the retry thing', 'and after that', 'cheese laptop is when banana goes', 'who checks it at the end'],
+  ['', 'so the thing you did for like the, um, tax people', 'which one it is most hard', 'you know the cloud or no', 'and money, like how many customer', 'umm and the other one'],
+  ['betwen-us', 'this for real shop or', 'how many days it', 'why the red', 'phone also it works'],
+  ['', 'what you are good', 'can you like, the python and all', 'team how big was the', 'pizza sky talking under blue door'],
   ['', 'Hi, I am Priya, I hire for a bank.', 'Tell me about your payments work', 'Tell me about your payments work', 'What is your shoe size?', 'Do you have a dog?', 'blue the for carrot when'],
 ];
 const seconds = (since) => `${((Date.now() - since) / 1000).toFixed(1)}s`;

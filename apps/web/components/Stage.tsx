@@ -5,6 +5,7 @@ import { player } from '@/lib/player';
 import { cardInFront, lately, pointedAt } from '@/lib/at-hand';
 import { press, pressNamed, slide } from '@/lib/press';
 import { brake, changePace, glideTo, glideToElement, halt, justScrolled, pageEnd, scroll } from '@/lib/scroller';
+import { conjure } from '@/lib/conjure';
 import { softly } from '@/lib/softly';
 import { voiceOf } from '@/lib/voice';
 import { useCall } from '@/lib/use-call';
@@ -86,7 +87,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
         arrived.current = resolve;
         setTimeout(resolve, 8000); // never leave the visitor waiting on a picture of the last page
       });
-      await softly(async () => {
+      await (href.includes('project=') ? conjure : softly)(async () => {
         setHeading(href);
         setPopup({ name: null });
         router.push(href);
@@ -126,8 +127,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
       else endTour();
       if (where !== address) {
         const change = () => window.history[place.project || place.detail ? 'pushState' : 'replaceState'](null, '', address);
-        // From one open project to another the picture melts; the first one slides up by itself.
-        if (place.project && query.has('project')) await softly(change);
+        if (place.project && place.project !== query.get('project')) await conjure(change);
         else change();
       }
       if (place.part) showPart(place.part);
@@ -397,7 +397,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
             if (query.has('project')) {
               lately.opening = id;
               endTour();
-              void softly(() => window.history.replaceState(null, '', `${path}?project=${id}`));
+              void conjure(() => window.history.replaceState(null, '', `${path}?project=${id}`));
             } else show({ label: '', project: id });
             return talkingTo; // on a call he says which one it is
           }

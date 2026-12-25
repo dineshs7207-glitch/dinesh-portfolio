@@ -377,6 +377,8 @@ describe('talking with him', () => {
     for (const fine of ['are you satisfied with it', 'the location of the office', 'take stock of it', 'she was certified']) expect(mend(fine)).toBe(fine);
     expect(answerIdOf(asked('open the kitchen')!)).toBe('which-place');
     expect(asked('open something interesting')).toBeUndefined();
+    for (const jumble of ['table seven green running', 'purple monkey seven dish', 'floor window eating sixteen paper', 'uh the thing with']) expect([jumble, answerIdOf(asked(jumble) ?? '')]).toEqual([jumble, 'say-again']);
+    for (const fine of ['that is really cool', 'I run a small bakery', 'my name is Ramesh', 'sounds good to me', 'what about scaling', 'and after that', 'is it raining there', 'tell me something nice', 'explain the retry thing', 'why Node']) expect([fine, asked(fine)]).toEqual([fine, undefined]);
     const first = asked('blue the for carrot when')!;
     expect(first).toMatch(/^Sorry, can you repeat/);
     expect(answerIdOf(asked('blue the for carrot when', [first])!)).toBe('say-again-help');

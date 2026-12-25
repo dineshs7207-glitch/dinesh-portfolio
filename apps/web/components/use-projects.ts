@@ -3,7 +3,7 @@ import { projects } from '@portfolio/profile';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { lately } from '@/lib/at-hand';
-import { softly } from '@/lib/softly';
+import { conjure } from '@/lib/conjure';
 
 /** The open project is in the address, so it can be shared and the back button closes it. */
 export function useProjects() {
@@ -24,13 +24,13 @@ export function useProjects() {
     project: projects[index],
     open: (next: string) => {
       pushed.current = true;
-      window.history.pushState(null, '', address(next));
+      void conjure(() => window.history.pushState(null, '', address(next)));
     },
     close: () => {
       if (pushed.current) window.history.back();
       else window.history.replaceState(null, '', address(null));
       pushed.current = false;
     },
-    step: (by: number) => softly(() => window.history.replaceState(null, '', address(projects[(index + by + projects.length) % projects.length].id))),
+    step: (by: number) => conjure(() => window.history.replaceState(null, '', address(projects[(index + by + projects.length) % projects.length].id))),
   };
 }

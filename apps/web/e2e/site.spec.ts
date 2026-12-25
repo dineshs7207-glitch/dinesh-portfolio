@@ -142,6 +142,45 @@ test('a call goes back and forth until the visitor hangs up', async ({ page }) =
   await expect(page.locator('.log .q')).toHaveCount(2);
 });
 
+test('told to open one project and then another, he says so with his mouth moving, and each opens like magic', async ({ page, isMobile }) => {
+  test.slow();
+  // Four seconds that rise and fall like speech.
+  const rate = 12_000;
+  const sound = Buffer.alloc(44 + rate * 4 * 2);
+  sound.write('RIFF', 0, 'latin1'); sound.writeUInt32LE(sound.length - 8, 4); sound.write('WAVEfmt ', 8, 'latin1');
+  [[16, 4], [1, 2], [1, 2], [rate, 4], [rate * 2, 4], [2, 2], [16, 2]].reduce((at, [value, size]) => sound.writeUIntLE(value, at, size), 16);
+  sound.write('data', 36, 'latin1'); sound.writeUInt32LE(rate * 8, 40);
+  for (let i = 0; i < rate * 4; i++) sound.writeInt16LE(Math.round(9000 * Math.sin(i / 9) * Math.max(0, Math.sin(i / 1500)) + 3000 * Math.sin(i / 2.3)), 44 + i * 2);
+  await page.route('**/api/interviews/speech/**', (route) => route.fulfill({ contentType: 'audio/wav', body: sound }));
+  await page.route('**/api/interviews/speech/thinking', (route) => route.fulfill({ json: [] }));
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.faces = [];
+    w.magic = 0;
+    const start = document.startViewTransition?.bind(document);
+    if (start) document.startViewTransition = ((change: any) => { if (document.documentElement.dataset.magic === 'now') w.magic++; return start(change); }) as any;
+    const play = HTMLAudioElement.prototype.play;
+    HTMLAudioElement.prototype.play = function (this: HTMLAudioElement) { if (this.src.startsWith('blob:')) w.voice = this; return play.call(this); };
+    setInterval(() => {
+      const film = document.querySelector<HTMLVideoElement>('#call .film [data-on]');
+      if (w.voice && !w.voice.paused && w.voice.currentTime > 0.5 && w.voice.currentTime < 3.6) w.faces.push({ talks: !!film?.src.startsWith('blob:') && !film.paused, muted: film?.muted });
+    }, 60);
+  });
+  await page.goto('/');
+  await willHear(page, 'open the café project', 'open Balam project');
+  await page.getByRole('button', { name: 'Call me now' }).click();
+  if (!isMobile) await page.locator('#call').getByRole('button', { name: 'Jump in' }).click();
+  await expect(page).toHaveURL(/project=betwen-us/, { timeout: 40_000 });
+  await expect(page).toHaveURL(/project=balam/, { timeout: 40_000 });
+  await expect(page.locator('.project .readme h2')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as any).faces.length), { timeout: 20_000 }).toBeGreaterThan(50);
+  const faces = await page.evaluate(() => (window as any).faces as { talks: boolean; muted: boolean }[]);
+  expect(faces.every(({ muted }) => muted)).toBe(true); // only one voice at a time
+  expect(faces.filter(({ talks }) => talks).length / faces.length).toBeGreaterThan(0.8);
+  expect(await page.evaluate(() => (window as any).magic)).toBe(2);
+  await expect(page.locator('.sparks')).toHaveCount(0);
+});
+
 test('with the free model he says each new sentence aloud, and shows what it is about', async ({ page, isMobile }) => {
   const sound = Buffer.alloc(44 + 16_000); // one second of silence
   sound.write('RIFF', 0, 'latin1'); sound.writeUInt32LE(sound.length - 8, 4); sound.write('WAVEfmt ', 8, 'latin1');
@@ -300,6 +339,10 @@ test('projects open beside something to try, and the back button closes them', a
   await page.getByRole('button', { name: /^Open project/ }).first().click();
   await expect(sheet.getByRole('heading', { level: 2 })).toHaveText('A café website that moves as you scroll');
   await expect(page).toHaveURL('/?project=betwen-us');
+  // A tap while the light is still growing finishes it at once.
+  await page.mouse.click(5, 5);
+  await expect(page.locator('html')).toHaveAttribute('data-magic', 'done', { timeout: 900 });
+  await expect(sheet).toBeVisible();
   await tryIt();
   await page.frameLocator('iframe').getByRole('button').click();
   await expect(page.frameLocator('iframe').getByRole('button')).toHaveText('Tapped');

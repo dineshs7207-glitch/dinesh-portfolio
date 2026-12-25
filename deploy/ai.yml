@@ -1,4 +1,4 @@
-# The free AI for the live call: an open model (Ollama) and an open voice (Kyutai Pocket TTS), both on our own server.
+# The free AI for the live call: an open model (Ollama) and his own voice (made with the open Kyutai Pocket TTS), both on our own server.
 # Start the portfolio first, because this joins its private network: docker compose -p portfolio-ai -f deploy/ai.yml up -d
 # No ports: only the portfolio's API can reach them. Without them the site still works, on prepared answers.
 services:
@@ -18,10 +18,17 @@ services:
   voice:
     image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
     restart: unless-stopped
-    command: uvx --index https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match --with 'tokenizers<0.23' pocket-tts@4.0.1 serve --host 0.0.0.0 --default-voice ${VOICE:-michael}
+    # His own voice, learnt from the sound of his films when it starts (deploy/voice.py)
+    command:
+      - sh
+      - -c
+      - >-
+        python3 -c "import urllib.request as u; u.urlretrieve('https://raw.githubusercontent.com/dineshs7207-glitch/dinesh-portfolio/${VOICE_VERSION:-main}/deploy/voice.py', '/tmp/voice.py')" &&
+        exec uv run --no-project --with sherpa-onnx==2.0.4 --with numpy --with soundfile --with av python /tmp/voice.py
     environment:
       UV_CACHE_DIR: /cache/uv
-      HF_HOME: /cache/hf
+      CACHE: /cache
+      FILMS: http://web:3000/films
     cpus: 2
     mem_limit: 3g
     volumes: ["voice:/cache"]
