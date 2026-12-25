@@ -48,14 +48,14 @@ export function Payments() {
 
   return (
     <div className="board">
-      <dl className="found big">
+      <dl className="found big" data-tour={updated ? 'totals' : undefined}>
         <div><dt>Payments made</dt><dd>{paid}</dd></div>
         <div><dt>In the queue</dt><dd>{waiting}</dd></div>
         <div><dt>Lost</dt><dd>0</dd></div>
       </dl>
-      <div className="servers" role="group" aria-label="Servers">
+      <div className="servers" data-tour="servers" role="group" aria-label="Servers">
         {servers.map((server, i) => (
-          <button type="button" key={i} aria-pressed={server.up} data-hit={i === target} disabled={release !== null} onClick={() => toggle(i)} aria-label={`Server ${i + 1}, version ${server.version}, ${server.up ? 'running' : 'stopped'}`}>
+          <button type="button" key={i} data-tour={`server-${i}`} aria-pressed={server.up} data-hit={i === target} disabled={release !== null} onClick={() => toggle(i)} aria-label={`Server ${i + 1}, version ${server.version}, ${server.up ? 'running' : 'stopped'}`}>
             <b>Version {server.version}</b>{server.up ? 'Running' : release === i ? 'Updating' : 'Stopped'}
           </button>
         ))}
@@ -66,7 +66,7 @@ export function Payments() {
           : updated ? 'Version 2 is live everywhere, and payments never stopped.' : 'Payments go to whichever server is running.'}
       </p>
       <div className="row">
-        <button type="button" className="btn dark" disabled={release !== null} onClick={() => (updated ? setServers(START) : setRelease(0))}>
+        <button type="button" className="btn dark" data-tour="release" disabled={release !== null} onClick={() => (updated ? setServers(START) : setRelease(0))}>
           {release !== null ? 'Releasing...' : updated ? 'Start again' : 'Release version 2'}
         </button>
       </div>

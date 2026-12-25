@@ -1,5 +1,8 @@
 import { AskButton, GoLink, ResumeButton } from '@/components/actions';
+import { Details } from '@/components/Details';
 import { PlusIcon } from '@/components/icons';
+import { Logo } from '@/components/Logo';
+import { SeeCard } from '@/components/SeeCard';
 import { Work } from '@/components/Work';
 import { certifications, education, headlineNumbers, jobs, person, skills } from '@portfolio/profile';
 import type { Metadata } from 'next';
@@ -59,6 +62,7 @@ export default function Portfolio() {
               {jobs.map((job, i) => (
                 <details key={job.company} open={i === 0}>
                   <summary>
+                    <Logo id={job.logo} />
                     <time>{job.dates}</time>
                     <span><b>{job.company}</b>{job.role}</span>
                     <PlusIcon />
@@ -72,23 +76,25 @@ export default function Portfolio() {
           <section id="skills">
             <h2>What I work with</h2>
             <ul className="skills">
-              {skills.map(([area, list]) => (
-                <li className="glass" key={area}><h3>{area}</h3><p>{list}</p></li>
+              {skills.map(({ id, name, short }) => (
+                <li key={id}><SeeCard id={id}><b>{name}</b>{short}</SeeCard></li>
               ))}
             </ul>
           </section>
 
           <section id="education">
             <h2>Education and certifications</h2>
-            <div className="edu">
-              {[education, certifications].map((group, i) => (
-                <div className="glass" key={i}>
-                  {group.map(([title, where]) => (
-                    <div key={title}><h3>{title}</h3><p>{where}</p></div>
-                  ))}
-                </div>
+            <ul className="edu">
+              {education.map(({ id, title, where, years }) => (
+                <li key={id}><SeeCard id={id}><b>{title}</b>{where}<br />{years}</SeeCard></li>
               ))}
-            </div>
+            </ul>
+            <ul className="skills certs">
+              {certifications.map(({ id, title, issuer }) => (
+                <li key={id}><SeeCard id={id}><Image src={`/badges/${id}.webp`} alt="" width={64} height={64} /><b>{title}</b>{issuer}</SeeCard></li>
+              ))}
+            </ul>
+            <Suspense><Details /></Suspense>
           </section>
 
           <section id="contact">

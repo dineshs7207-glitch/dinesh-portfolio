@@ -20,6 +20,8 @@ export interface Live {
   url: string;
   source: string;
   image: string;
+  /** A recording of the site being scrolled. */
+  film: string;
 }
 
 /** A small working model with made-up data, for systems that belong to an employer. */
@@ -29,6 +31,8 @@ export interface Demo {
 }
 
 export interface Job {
+  /** The picture in apps/web/public/logos. */
+  logo: string;
   dates: string;
   company: string;
   role: string;
@@ -95,6 +99,7 @@ export const projects: Project[] = [
       url: 'https://dineshs7207-glitch.github.io/BetweenUs/',
       source: 'https://github.com/dineshs7207-glitch/BetweenUs',
       image: '/projects/betwen-us.jpg',
+      film: '/projects/betwen-us.mp4',
     },
   },
   {
@@ -214,6 +219,7 @@ export const projects: Project[] = [
 export const jobs: Job[] = [
   {
     dates: 'Jan 2026 to now',
+    logo: 'vialto',
     company: 'Vialto Partners',
     role: 'Senior Full-Stack Engineer',
     highlights: [
@@ -227,6 +233,7 @@ export const jobs: Job[] = [
   },
   {
     dates: 'Nov 2024 to Jan 2026',
+    logo: 'betterment',
     company: 'Betterment',
     role: 'Senior Full-Stack Engineer',
     highlights: [
@@ -240,6 +247,7 @@ export const jobs: Job[] = [
   },
   {
     dates: 'Jul 2023 to Oct 2024',
+    logo: 'state-of-ny',
     company: 'State of NY (Financial Services)',
     role: 'Full-Stack Engineer',
     highlights: [
@@ -253,6 +261,7 @@ export const jobs: Job[] = [
   },
   {
     dates: 'Jun 2020 to Feb 2022',
+    logo: '7conserve',
     company: '7Conserve IT Solutions, India',
     role: 'Full-Stack Developer',
     highlights: [
@@ -266,25 +275,141 @@ export const jobs: Job[] = [
   },
 ];
 
-export const skills: [string, string][] = [
-  ['Frontend', 'React (up to 19), Next.js, Angular 12 to 15, TypeScript, NgRx, RxJS, React Query, Material UI'],
-  ['Backend', 'Node.js, NestJS, Express, REST APIs, WebSockets, background workers, OpenAPI'],
-  ['AI and automation', 'Azure OpenAI, document pipelines, OCR, Orkes Conductor, Azure Machine Learning, Cognitive Services'],
-  ['Architecture', 'Microservices, Domain-Driven Design, CQRS, event-driven design, Clean Architecture'],
-  ['Data and messaging', 'PostgreSQL, MongoDB, SQL Server, Redis, Kafka, Azure Service Bus, ActiveMQ, SQS'],
-  ['Cloud and DevOps', 'Azure, AWS and GCP, Docker, Kubernetes, Helm, Terraform, GitLab CI/CD, Azure DevOps, Jenkins'],
-  ['Security and compliance', 'OAuth 2.0, JWT, OpenID Connect, RBAC, SSO, PCI DSS, SOX, FINRA, HIPAA'],
-  ['Testing', 'Jest, React Testing Library, Playwright, Mocha, Jasmine, Postman, SonarQube'],
-  ['Observability', 'Grafana, Azure Monitor, Splunk, AppDynamics, CloudWatch'],
+/** The places a skill was used. Letters keep the lists below short: V Vialto, B Betterment, N State of NY, C 7Conserve, W the cafe website. */
+export const usedAt = [
+  { code: 'V', name: 'Vialto Partners', logo: 'vialto' },
+  { code: 'B', name: 'Betterment', logo: 'betterment' },
+  { code: 'N', name: 'State of NY', logo: 'state-of-ny' },
+  { code: 'C', name: '7Conserve', logo: '7conserve' },
+  { code: 'W', name: 'Café website', logo: 'betwen-us' },
 ];
 
-export const education: [string, string][] = [
-  ["Master's, Computer Science and Information Technology", 'Sacred Heart University, Fairfield, Connecticut. 2022 to 2023'],
-  ["Bachelor's, Computer Science and Engineering", 'SRM University, Chennai, India. 2016 to 2020'],
+export interface SkillArea {
+  id: string;
+  name: string;
+  /** The line on the card, and what the AI reads. */
+  short: string;
+  metrics: [value: string, label: string][];
+  /** Taken from the tech stack of each job on the resume. */
+  tools: [name: string, usedAt: string][];
+  also: string[];
+}
+
+export const skills: SkillArea[] = [
+  {
+    id: 'frontend',
+    name: 'Frontend',
+    short: 'React (up to 19), Next.js, Angular 12 to 15, TypeScript, NgRx, RxJS, React Query, Material UI',
+    metrics: [['React 19', 'in production at Vialto'], ['Angular 12 to 15', 'on finance dashboards'], ['40%', 'faster portfolio lookups']],
+    tools: [['React', 'VCW'], ['Next.js', 'VW'], ['Angular', 'BN'], ['TypeScript', 'VBNW'], ['JavaScript (ES6+)', 'C'], ['NgRx and RxJS', 'B'], ['Bootstrap', 'VBNC'], ['Tailwind, GSAP', 'W']],
+    also: ['React Query', 'Material UI', 'HTML5', 'CSS3'],
+  },
+  {
+    id: 'backend',
+    name: 'Backend',
+    short: 'Node.js, NestJS, Express, REST APIs, WebSockets, background workers, OpenAPI',
+    metrics: [['4 of 4', 'jobs on Node.js and NestJS'], ['70%', 'less manual effort'], ['2x', 'transaction volume']],
+    tools: [['Node.js', 'VBNC'], ['NestJS', 'VBNC'], ['Express', 'VBNC'], ['REST APIs', 'VBNC'], ['Azure API Management', 'VBN'], ['Background workers', 'V']],
+    also: ['WebSockets', 'Swagger and OpenAPI', 'API versioning'],
+  },
+  {
+    id: 'ai',
+    name: 'AI and automation',
+    short: 'Azure OpenAI, document pipelines, OCR, Orkes Conductor, Azure Machine Learning, Cognitive Services',
+    metrics: [['70%', 'less manual effort'], ['60%', 'faster case processing']],
+    tools: [['Azure OpenAI', 'V'], ['OCR pipelines', 'V'], ['Orkes Conductor', 'V'], ['Azure Cognitive Services', 'B'], ['Azure Machine Learning', 'N']],
+    also: ['People approving the sensitive steps'],
+  },
+  {
+    id: 'architecture',
+    name: 'Architecture',
+    short: 'Microservices, Domain-Driven Design, CQRS, event-driven design, Clean Architecture',
+    metrics: [['Zero', 'downtime releases'], ['30%', 'lower operating costs']],
+    tools: [['Microservices', 'VBNC'], ['Event-driven design', 'VBNC'], ['Domain-Driven Design', 'B'], ['CQRS', 'B'], ['Clean Architecture', 'V'], ['SOLID principles', 'VN'], ['Repository pattern', 'VNC']],
+    also: ['Design reviews'],
+  },
+  {
+    id: 'data',
+    name: 'Data and messaging',
+    short: 'PostgreSQL, MongoDB, SQL Server, Redis, Kafka, Azure Service Bus, ActiveMQ, SQS',
+    metrics: [['20M+', 'records indexed and tuned'], ['40%', 'faster lookups with Redis']],
+    tools: [['PostgreSQL', 'VBNC'], ['SQL Server', 'BN'], ['MongoDB', 'V'], ['Redis', 'VB'], ['Apache Kafka', 'V'], ['Azure Service Bus', 'B'], ['ActiveMQ', 'N'], ['Amazon SQS', 'C']],
+    also: ['Schema design', 'Query tuning', 'Stored procedures'],
+  },
+  {
+    id: 'cloud',
+    name: 'Cloud and DevOps',
+    short: 'Azure, AWS and GCP, Docker, Kubernetes, Helm, Terraform, GitLab CI/CD, Azure DevOps, Jenkins',
+    metrics: [['30%', 'lower cloud costs'], ['Zero', 'downtime releases'], ['3', 'cloud certifications']],
+    tools: [['Azure', 'VBN'], ['AWS', 'C'], ['Docker', 'VBN'], ['Kubernetes (AKS)', 'VBN'], ['Azure DevOps', 'VBN'], ['Helm, GitLab CI/CD', 'V'], ['Terraform', 'B'], ['Jenkins', 'N'], ['GitHub Actions', 'W']],
+    also: ['Google Cloud (certified)'],
+  },
+  {
+    id: 'security',
+    name: 'Security and compliance',
+    short: 'OAuth 2.0, JWT, OpenID Connect, RBAC, SSO, PCI DSS, SOX, FINRA, HIPAA',
+    metrics: [['SOX', 'State of NY'], ['FINRA', 'Betterment'], ['HIPAA', 'healthcare']],
+    tools: [['OAuth 2.0', 'VBN'], ['JWT', 'N'], ['Azure AD, RBAC, SSO', 'V'], ['PCI DSS', 'B'], ['SEC 17a-4, FINRA 4511', 'B'], ['SOX, GAAP, NIST', 'N'], ['HIPAA', 'C']],
+    also: ['OpenID Connect'],
+  },
+  {
+    id: 'testing',
+    name: 'Testing',
+    short: 'Jest, React Testing Library, Playwright, Mocha, Jasmine, Postman, SonarQube',
+    metrics: [['85%+', 'test coverage'], ['25%', 'better code quality']],
+    tools: [['Jest', 'VB'], ['React Testing Library', 'V'], ['Playwright', 'B'], ['Mocha and Chai', 'NC'], ['Jasmine and Karma', 'N'], ['Postman', 'V'], ['SonarQube', 'VBN']],
+    also: ['Quality gates in CI'],
+  },
+  {
+    id: 'observability',
+    name: 'Observability',
+    short: 'Grafana, Azure Monitor, Splunk, AppDynamics, CloudWatch',
+    metrics: [['5', 'monitoring tools'], ['4 of 4', 'jobs, watched in production']],
+    tools: [['Grafana', 'V'], ['Azure Monitor', 'V'], ['Splunk', 'B'], ['AppDynamics', 'N'], ['Amazon CloudWatch', 'C']],
+    also: ['Production support', 'Root-cause analysis'],
+  },
 ];
 
-export const certifications: [string, string][] = [
-  ['Azure Solutions Architect Expert', 'Microsoft Certified'],
-  ['AWS Certified AI Practitioner', 'Amazon Web Services'],
-  ['Professional Cloud Architect', 'Google Cloud Certified'],
+export interface Degree {
+  id: 'masters' | 'bachelors';
+  title: string;
+  where: string;
+  years: string;
+}
+
+export const education: Degree[] = [
+  { id: 'masters', title: "Master's in Computer Science and Information Technology", where: 'Sacred Heart University, Fairfield, Connecticut', years: '2022 to 2023' },
+  { id: 'bachelors', title: "Bachelor's in Computer Science and Engineering", where: 'SRM University, Chennai, India', years: '2016 to 2020' },
+];
+
+export interface Certificate {
+  id: 'azure' | 'aws' | 'gcp';
+  title: string;
+  issuer: string;
+  covers: string[];
+  link: string;
+}
+
+export const certifications: Certificate[] = [
+  {
+    id: 'azure',
+    title: 'Azure Solutions Architect Expert',
+    issuer: 'Microsoft Certified',
+    covers: ['Identity, governance and monitoring', 'Data storage', 'Business continuity', 'Infrastructure'],
+    link: 'https://learn.microsoft.com/en-us/credentials/certifications/azure-solutions-architect/',
+  },
+  {
+    id: 'aws',
+    title: 'AWS Certified AI Practitioner',
+    issuer: 'Amazon Web Services',
+    covers: ['AI and machine learning basics', 'Generative AI and foundation models', 'Responsible AI', 'Security and governance'],
+    link: 'https://aws.amazon.com/certification/certified-ai-practitioner/',
+  },
+  {
+    id: 'gcp',
+    title: 'Professional Cloud Architect',
+    issuer: 'Google Cloud Certified',
+    covers: ['Designing cloud architecture', 'Provisioning infrastructure', 'Security and compliance', 'Reliability and operations'],
+    link: 'https://cloud.google.com/learn/certification/cloud-architect',
+  },
 ];

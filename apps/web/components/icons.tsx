@@ -20,3 +20,5 @@ export const RightIcon = icon(<path d="m9.5 6 6 6-6 6" />);
 export const ResizeIcon = icon(<path d="M20 12v8h-8M20 20l-7-7M4 12V4h8M4 4l7 7" />);
 export const PhoneSizeIcon = icon(<><rect x="7" y="3" width="10" height="18" rx="2.5" /><path d="M11 18h2" /></>);
 export const DesktopSizeIcon = icon(<><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M9 20h6M12 16v4" /></>);
+export const PlayIcon = icon(<path d="M8 5.5v13l10.500-6.500z" />);
+export const StopIcon = icon(<rect x="7" y="7" width="10" height="10" rx="2" />);

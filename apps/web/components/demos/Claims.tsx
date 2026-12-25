@@ -27,7 +27,7 @@ export function Claims() {
     <div className="board">
       <h4>Member</h4>
       <div className="pick" role="group" aria-label="Member">
-        {MEMBERS.map((m, i) => <button type="button" key={m.name} aria-pressed={i === member} onClick={change(() => { setMember(i); setApproved(false); })}><b>{m.name}</b>{m.note}</button>)}
+        {MEMBERS.map((m, i) => <button type="button" key={m.name} data-tour={`member-${i}`} aria-pressed={i === member} onClick={change(() => { setMember(i); setApproved(false); })}><b>{m.name}</b>{m.note}</button>)}
       </div>
       <h4>Service</h4>
       <div className="pick" role="group" aria-label="Service">
@@ -38,8 +38,8 @@ export function Claims() {
         <li data-ok={allowed}>{needsApproval ? (approved ? `${treatment} was approved` : `${treatment} has no approval yet`) : `${treatment} needs no approval`}</li>
       </ul>
       <div className="row">
-        <button type="button" className="btn dark" onClick={() => setSent(true)}>Submit claim</button>
-        {active && needsApproval && !approved && <button type="button" className="btn" onClick={change(() => setApproved(true))}>Request approval</button>}
+        <button type="button" className="btn dark" data-tour="submit" onClick={() => setSent(true)}>Submit claim</button>
+        {active && needsApproval && !approved && <button type="button" className="btn" data-tour="approval" onClick={change(() => setApproved(true))}>Request approval</button>}
       </div>
       <p className={active && allowed ? 'good' : 'bad'} role="status">
         {sent && (active && allowed ? 'Claim accepted. The provider has been told.' : `Claim returned: ${active ? 'request approval first' : 'the member is not covered'}. The provider has been told why.`)}

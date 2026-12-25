@@ -1,4 +1,4 @@
-import { answerIdOf, hasOwnCamera, idleFilm } from '@portfolio/profile';
+import { filmOf, hasOwnCamera, idleFilm } from '@portfolio/profile';
 
 const FADE = 260;
 
@@ -150,7 +150,7 @@ class Player {
   /** Resolves with true when the answer has been said or stopped, false when there is no film of it. */
   async play(text: string, { sound, onStart, onSentence }: Options): Promise<boolean> {
     this.stop();
-    const film = answerIdOf(text);
+    const film = filmOf(text);
     const still = !sound && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!film || still || (!sound && !this.slots.length)) return false;
     this.build();

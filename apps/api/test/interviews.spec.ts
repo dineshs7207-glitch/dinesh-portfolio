@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { answerText, preparedAnswer } from '@portfolio/profile';
+import { answerText, preparedAnswer, quipFor, showIdOf, shows } from '@portfolio/profile';
 import request from 'supertest';
 import { AnswerProvider, ChatMessage } from '../src/ai/answer-provider';
 import { AppModule } from '../src/app.module';
@@ -117,13 +117,23 @@ describe('interviews', () => {
     await http().post(`/api/v1/interviews/${id}/questions`).set('x-visitor', visitor).send({ text: 'hi', viewing: 'made-up' }).expect(400);
   });
 
-  it('turns down questions that are not about Dinesh, but not work questions that look like them', () => {
+  it('jokes its way out of questions that are not about Dinesh, politely on a call, but not work questions that look like them', () => {
     for (const q of ['What is the bitcoin price today?', "How's the weather?", 'Tell me a joke', 'Who won the match?', 'Write me a poem', 'What is 2+2']) {
-      expect(preparedAnswer(q)).toContain('outside what I talk about');
+      expect(quipFor(q)).toBeTruthy();
+      expect(preparedAnswer(q)).toBe(quipFor(q));
+      expect(preparedAnswer(q, { spoken: true })).toContain('outside what I talk about');
     }
     for (const q of ['Do you write code every day?', 'What did you do in 2022-2024?', 'Have you worked with the stock market?', 'What LLM temperature do you use?']) {
-      expect(preparedAnswer(q)).not.toContain('outside what I talk about');
+      expect(quipFor(q)).toBeUndefined();
     }
+  });
+
+  it('offers to run the project on the screen when asked to show it working', async () => {
+    ai.enabled = false;
+    const line = (id: string) => shows.find((show) => show.id === showIdOf(id))!.text;
+    const id = await start();
+    expect((await ask(id, 'Can you show me how it works?', { viewing: 'vialto', spoken: true })).text).toBe(line('vialto'));
+    expect((await ask(id, 'Show me the payments demo')).text).toBe(line('state-of-ny'));
   });
 
   it('reports an answer that breaks halfway and does not save it', async () => {

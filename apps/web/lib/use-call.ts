@@ -30,7 +30,7 @@ async function allowMicrophone() {
 }
 
 /** A spoken conversation: listen, think, answer aloud, listen again, until the visitor hangs up. */
-export function useCall(ask: Ask, interrupt: () => void, guide: Guide) {
+export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (text: string) => boolean) {
   const [status, setStatus] = useState<CallStatus>('idle');
   const [muted, setMuted] = useState(false);
   const [caption, setCaption] = useState<Caption | null>(null);
@@ -83,7 +83,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide) {
     mute.current = false;
     setMuted(false);
     setStatus('calling');
-    /** He speaks on film only, so his voice always comes with his face. Anything else (an error) is shown to read. */
+    /** He speaks on film only, so his voice always comes with his face. Anything else is shown to read. */
     const say = async (text: string, question = '') => {
       const filmed = await player.play(text, {
         sound: true,
@@ -96,8 +96,10 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide) {
       });
       if (!live()) return;
       if (filmed) return guide(text, question, 'said');
+      guide(text, question, 'begins');
       setCaption({ who: 'dinesh', text });
       await pause(1500 + text.length * 45);
+      if (live()) guide(text, question, 'said');
     };
     try {
       await Promise.all([allowMicrophone(), pause(1600)]);
@@ -124,6 +126,10 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide) {
           await pause(250);
           continue;
         }
+        if (obey(question)) {
+          await pause(900);
+          continue;
+        }
         setStatus('thinking');
         let reply = '';
         await ask(question, (answer) => (reply = answer), true);
@@ -134,7 +140,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide) {
       setProblem(error instanceof CallProblem ? error.message : 'The call dropped because I could not hear you. Try again, or type instead.');
       hangUp('idle');
     }
-  }, [ask, guide, hangUp, interrupt, listen]);
+  }, [ask, guide, hangUp, interrupt, listen, obey]);
 
   const toggleMute = useCallback(() => {
     mute.current = !mute.current;

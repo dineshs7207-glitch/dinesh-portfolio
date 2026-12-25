@@ -331,3 +331,102 @@ test('the public route only forwards the calls it knows', async ({ request }) =>
   expect((await request.get('/api/interviews/..%2Fhealth')).status()).toBe(404);
   expect((await request.post('/api/interviews/anything')).status()).toBe(404);
 });
+
+const card = (page: Page) => page.locator('.deck li[data-active=true] h3');
+
+test('the projects turn like cards, by arrow, dot, key and drag', async ({ page, isMobile }) => {
+  await page.goto('/portfolio');
+  await page.locator('#work').scrollIntoViewIfNeeded();
+  const centred = () => expect.poll(() => page.locator('.deck li[data-active=true]').evaluate((li) => {
+    const box = li.getBoundingClientRect();
+    return Math.abs(box.left + box.width / 2 - document.documentElement.clientWidth / 2);
+  })).toBeLessThan(3);
+  await expect(card(page)).toContainText('café');
+  await page.getByLabel('Next card').click();
+  await expect(card(page)).toContainText('AI workflow');
+  await centred();
+  await page.getByLabel(/^Card 5 of 5/).click();
+  await expect(card(page)).toContainText('Member eligibility');
+  await centred();
+  await expect(page.getByLabel('Next card')).toBeDisabled();
+  await page.keyboard.press('ArrowLeft');
+  await expect(card(page)).toContainText('Payments');
+  await centred();
+  if (isMobile) return;
+  const at = (await page.locator('.deck li[data-active=true]').boundingBox())!;
+  await page.mouse.move(at.x + 300, at.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 700, at.y + 60, { steps: 8 });
+  await page.mouse.up();
+  await expect(card(page)).toContainText('Trade validation');
+  await centred();
+  expect(new URL(page.url()).search).toBe('');
+});
+
+test('a skill area opens with its matrix, and the next one follows', async ({ page }) => {
+  await page.goto('/portfolio');
+  await page.getByRole('button', { name: /^Frontend/ }).click();
+  await expect(page).toHaveURL(/see=frontend/);
+  const dialog = page.getByRole('dialog', { name: 'Frontend' });
+  await expect(dialog.getByRole('row', { name: /Angular/ }).getByRole('img')).toHaveCount(2);
+  await page.getByRole('dialog').getByLabel('Next').click();
+  await expect(page.getByRole('dialog', { name: 'Backend' })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/portfolio$/);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});
+
+test('each degree has its own ceremony, and a certificate its badge', async ({ page }) => {
+  await page.goto('/portfolio');
+  await page.getByRole('button', { name: /^Master's/ }).click();
+  await expect(page.locator('.ceremony')).toHaveAttribute('data-degree', 'masters');
+  await page.getByRole('button', { name: 'Throw it again' }).click();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Bachelor's/ }).click();
+  await expect(page.locator('.ceremony')).toHaveAttribute('data-degree', 'bachelors');
+  await expect(page.getByRole('dialog')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: /AWS Certified/ }).click();
+  const badge = page.getByRole('img', { name: 'Amazon Web Services badge' });
+  await expect.poll(() => badge.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+});
+
+test('asked to show a project working, he opens it and runs it himself', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/');
+  await box(page).fill('show me the healthcare project working film:show-healthcare');
+  await box(page).press('Enter');
+  await expect(page).toHaveURL(/project=healthcare/);
+  await expect(page.locator('.telling')).toContainText('step 1 of 4');
+  await expect(page.getByText('Claim accepted.')).toBeVisible({ timeout: 25_000 });
+  await expect(page.locator('.telling')).toHaveCount(0, { timeout: 12_000 });
+});
+
+test('touching the model takes it over', async ({ page, isMobile }) => {
+  await page.goto('/portfolio?project=vialto');
+  if (isMobile) await page.getByRole('button', { name: 'Try it' }).click();
+  await page.getByRole('button', { name: 'Show me how it works' }).click();
+  await expect(page.locator('.telling')).toBeVisible();
+  await page.getByRole('button', { name: /Jonas/ }).click();
+  await expect(page.locator('.telling')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Jonas/ })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('on a call he follows instructions, and shows the open project working', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/');
+  await startCall(page);
+  await page.getByRole('link', { name: 'View portfolio' }).first().click();
+  await expect(page).toHaveURL('/portfolio');
+  await page.getByRole('button', { name: /^Open project/ }).first().click();
+  await expect(page).toHaveURL(/project=betwen-us/);
+  await willHear(page, 'next project', 'show me how it works film:show-vialto', 'go back');
+  await expect(page).toHaveURL(/project=vialto/, { timeout: 20_000 });
+  await expect(page.locator('.telling')).toContainText('step 1 of 6', { timeout: 15_000 });
+  await expect(page).toHaveURL(/portfolio$/, { timeout: 20_000 });
+  await expect(page.locator('#call .state')).toContainText('Listening');
+  expect(await said(page)).toEqual(['greeting.mp4']);
+});

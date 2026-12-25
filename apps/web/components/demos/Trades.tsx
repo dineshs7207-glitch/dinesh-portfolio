@@ -48,14 +48,14 @@ export function Trades() {
         {FUNDS.map((name, i) => <button type="button" key={name} aria-pressed={i === fund} disabled={busy} onClick={() => { setFund(i); setOrder(null); }}><b>{name}</b></button>)}
       </div>
       <label className="slide">Buy <b>{money(amount)}</b>
-        <input type="range" min={1000} max={30_000} step={1000} value={amount} disabled={busy} onChange={(event) => { setAmount(Number(event.target.value)); setOrder(null); }} />
+        <input type="range" data-tour="amount" min={1000} max={30_000} step={1000} value={amount} disabled={busy} onChange={(event) => { setAmount(Number(event.target.value)); setOrder(null); }} />
       </label>
-      {!order && <ul className="checks">{checks.map(([text, ok]) => <li key={text} data-ok={ok}>{text}</li>)}</ul>}
+      {!order && <ul className="checks" data-tour="checks">{checks.map(([text, ok]) => <li key={text} data-ok={ok}>{text}</li>)}</ul>}
       {order && <ol className="track">{STAGES.map((name, i) => <li key={name} data-state={i <= order.stage ? 'done' : i === order.stage + 1 ? 'now' : 'next'}>{name}</li>)}</ol>}
       <div className="row">
-        <button type="button" className="btn dark" disabled={!valid || busy} onClick={() => setOrder({ fund, amount, stage: 0 })}>{busy ? 'Settling...' : valid ? 'Place order' : 'Order blocked'}</button>
+        <button type="button" className="btn dark" data-tour="order" disabled={!valid || busy} onClick={() => setOrder({ fund, amount, stage: 0 })}>{busy ? 'Settling...' : valid ? 'Place order' : 'Order blocked'}</button>
       </div>
-      {ledger.length > 0 && <ul className="ledger" aria-label="Ledger" aria-live="polite">{ledger.map((line, i) => <li key={ledger.length - i}>{line}<span>matched</span></li>)}</ul>}
+      {ledger.length > 0 && <ul className="ledger" data-tour="ledger" aria-label="Ledger" aria-live="polite">{ledger.map((line, i) => <li key={ledger.length - i}>{line}<span>matched</span></li>)}</ul>}
     </div>
   );
 }

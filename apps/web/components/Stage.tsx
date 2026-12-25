@@ -1,5 +1,5 @@
 'use client';
-import { addressOf, answerIdOf, placeFor, wantsToGo, type Place } from '@portfolio/profile';
+import { addressOf, answerIdOf, commandOf, placeFor, projects, wantsToGo, type Place } from '@portfolio/profile';
 import { player } from '@/lib/player';
 import { useCall } from '@/lib/use-call';
 import { useConversation } from '@/lib/use-conversation';
@@ -28,6 +28,10 @@ interface Stage {
   go(href: string, from: Point): void;
   /** Opens a project or a section, from wherever the visitor is. */
   visit(place: Place, from: Point): void;
+  /** The project he is running for the visitor. `run` changes every time, so that asking twice shows it twice. */
+  tour: { project: string; run: number } | null;
+  startTour(project: string): void;
+  endTour(): void;
   openAsk(from: Point, question?: string): void;
   openResume(from: Point): void;
 }
@@ -35,6 +39,7 @@ interface Stage {
 const StageContext = createContext<Stage | null>(null);
 export const useStage = () => useContext(StageContext)!;
 
+const middle = (): Point => ({ x: innerWidth / 2, y: innerHeight / 2 });
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EASE = 'cubic-bezier(.65,0,.2,1)';
 
@@ -88,16 +93,27 @@ export function StageProvider({ children }: { children: ReactNode }) {
     here.current = path;
   }, [path]);
 
+  const [tour, setTour] = useState<Stage['tour']>(null);
+  const runs = useRef(0);
+  const startTour = useCallback((project: string) => setTour({ project, run: ++runs.current }), []);
+  const endTour = useCallback(() => setTour(null), []);
+
   const visit = useCallback(
-    (place: Place, from: Point) => {
+    async (place: Place, from: Point) => {
       const address = addressOf(place);
-      if (here.current !== '/portfolio') return void go(address, from);
+      if (here.current !== '/portfolio') {
+        await go(address, from);
+        if (place.tour) startTour(place.project!);
+        return;
+      }
       setPopup((now) => ({ ...now, name: null }));
-      if (window.location.pathname + window.location.search !== address) window.history[place.project ? 'pushState' : 'replaceState'](null, '', address);
+      if (place.tour) startTour(place.project!);
+      else endTour();
+      if (window.location.pathname + window.location.search !== address) window.history[place.project || place.detail ? 'pushState' : 'replaceState'](null, '', address);
       // Once an open project has closed, the page can scroll again.
       if (place.section) setTimeout(() => document.getElementById(place.section!)?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }), 120);
     },
-    [go],
+    [endTour, go, startTour],
   );
 
   /**
@@ -108,27 +124,69 @@ export function StageProvider({ children }: { children: ReactNode }) {
   const guide = useCallback(
     (answer: string, question: string, moment: 'begins' | 'said') => {
       if (moment === 'begins') shown.current = false;
-      const place = placeFor(answerIdOf(answer));
+      const place = placeFor(answerIdOf(answer), question);
       const inRoom = here.current === '/';
       if (!place || shown.current || (moment === 'begins' && (inRoom || arrived.current))) return;
       if (inRoom && !place.project && !wantsToGo(question)) return;
       shown.current = true;
-      visit(place, { x: innerWidth / 2, y: innerHeight / 2 });
+      void visit(place, middle());
     },
     [visit],
   );
-  const call = useCall(ask, interrupt, guide);
+
+  /** Short instructions such as "go back" or "next project". True when he did it, so nothing needs asking or saying. */
+  const obey = useCallback(
+    (text: string) => {
+      const command = commandOf(text);
+      if (!command) return false;
+      if (command === 'resume') setPopup({ name: 'resume', from: middle() });
+      else if (command === 'home') {
+        if (here.current === '/') return false;
+        void go('/', middle());
+      } else if (command === 'portfolio') {
+        if (here.current === '/portfolio') window.history.replaceState(null, '', '/portfolio');
+        else void go('/portfolio', middle());
+      } else {
+        if (here.current !== '/portfolio') return false;
+        const query = new URLSearchParams(window.location.search);
+        const at = projects.findIndex(({ id }) => id === query.get('project'));
+        if (command === 'back') {
+          if (!query.size) return false;
+          window.history.replaceState(null, '', '/portfolio');
+        } else if (command === 'next' || command === 'previous') {
+          const step = command === 'next' ? 1 : projects.length - 1;
+          window.history.replaceState(null, '', `/portfolio?project=${projects[at < 0 ? 0 : (at + step) % projects.length].id}`);
+        } else {
+          const by = innerHeight * (command === 'down' ? 0.75 : -0.75);
+          (document.querySelector('.layer[data-open=true] .readme') ?? window).scrollBy({ top: by, behavior: calm() ? 'auto' : 'smooth' });
+        }
+        endTour();
+      }
+      return true;
+    },
+    [endTour, go],
+  );
+  const call = useCall(ask, interrupt, guide, obey);
 
   const { live, jumpIn } = call;
+  const typed = useRef(0);
   const type = useCallback(
     (text: string) => {
+      const turn = ++typed.current;
       if (live) jumpIn();
       player.stop();
-      // He answers on screen too, without a sound unless the visitor asks for it.
+      if (obey(text)) return void setPopup((now) => (now.name === 'ask' ? { ...now, name: null } : now));
       if (live) return void ask(text);
-      void ask(text, (answer, finished) => finished && void player.play(answer, { sound: false }));
+      // He answers on screen too, without a sound unless the visitor asks for it.
+      void ask(text, (answer, finished) => {
+        if (!finished) return;
+        void player.play(answer, { sound: false });
+        // Asked to show a project working, he goes there and starts, once there was time to read his reply.
+        const place = placeFor(answerIdOf(answer), text);
+        if (place?.tour) setTimeout(() => turn === typed.current && void visit(place, middle()), 1600);
+      });
     },
-    [ask, jumpIn, live],
+    [ask, jumpIn, live, obey, visit],
   );
 
   const openAsk = (from: Point, question?: string) => {
@@ -140,7 +198,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
 
   const away = path !== '/' || (heading !== null && heading !== '/');
   return (
-    <StageContext value={{ conversation, call, type, go, visit, openAsk, openResume }}>
+    <StageContext value={{ conversation, call, type, go, visit, tour, startTour, endTour, openAsk, openResume }}>
       <div id="page">{children}</div>
       <div id="wash" ref={wash} hidden aria-hidden="true" />
       <AskPopup open={popup.name === 'ask'} from={popup.from} onClose={close} />

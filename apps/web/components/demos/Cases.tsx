@@ -28,21 +28,21 @@ export function Cases() {
   return (
     <div className="board">
       <div className="pick" role="group" aria-label="Case">
-        {CASES.map((c, i) => <button type="button" key={c.id} aria-pressed={i === picked} onClick={() => choose(i)}><b>{c.person}</b>{c.move}</button>)}
+        {CASES.map((c, i) => <button type="button" key={c.id} data-tour={`case-${i}`} aria-pressed={i === picked} onClick={() => choose(i)}><b>{c.person}</b>{c.move}</button>)}
       </div>
-      <ol className="track">
+      <ol className="track" data-tour="steps">
         {STEPS.map((name, i) => <li key={name} data-state={step > i || step === STEPS.length ? 'done' : step === i ? 'now' : 'next'}>{name}</li>)}
       </ol>
       {step >= 2 && (
         <dl className="found"><div><dt>Move</dt><dd>{item.move}</dd></div><div><dt>Start</dt><dd>{item.start}</dd></div><div><dt>Needs</dt><dd>{item.need}</dd></div></dl>
       )}
-      {step >= REVIEW && <blockquote><b>Draft {version}</b>{draft}</blockquote>}
+      {step >= REVIEW && <blockquote data-tour="draft"><b>Draft {version}</b>{draft}</blockquote>}
       <div className="row" aria-live="polite">
-        {step < REVIEW && <button type="button" className="btn dark" disabled={running} onClick={() => setStep(0)}>{running ? 'Working...' : 'Run this case'}</button>}
+        {step < REVIEW && <button type="button" className="btn dark" data-tour="run" disabled={running} onClick={() => setStep(0)}>{running ? 'Working...' : 'Run this case'}</button>}
         {step === REVIEW && (
           <>
-            <button type="button" className="btn dark" onClick={() => setStep(STEPS.length)}>Approve and send</button>
-            {version === 1 && <button type="button" className="btn" onClick={() => { setVersion(2); setStep(2); }}>Send back</button>}
+            <button type="button" className="btn dark" data-tour="approve" onClick={() => setStep(STEPS.length)}>Approve and send</button>
+            {version === 1 && <button type="button" className="btn" data-tour="back" onClick={() => { setVersion(2); setStep(2); }}>Send back</button>}
           </>
         )}
         {step === STEPS.length && <p className="good">Sent, after a person approved it.</p>}

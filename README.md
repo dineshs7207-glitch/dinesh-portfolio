@@ -4,7 +4,9 @@ Visitors meet Dinesh on a sofa and talk to an AI version of him.
 
 - **Message:** type, or press the microphone and speak. Speech is typed into the box, and nothing is sent until the visitor presses send. Answers to messages are silent.
 - **Call:** press the phone button for a spoken, back-and-forth call that lasts until someone hangs up. Open the portfolio during a call and it becomes a small window to drag and resize.
-- **Portfolio:** every project opens as a write-up beside something to use. Betwēn Us is the live website; the employer projects are small demos with made-up data.
+- **Portfolio:** every project opens as a write-up beside something to use. Betwēn Us is the live website; the employer projects are small demos with made-up data. Ask him to show one working and he runs it himself, explaining each step (`packages/profile/src/tours.ts`).
+- **Getting around:** say or type "next project", "go back", "scroll down" or "show me your certificates".
+- **Small talk:** typed questions that have nothing to do with work get a dry reply (`packages/profile/src/quips.ts`).
 
 ## Stack
 

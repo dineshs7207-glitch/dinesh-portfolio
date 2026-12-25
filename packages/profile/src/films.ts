@@ -1,10 +1,14 @@
 import { answerText, type AnswerId } from './answers';
 import script from './answers.json';
+import { shows } from './tours';
 
-const ids = new Map<string, AnswerId>(script.map(({ id, text }) => [text, id]));
+const films = new Map<string, AnswerId>(script.map(({ id, text }) => [text, id]));
+const ids = new Map<string, AnswerId>([...films, ...shows.map(({ id, text }): [string, AnswerId] => [text, id])]);
 
-/** Which filmed answer has exactly these words. An answer is only ever played with its own film. */
+/** Which known answer has exactly these words. */
 export const answerIdOf = (text: string) => ids.get(text);
+/** The same, for answers that were filmed. An answer is only ever played with its own film. */
+export const filmOf = (text: string) => films.get(text);
 
 /** Films are in apps/web/public/films. Every one starts and ends in the pose of still.jpg. */
 export const idleFilm = 'idle.mp4';

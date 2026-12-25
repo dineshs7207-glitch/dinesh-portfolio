@@ -59,7 +59,8 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
 
   /**
    * Prefers an answer that was filmed, given word for word so the page can play the film.
-   * On a call every answer is a filmed one: he is never heard without being seen to say it.
+   * On a call every answer is a filmed one, or a line that comes with a demo and is shown as a caption:
+   * he is never heard without being seen to say it.
    */
   async *answer(id: string, question: string, signal: AbortSignal, asked: Asked = {}): AsyncGenerator<AnswerEvent> {
     const { spoken } = asked;

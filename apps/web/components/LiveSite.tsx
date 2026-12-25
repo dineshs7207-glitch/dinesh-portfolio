@@ -6,8 +6,8 @@ import { DesktopSizeIcon, OpenIcon, PhoneSizeIcon } from './icons';
 const DESKTOP = 1280;
 const PHONE = 390;
 
-/** The real website, usable in place. The desktop view is laid out at full width and scaled down to fit. */
-export function LiveSite({ site, title }: { site: Live; title: string }) {
+/** The real website, usable in place. While he shows it, a recording of it plays: another site can't be scrolled from here. The desktop view is laid out at full width and scaled down to fit. */
+export function LiveSite({ site, title, film }: { site: Live; title: string; film: boolean }) {
   const stage = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [view, setView] = useState<'desktop' | 'phone' | null>(null);
@@ -39,6 +39,7 @@ export function LiveSite({ site, title }: { site: Live; title: string }) {
             sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
             style={{ width, height: size.height / scale, transform: `scale(${scale})`, left: phone ? (size.width - width) / 2 : 0 }} />
         )}
+        {film && <video className="walk" src={site.film} data-tour="film" muted playsInline preload="auto" aria-label={`A recorded walk through ${title}`} />}
       </div>
     </div>
   );

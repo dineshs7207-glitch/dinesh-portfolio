@@ -3,6 +3,7 @@ import { projects } from '@portfolio/profile';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { useRef } from 'react';
+import { Deck } from './Deck';
 import { OpenIcon } from './icons';
 import { ProjectSheet } from './ProjectSheet';
 
@@ -27,9 +28,9 @@ export function Work() {
 
   return (
     <>
-      <ul className="work">
+      <Deck label="Projects" names={projects.map((project) => project.company)}>
         {projects.map((project) => (
-          <li className="job glass" key={project.id}>
+          <article className="job glass" key={project.id}>
             <div>
               <small>{project.company}</small>
               <h3>{project.title}</h3>
@@ -48,9 +49,9 @@ export function Work() {
                 {project.flow.map(([name, tech]) => <li key={name}>{name}<span>{tech}</span></li>)}
               </ul>
             )}
-          </li>
+          </article>
         ))}
-      </ul>
+      </Deck>
       <ProjectSheet project={projects[index]} onClose={close} onStep={step} />
     </>
   );

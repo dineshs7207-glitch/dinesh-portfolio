@@ -3,9 +3,11 @@ import type { Project } from '@portfolio/profile';
 import { useEffect, useRef, useState } from 'react';
 import { AskButton } from './actions';
 import { DemoFrame } from './demos/DemoFrame';
-import { CloseIcon, LeftIcon, OpenIcon, RightIcon } from './icons';
+import { CloseIcon, LeftIcon, OpenIcon, PlayIcon, RightIcon } from './icons';
 import { Layer } from './Layer';
 import { LiveSite } from './LiveSite';
+import { useStage } from './Stage';
+import { Tour } from './Tour';
 
 interface Props {
   project?: Project;
@@ -23,13 +25,30 @@ export function ProjectSheet({ project, onClose, onStep }: Props) {
     if (readme.current) readme.current.scrollTop = 0;
   }, [shown]);
 
+  const { tour, startTour, endTour } = useStage();
+  const step = (by: number) => {
+    endTour();
+    onStep(by);
+  };
+  const showing = tour && project && tour.project === project.id ? tour.run : 0;
+  const stage = useRef<HTMLElement>(null);
+  const [seen, setSeen] = useState(0);
+  if (showing && showing !== seen) {
+    setSeen(showing);
+    setTab('try');
+  }
+  const id = project?.id;
+  useEffect(() => {
+    if (!id) endTour();
+  }, [id, endTour]);
+
   return (
     <Layer open={!!project} onClose={onClose} label={shown?.title ?? 'Project'} className="project">
       {shown && (
         <>
           <header>
-            <button type="button" className="round" aria-label="Previous project" onClick={() => onStep(-1)}><LeftIcon /></button>
-            <button type="button" className="round" aria-label="Next project" onClick={() => onStep(1)}><RightIcon /></button>
+            <button type="button" className="round" aria-label="Previous project" onClick={() => step(-1)}><LeftIcon /></button>
+            <button type="button" className="round" aria-label="Next project" onClick={() => step(1)}><RightIcon /></button>
             <span>{shown.company}</span>
             <div className="tabs" role="group" aria-label="Show">
               <button type="button" aria-pressed={tab === 'read'} onClick={() => setTab('read')}>Read</button>
@@ -55,8 +74,10 @@ export function ProjectSheet({ project, onClose, onStep }: Props) {
                 {shown.try.kind === 'site' && <a className="btn" href={shown.try.source} target="_blank" rel="noreferrer">See the code <OpenIcon /></a>}
               </div>
             </article>
-            <section className="try" aria-label="Try it">
-              {shown.try.kind === 'site' ? <LiveSite site={shown.try} title={shown.company} /> : <DemoFrame demo={shown.try} />}
+            <section className="try" ref={stage} data-showing={!!showing} aria-label="Try it">
+              {showing ? <Tour key={`tour-${showing}`} projectId={shown.id} stage={stage} onEnd={endTour} />
+                : <button type="button" className="btn watch" onClick={() => startTour(shown.id)}><PlayIcon /> Show me how it works</button>}
+              {shown.try.kind === 'site' ? <LiveSite site={shown.try} title={shown.company} film={!!showing} /> : <DemoFrame key={`demo-${seen}`} demo={shown.try} />}
             </section>
           </div>
         </>
