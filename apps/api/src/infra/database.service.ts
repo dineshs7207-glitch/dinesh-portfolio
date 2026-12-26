@@ -11,6 +11,9 @@ const EMBEDDED = 'embedded:';
 export class DatabaseService implements OnModuleInit, OnApplicationShutdown {
   private readonly logger = new Logger(DatabaseService.name);
   private readonly driver: SqlDriver;
+  private migrated!: () => void;
+  /** Resolves once the tables are there. Nest starts several services at the same time. */
+  readonly ready = new Promise<void>((resolve) => (this.migrated = resolve));
 
   constructor({ databaseUrl }: AppConfig) {
     this.driver = databaseUrl.startsWith(EMBEDDED)
@@ -35,6 +38,7 @@ export class DatabaseService implements OnModuleInit, OnApplicationShutdown {
         this.logger.log(`Applied ${file}`);
       }
     });
+    this.migrated();
   }
 
   async onApplicationShutdown() {

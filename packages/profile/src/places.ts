@@ -1,6 +1,8 @@
-import { jobs, projects, skills } from './facts';
+import { derive, refill } from './derive';
+import { certifications, education, jobs, projects, skills } from './facts';
 import type { AnswerId } from './lines';
-import { shownProject } from './tours';
+import { addedIdOf, addedProjects } from './names';
+import { shownProject, tours } from './tours';
 import { finished, invited, partOf, type Part } from './stories';
 
 /** Where on the site an answer can be seen, so that he can take the visitor there. */
@@ -25,7 +27,7 @@ const project = (id: string): Place => ({ label: 'Open this project', project: i
 
 /** One degree or certificate, when the question names it. */
 const named: [RegExp, string][] = [[/master/i, 'masters'], [/bachelor|srm\b/i, 'bachelors'], [/azure|microsoft/i, 'azure'], [/aws|amazon/i, 'aws'], [/google|gcp/i, 'gcp']];
-const places: Record<AnswerId, Place> = {
+const fixed: Record<AnswerId, Place> = {
   cafe: project('betwen-us'),
   vialto: project('vialto'),
   betterment: project('betterment'),
@@ -64,19 +66,26 @@ const places: Record<AnswerId, Place> = {
   'go-skills': skillsPlace,
   'go-education': certificatesPlace,
   'go-contact': { label: 'See how to reach me', section: 'contact' },
-  ...Object.fromEntries(jobs.map(({ logo }) => [`at-${logo}`, { label: 'Open this job', section: 'experience', detail: `at-${logo}` }])),
 };
+const places: Record<AnswerId, Place> = {};
+derive(() => refill(places, {
+  // What is no longer on the site is not somewhere to go.
+  ...Object.fromEntries(Object.entries(fixed).map(([id, place]) => [id, place.project && !projects.some((item) => item.id === place.project) ? fixed.projects : place])),
+  ...Object.fromEntries(jobs.map(({ logo }) => [`at-${logo}`, { label: 'Open this job', section: 'experience', detail: `at-${logo}` }])),
+  ...Object.fromEntries(addedProjects().map(({ id }) => [addedIdOf(id), project(id)])),
+}));
 
 
 export function placeFor(id?: AnswerId, question = ''): Place | undefined {
   if (!id) return;
   const watch = shownProject(id);
-  if (watch) return { label: 'Watch it work', project: watch, tour: true };
+  if (watch) return { label: 'Watch it work', project: watch, tour: !!tours[watch] };
   const stop = partOf(id);
   const opened = stop?.project ?? invited(id) ?? finished(id) ?? (id.startsWith('through-') ? id.slice(8) : undefined);
   if (opened) return { ...project(opened), part: stop?.part };
-  const place = places[id];
-  const matches = place === certificatesPlace ? named.filter(([pattern]) => pattern.test(question)) : [];
+  let place = places[id];
+  if (place?.section === 'skills' && place.detail && !viewable.includes(place.detail)) place = skillsPlace;
+  const matches = place === certificatesPlace ? named.filter(([pattern, id]) => viewable.includes(id) && pattern.test(question)) : [];
   return matches.length === 1 ? { ...place, detail: matches[0][1] } : place;
 }
 
@@ -89,12 +98,13 @@ export function addressOf({ project, section, detail, all }: Place, path = '/') 
 export const ALL_PROJECTS = '/projects';
 
 /** Everything that can be open on the visitor's screen. */
-export const viewable = [...projects.map(({ id }) => id), ...jobs.map(({ logo }) => `at-${logo}`), ...skills.map(({ id }) => id), ...named.map(([, id]) => id)];
+export const viewable: string[] = [];
+derive(() => refill(viewable, [...projects.map(({ id }) => id), ...jobs.map(({ logo }) => `at-${logo}`), ...skills.map(({ id }) => id), ...education.map(({ id }) => id), ...certifications.map(({ id }) => id)]));
 
 /** The answer about what is open on the screen, and the project an answer is about. */
 export const answerAbout = (viewing?: string) =>
-  viewing === 'azure' || viewing === 'aws' || viewing === 'gcp' ? 'certificates'
-  : viewing === 'masters' || viewing === 'bachelors' ? 'education'
+  certifications.some(({ id }) => id === viewing) ? 'certificates'
+  : education.some(({ id }) => id === viewing) ? 'education'
   : Object.keys(places).find((id) => viewing && (places[id].project === viewing || places[id].detail === viewing));
 export const projectOf = (id?: AnswerId) => {
   const of = placeFor(id)?.project ?? jobs.find(({ logo }) => id === `at-${logo}`)?.project;

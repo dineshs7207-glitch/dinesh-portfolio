@@ -1,4 +1,7 @@
 import { cuts, filmText, type AnswerId } from './lines';
+import { derive, refill } from './derive';
+import { jobs } from './facts';
+import { addedIdOf, addedProjects } from './names';
 import { storyLines } from './stories';
 
 const c = Object.fromEntries(Object.entries(cuts).map(([id, { text }]) => [id, text])) as Record<keyof typeof cuts, string>;
@@ -8,7 +11,6 @@ const c = Object.fromEntries(Object.entries(cuts).map(([id, { text }]) => [id, t
  * these follow each time the subject comes up again. On a call, the ones he can be heard saying go first.
  */
 export const variants: Record<AnswerId, string[]> = {
-  ...storyLines,
   hello: [
     c.askMe,
     'Hello again. Pick anything: a project, a job, or the tools I use.',
@@ -369,3 +371,12 @@ export const variants: Record<AnswerId, string[]> = {
   'show-balam': ['Workout time again. I press, you stretch.', 'Another round. I will set one up and start it.', 'Let me start the timer once more.', 'Same app, same tiger. Watch the timer.'],
   no: ['No problem. What would you like instead?', 'All right. Look around, I am here if you need me.', 'Fine by me. Just ask when you want something.', 'Sure, another time.', 'Okay. Anything else?'],
 };
+
+const written = { ...variants };
+/** Projects and jobs added in the admin get an answer from what is written about them. */
+derive(() => refill(variants, {
+  ...storyLines,
+  ...written,
+  ...Object.fromEntries(addedProjects().map((project) => [addedIdOf(project.id), [[project.summary, project.about[0]].filter(Boolean).join(' ')]])),
+  ...Object.fromEntries(jobs.filter(({ logo }) => !written[`at-${logo}`]).map((job) => [`at-${job.logo}`, [`At ${job.company} I was ${job.role}, ${job.dates}. ${job.highlights.slice(0, 2).join(' ')}`.trim()]])),
+}));

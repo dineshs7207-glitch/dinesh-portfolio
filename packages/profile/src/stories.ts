@@ -1,4 +1,5 @@
-import { projects } from './facts';
+import { derive, refill } from './derive';
+import { projects, type Project } from './facts';
 
 /** How he tells each project when somebody wants all of it. One stop for each part of its page, from the top down. */
 interface Story {
@@ -88,6 +89,17 @@ const invitations: ((name: string) => string)[] = [
   (name) => `And here's ${name}. Quick explanation, the whole tour, or do you have a question in mind?`,
 ];
 
+/** A project added in the admin has no script, so he tells it in the words on its page. */
+const told = ({ company, about, summary, stats, did, flow, stack }: Project): Story => ({
+  name: company,
+  short: company,
+  about: about.join(' ') || summary,
+  result: stats.length ? `In numbers: ${stats.map((stat) => stat.join(' ')).join(', ')}.` : summary,
+  did: did.join(' ') || summary,
+  how: flow.length ? `Step by step: ${flow.map(([step]) => step).join(', then ')}.` : summary,
+  stack: stack.length ? `It's built with ${stack.join(', ')}.` : summary,
+});
+
 const PARTS = ['about', 'result', 'did', 'how', 'stack'] as const;
 export type Part = (typeof PARTS)[number];
 export const inviteFor = (project: string) => `open-${project}`;
@@ -100,13 +112,18 @@ export const partOf = (id?: string) => {
   return part ? { part: part as Part, project } : undefined;
 };
 
-export const storyWalks: Record<string, string[]> = Object.fromEntries(
+export const storyWalks: Record<string, string[]> = {};
+derive(() => refill(storyWalks, Object.fromEntries(
   projects.map(({ id }) => [throughIdOf(id), [...PARTS.map((part) => `part-${part}-${id}`), `end-${id}`]]),
-);
+)));
 
-export const storyLines: Record<string, string[]> = Object.fromEntries(
-  projects.flatMap(({ id }, i) => {
-    const story = stories[id];
+/** Rebuilt in place, and only for the projects: the lines further down never change. */
+export const storyLines: Record<string, string[]> = {};
+derive(() => {
+  for (const key of Object.keys(storyLines)) if (/^(open|through|part|end)-/.test(key)) delete storyLines[key];
+  Object.assign(storyLines, Object.fromEntries(projects.flatMap((project, i) => {
+    const { id } = project;
+    const story = stories[id] ?? told(project);
     return [
       // Two projects in a row are not introduced with the same words.
       [inviteFor(id), invitations.map((_, n) => invitations[(n + i) % invitations.length](story.name))],
@@ -114,8 +131,8 @@ export const storyLines: Record<string, string[]> = Object.fromEntries(
       ...PARTS.map((part) => [`part-${part}-${id}`, [story[part]]]),
       [`end-${id}`, [`And that's ${story.short}. Want to see it running, or shall we go to the next project?`, `So that's ${story.short}, start to finish. Should I show it working, or is there something you'd like to ask?`]],
     ] as [string, string[]][];
-  }),
-);
+  })));
+});
 storyLines['ask-away'] = ["Sure, go ahead. What would you like to know?", "Of course. Ask me anything about it.", "Go for it, I'm listening.", "Yeah, please. How I built it, what was hard, anything.", "Sure. What's on your mind?"];
 storyLines['look-around'] = ["Sure, take your time. I'm right here if you want something.", "No problem, have a look around. Just say my name.", "Of course. Shout when you have a question."];
 

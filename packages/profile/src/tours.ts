@@ -1,3 +1,4 @@
+import { derive, refill } from './derive';
 import { projects } from './facts';
 
 /** What he does on screen while he says a line. Targets are `data-tour` names in the working models, and
@@ -81,7 +82,8 @@ const openers: Record<string, string> = {
 const SHOW = 'show-';
 export const showIdOf = (projectId: string) => SHOW + projectId;
 export const shownProject = (id?: string) => (id?.startsWith(SHOW) ? id.slice(SHOW.length) : undefined);
-export const shows = projects.map(({ id }) => ({ id: showIdOf(id), text: openers[id] }));
+export const shows: { id: string; text: string }[] = [];
+derive(() => refill(shows, projects.map(({ id }) => ({ id: showIdOf(id), text: openers[id] ?? "Here it is. This one I can't run for you, but have a look around." }))));
 
 /** "Show me how it works", "can I see it in action". */
 export const wantsToWatch = (question: string) =>

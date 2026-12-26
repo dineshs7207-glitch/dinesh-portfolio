@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Point } from './Stage';
 
@@ -33,6 +33,8 @@ interface Props {
 export function Layer({ open, onClose, label, className, from, children }: Props) {
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);
+  // A shared link opens it at once, but the server has no page to put it on.
+  const browser = useSyncExternalStore(() => () => undefined, () => true, () => false);
   const layer = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -50,7 +52,7 @@ export function Layer({ open, onClose, label, className, from, children }: Props
     if (!open || !from || !panel.current) return;
     const { offsetLeft, offsetTop } = panel.current;
     panel.current.style.transformOrigin = `${from.x - offsetLeft}px ${from.y - offsetTop}px`;
-  }, [open, from]);
+  }, [open, from, browser]);
 
   useEffect(() => {
     if (!open || !layer.current) return;
@@ -67,9 +69,9 @@ export function Layer({ open, onClose, label, className, from, children }: Props
       sync();
       before?.focus({ preventScroll: true });
     };
-  }, [open]);
+  }, [open, browser]);
 
-  if (!mounted) return null;
+  if (!mounted || !browser) return null;
   return createPortal(
     <div ref={layer} className={`layer ${className}`} data-open={open} style={{ '--leave': `${LEAVE_MS}ms` } as CSSProperties}>
       <div className="scrim" onClick={onClose} />

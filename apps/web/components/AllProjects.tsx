@@ -7,8 +7,13 @@ import { AskButton, CallButton, GoLink } from './actions';
 import { LeftIcon, OpenIcon } from './icons';
 import { ProjectSheet } from './ProjectSheet';
 import { useProjects } from './use-projects';
+import { pictureOf } from './Work';
 
-const FILTERS: [name: string, fits: (project: Project) => boolean][] = [['All', () => true], ['At work', ({ own }) => !own], ['My own', ({ own }) => !!own], ['Apps to use', ({ try: it }) => 'image' in it]];
+const imageOf = (project: Project) => ('image' in project.try ? project.try.image : pictureOf(project, 2));
+
+/** Something with an address of its own, rather than a small model. */
+const usable = (it: Project['try']) => 'url' in it && !!it.url;
+const FILTERS: [name: string, fits: (project: Project) => boolean][] = [['All', () => true], ['At work', ({ own }) => !own], ['My own', ({ own }) => !!own], ['Apps to use', ({ try: it }) => usable(it)]];
 
 /** Leans towards the mouse, like a card in the hand. */
 const lean = (event: PointerEvent<HTMLElement>) => {
@@ -44,14 +49,14 @@ export function AllProjects() {
           {list.map((project, i) => (
             <li key={project.id} style={{ animationDelay: `${i * 70}ms` }}>
               <article className="tile" data-project={project.id} data-look={project.id} onPointerMove={lean} onPointerLeave={rest}>
-                <div className="screen"><Image src={'image' in project.try ? project.try.image : project.shots[2].src} alt="" fill sizes="(max-width: 700px) 100vw, 560px" priority={i < 2} /></div>
+                <div className="screen">{imageOf(project) && <Image src={imageOf(project)!} alt="" fill sizes="(max-width: 700px) 100vw, 560px" priority={i < 2} />}</div>
                 <div className="about">
                   <small>{project.company}</small>
                   <h2>{project.title}</h2>
                   <p>{project.summary}</p>
                   <ul className="tags">{project.stack.slice(0, 4).map((name) => <li key={name}>{name}</li>)}</ul>
                   <button type="button" className="btn open" onClick={() => open(project.id)} aria-label={`Open project: ${project.title}`}>
-                    {'image' in project.try ? 'Open and use it' : 'Open and try it'} <OpenIcon />
+                    {usable(project.try) ? 'Open and use it' : 'Open and try it'} <OpenIcon />
                   </button>
                 </div>
               </article>

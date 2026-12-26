@@ -1,8 +1,8 @@
 'use client';
-import { certifications, education, jobs, skills, type Certificate, type Job, type SkillArea } from '@portfolio/profile';
-import Image from 'next/image';
+import { certifications, education, jobs, projects, skills, type Certificate, type Job, type SkillArea } from '@portfolio/profile';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { Badge } from './Badge';
 import { Graduation } from './Graduation';
 import { LeftIcon, OpenIcon, RightIcon } from './icons';
 import { Layer } from './Layer';
@@ -17,7 +17,7 @@ function Skill({ area }: { area: SkillArea }) {
       <ul className="metrics">{area.metrics.map(([value, label]) => <li key={label}><b>{value}</b>{label}</li>)}</ul>
       <h3>How I rate myself, out of 100</h3>
       <div className="ratings">{area.tools.map(([tool, level], row) => <Rating key={tool} name={tool} level={level} row={row} bar />)}</div>
-      <h3>Also</h3>
+      {area.also.length > 0 && <h3>Also</h3>}
       <ul className="tags">{area.also.map((name) => <li key={name}>{name}</li>)}</ul>
     </>
   );
@@ -26,7 +26,7 @@ function Skill({ area }: { area: SkillArea }) {
 function CertificateCard({ item }: { item: Certificate }) {
   return (
     <div className="certificate" data-issuer={item.id}>
-      <div className="medal"><Image src={`/badges/${item.id}.webp`} alt={`${item.issuer} badge`} width={220} height={220} /></div>
+      <div className="medal"><Badge item={item} size={220} alt={`${item.issuer} badge`} /></div>
       <div>
         <small>{item.issuer}</small>
         <h2>{item.title}</h2>
@@ -50,18 +50,17 @@ function Place({ job }: { job: Job }) {
       <ul className="metrics">{job.metrics.map(([value, label]) => <li key={label}><b>{value}</b>{label}</li>)}</ul>
       <h3>What I did there</h3>
       <ul className="did">{job.highlights.map((text) => <li key={text}>{text}</li>)}</ul>
-      <h3>Worked with</h3>
+      {job.stack.length > 0 && <h3>Worked with</h3>}
       <ul className="tags">{job.stack.map((name) => <li key={name}>{name}</li>)}</ul>
-      <button type="button" className="btn dark" onClick={() => window.history.replaceState(null, '', `/?project=${job.project}`)}>See the project <OpenIcon /></button>
+      {projects.some(({ id }) => id === job.project) && <button type="button" className="btn dark" onClick={() => window.history.replaceState(null, '', `/?project=${job.project}`)}>See the project <OpenIcon /></button>}
     </>
   );
 }
 
-const groups = [jobs.map(({ logo }) => `at-${logo}`), ...[skills, education, certifications].map((group) => group.map(({ id }) => id as string))];
-
 /** One skill area, degree or certificate, grown out of its card. The arrows go to the next one of its kind. */
 export function Details() {
   const id = useSearchParams().get('see');
+  const groups = [jobs.map(({ logo }) => `at-${logo}`), ...[skills, education, certifications].map((group) => group.map((item) => item.id))];
   const group = groups.find((ids) => id && ids.includes(id));
   const [shown, setShown] = useState(id); // kept while the panel leaves
   if (group && id !== shown) setShown(id);

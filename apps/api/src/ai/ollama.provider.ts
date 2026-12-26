@@ -29,6 +29,13 @@ export class OllamaProvider extends AnswerProvider implements OnApplicationBoots
     clearInterval(this.timer);
   }
 
+  /** It has to read its instructions again. Until it has, visitors get prepared answers, which are ready at once. */
+  override factsChanged() {
+    if (!this.enabled) return;
+    this.enabled = false;
+    void this.check();
+  }
+
   /** Ready once the model is in memory and has read its instructions, which takes a while the first time. */
   private async check() {
     try {

@@ -53,8 +53,10 @@ if (!existsSync('node_modules/.package-lock.json')) npm('Installing (first time 
 npm('Building', 'run', 'build');
 
 const children = [];
+let setupCode; // the API says it while nobody owns the admin
 const start = (args, env, cwd = root) => {
-  const child = spawn(process.execPath, args, { cwd, env: { ...process.env, NODE_ENV: 'production', ...env }, stdio: ['ignore', 'ignore', 'inherit'] });
+  const child = spawn(process.execPath, args, { cwd, env: { ...process.env, NODE_ENV: 'production', ...env }, stdio: ['ignore', 'pipe', 'inherit'] });
+  child.stdout.on('data', (text) => (setupCode ??= /setup code: (\S+)/.exec(String(text))?.[1]));
   children.push(child);
   return child;
 };
@@ -71,6 +73,7 @@ const api = start(['apps/api/dist/main.js'], {
   HOST: '127.0.0.1',
   DATABASE_URL: `embedded:${join(root, 'data', 'postgres')}`,
   REDIS_URL: 'memory',
+  SITE_URL: `http://localhost:${webPort}`,
 });
 await ready(`http://127.0.0.1:${apiPort}/api/v1/health`, api);
 
@@ -82,6 +85,7 @@ await ready(address, web);
 for (const child of children) child.on('exit', () => stop('The site stopped.'));
 console.log(`\nYour portfolio is running at ${address}`);
 if (webPort !== 3000) console.log('(Port 3000 is being used by another program.)');
+if (setupCode) console.log(`To open your admin, go to ${address}/adminlogin with this setup code: ${setupCode}`);
 console.log('Keep this window open. Close it to stop the site.');
 
 if (!process.argv.includes('--no-open')) {

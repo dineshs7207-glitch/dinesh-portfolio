@@ -1,5 +1,5 @@
 'use client';
-import { featured, projects } from '@portfolio/profile';
+import { featured, projects, type Project } from '@portfolio/profile';
 import Image from 'next/image';
 import { GoLink } from './actions';
 import { Deck } from './Deck';
@@ -7,18 +7,21 @@ import { OpenIcon, RightIcon } from './icons';
 import { ProjectSheet } from './ProjectSheet';
 import { useProjects } from './use-projects';
 
-const rest = projects.slice(featured.length);
+/** The best picture there is of a project. */
+export const pictureOf = ({ try: it, shots }: Project, shot = 0) => shots[shot]?.src ?? shots[0]?.src ?? ('image' in it ? it.image : undefined);
+const APPS = 'nexora,balam,state-of-ny,healthcare';
 
 /** Three projects as cards, and a last one that leads to all of them. */
 export function Work() {
   const { project: shown, open, close, step } = useProjects();
+  const rest = projects.slice(featured.length);
   return (
     <>
       <div className="work-head">
         <h2>Work I&apos;m proud of</h2>
         <GoLink href="/projects" className="btn">View all projects <RightIcon /></GoLink>
       </div>
-      <Deck label="Projects" names={[...featured.map((project) => project.company), 'All projects']}>
+      <Deck label="Projects" names={[...featured.map((project) => project.company), ...(rest.length ? ['All projects'] : [])]}>
         {[...featured.map((project) => (
           <article className="job glass" key={project.id} data-project={project.id}>
             <div>
@@ -41,17 +44,17 @@ export function Work() {
             )}
           </article>
         )),
-        <article className="job glass more" key="all" data-project="all">
+        ...(rest.length ? [<article className="job glass more" key="all" data-project="all">
           <div>
             <small>{rest.length} more</small>
             <h3>There is more where that came from</h3>
-            <p>Two apps of my own that you can use on the spot, state payments and healthcare claims.</p>
+            <p>{rest.map(({ id }) => id).join() === APPS ? 'Two apps of my own that you can use on the spot, state payments and healthcare claims.' : `${rest.map(({ company }) => company.split(',')[0]).join(', ')}.`}</p>
             <GoLink href="/projects" className="btn open">View all {projects.length} projects <span className="round" aria-hidden="true"><RightIcon /></span></GoLink>
           </div>
           <div className="fan" aria-hidden="true">
-            {rest.map((project) => <span key={project.id}><Image src={project.shots[0].src} alt="" fill sizes="420px" /></span>)}
+            {rest.slice(0, 4).map((project) => ({ id: project.id, src: pictureOf(project) })).map(({ id, src }) => src && <span key={id}><Image src={src} alt="" fill sizes="420px" /></span>)}
           </div>
-        </article>]}
+        </article>] : [])]}
       </Deck>
       <ProjectSheet project={shown} onClose={close} onStep={step} />
     </>

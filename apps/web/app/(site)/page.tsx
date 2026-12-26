@@ -1,4 +1,5 @@
 import { AskButton, CallButton, ResumeButton } from '@/components/actions';
+import { Badge } from '@/components/Badge';
 import { Billboard } from '@/components/Billboard';
 import { Buddy } from '@/components/Buddy';
 import { Details } from '@/components/Details';
@@ -11,13 +12,17 @@ import { SeeCard } from '@/components/SeeCard';
 import { Strip } from '@/components/Strip';
 import { Work } from '@/components/Work';
 import { certifications, education, headlineNumbers, jobs, person, skills } from '@portfolio/profile';
+import { loadContent } from '@/lib/content';
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import { Suspense } from 'react';
 
-export const metadata: Metadata = { description: person.intro };
+export async function generateMetadata(): Promise<Metadata> {
+  await loadContent();
+  return { description: person.intro };
+}
 
-export default function Portfolio() {
+export default async function Portfolio() {
+  await loadContent();
   return (
     <div id="site">
       <div className="wrap">
@@ -101,8 +106,8 @@ export default function Portfolio() {
               ))}
             </ul>
             <ul className="skills certs">
-              {certifications.map(({ id, title, issuer }) => (
-                <li key={id}><SeeCard id={id}><Image src={`/badges/${id}.webp`} alt="" width={64} height={64} /><b>{title}</b>{issuer}</SeeCard></li>
+              {certifications.map((item) => (
+                <li key={item.id}><SeeCard id={item.id}><Badge item={item} size={64} /><b>{item.title}</b>{item.issuer}</SeeCard></li>
               ))}
             </ul>
             <Suspense><Details /></Suspense>

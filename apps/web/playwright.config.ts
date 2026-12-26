@@ -7,6 +7,8 @@ const azure = {
   QUESTIONS_PER_10_MIN: '10000',
 };
 
+const ADMIN = /admin\.spec/;
+
 /** Needs PostgreSQL, Redis and a finished `npm run build`. */
 export default defineConfig({
   testDir: 'e2e',
@@ -18,12 +20,14 @@ export default defineConfig({
     launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 810 } } },
-    { name: 'phone', use: { ...devices['Pixel 7'] } },
+    { name: 'desktop', testIgnore: ADMIN, use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 810 } } },
+    { name: 'phone', testIgnore: ADMIN, use: { ...devices['Pixel 7'] } },
+    // It changes the site, so it waits until the others have looked at it.
+    { name: 'admin', testMatch: ADMIN, dependencies: ['desktop', 'phone'], use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: [
     { command: 'node e2e/fake-azure.mjs', port: 4100 },
-    { command: 'npm start -w @portfolio/api', cwd: '../..', url: 'http://localhost:4000/api/v1/health', env: azure },
+    { command: 'node e2e/api.mjs', url: 'http://localhost:4000/api/v1/health', env: azure },
     { command: 'npx next start', port: 3000 },
   ],
 });

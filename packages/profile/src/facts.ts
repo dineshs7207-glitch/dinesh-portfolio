@@ -1,4 +1,6 @@
-/** Every fact on the site and every fact the AI may use. Edit here only. Source: resume. */
+import { derive } from './derive';
+
+/** Every fact on the site and every fact the AI may use. Source: resume. What the owner saves in the admin goes over these, see content.ts. */
 
 export interface Project {
   id: string;
@@ -17,7 +19,9 @@ export interface Project {
   shots: Shot[];
   /** The advert made for it, first in the row like an app preview. The picture shows until it plays. */
   ad?: AdFilm;
-  try: Live | Demo | App;
+  try: Live | Demo | App | Link;
+  /** Kept, but not on the site. */
+  hidden?: boolean;
 }
 
 export interface Shot {
@@ -59,6 +63,14 @@ export interface Live {
   film: string;
 }
 
+/** Added in the admin: a picture, and a link when it has one. */
+export interface Link {
+  kind: 'link';
+  image: string;
+  url?: string;
+  source?: string;
+}
+
 /** A small working model with made-up data, for systems that belong to an employer. */
 export interface Demo {
   kind: 'cases' | 'trades' | 'payments' | 'claims';
@@ -78,8 +90,9 @@ export interface Job {
   about: string;
   metrics: [value: string, label: string][];
   stack: string[];
-  /** The project on this page that came out of it. */
+  /** The project on this page that came out of it. Empty when there is none. */
   project: string;
+  hidden?: boolean;
 }
 
 export const person = {
@@ -380,7 +393,8 @@ export const projects: Project[] = [
 ];
 
 /** On the home page. The rest are behind "View all projects". */
-export const featured = projects.slice(0, 3);
+export let featured: Project[];
+derive(() => (featured = projects.slice(0, 3)));
 
 export const jobs: Job[] = [
   {
@@ -474,6 +488,7 @@ export interface SkillArea {
   /** How comfortable he is with each one, from 0 to 100. His own estimate: change the numbers here. */
   tools: [name: string, level: number][];
   also: string[];
+  hidden?: boolean;
 }
 
 /** The eleven groups on the resume, in its order and with its names. */
@@ -569,10 +584,11 @@ export const skills: SkillArea[] = [
 ];
 
 export interface Degree {
-  id: 'masters' | 'bachelors';
+  id: string;
   title: string;
   where: string;
   years: string;
+  hidden?: boolean;
 }
 
 export const education: Degree[] = [
@@ -581,11 +597,14 @@ export const education: Degree[] = [
 ];
 
 export interface Certificate {
-  id: 'azure' | 'aws' | 'gcp';
+  id: string;
   title: string;
   issuer: string;
   covers: string[];
   link: string;
+  /** Its badge, when it isn't one of those in apps/web/public/badges. */
+  image?: string;
+  hidden?: boolean;
 }
 
 export const certifications: Certificate[] = [

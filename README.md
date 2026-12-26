@@ -29,13 +29,25 @@ The home page is his portfolio. His picture beside his name leads to a room (`/t
 | Tests | Jest against real PostgreSQL and Redis, Playwright on desktop and phone |
 | Delivery | Docker, GitHub Actions |
 
-`packages/profile` holds every fact from the resume. The website and the AI's instructions both read it, so edit it once.
+`packages/profile` holds every fact from the resume. The website and the AI's instructions both read it. What the owner saves in the admin goes over those facts (`content.ts`), so the code stays the original to go back to.
 
 ```
 browser -> Next.js (web) -> NestJS (api) -> Ollama and the voice, or Azure OpenAI
                                 |-> PostgreSQL
                                 |-> Redis
 ```
+
+## The admin
+
+At `/adminlogin`, for the owner only. It has its own look and shares no styles with the portfolio.
+
+- **First time:** the API writes a setup code to its log while nobody owns the admin. Type it in once and choose a passcode. Then add Face ID or a fingerprint under Security.
+- **Portfolio:** intro, projects, experience, education, certificates and skills. "Put it live" changes the site, the visitor bot and its spoken lines at once. Every save is a version to go back to. Filmed answers and the resume file don't change.
+- **Visitors:** who is here now, where from, for how long, what they opened, and personal links (`/?to=acme-recruiter`). No cookies, and no addresses are stored. Robots and the signed-in owner aren't counted.
+- **Guarding it:** the passcode is kept as a scrypt hash and sessions as hashes. Five wrong tries lock an address out for 15 minutes. Changes are only accepted from the site itself.
+- **Passcode forgotten:** delete the row in the `owner` table and restart the API. It writes a new setup code to its log.
+
+`SITE_URL` must be the exact address of the site, because Face ID is tied to it. Places come from the DB-IP City Lite file in the API (CC BY 4.0), so no address is sent to anybody.
 
 ## Run it on your computer
 
@@ -80,7 +92,7 @@ npm run build && npm run test:e2e
 - **The big picture on the home page** never talks, because nobody could hear it. It goes through `heroMoments` in `packages/profile/src/films.ts`: quiet moments of him, and things he has done. Add new clips to that list.
 - **Free AI on our own server:** `deploy/ai.yml` runs an open model (Ollama) and his own voice (`deploy/voice.py`) beside the site. Without an Azure key he uses them, says each sentence as soon as it is ready, and leaves out any number or amount that is not in his facts. `scripts/talk-check.mjs` compares models.
 - **Cost guards:** 20 requests per visitor per 10 minutes, and 500 AI answers a day. After that, or if Azure or Redis fails, visitors get prepared answers.
-- **Privacy:** questions and answers are stored without names or addresses, and deleted after 30 days (`RETENTION_DAYS`).
+- **Privacy:** questions and answers are stored without names or addresses, and deleted after 30 days (`RETENTION_DAYS`). Visits are kept for 400 days (`VISIT_DAYS`), with a rough place but no address.
 - **Proxy:** in production, put one HTTPS proxy in front of `web` that sets `X-Forwarded-For`. Browsers only allow the microphone on HTTPS.
 - **His voice** comes from the films in `apps/web/public/films`, named after the entries in `packages/profile/src/answers.json`. Some answers reuse a sentence cut out of a film (`packages/profile/src/lines.ts`). On a call, an answer that was never filmed is said in a voice our own server learnt from the sound of his films (`deploy/voice.py`; model: [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai, CC BY 4.0), with his mouth moving to it: `lib/lips.ts` finds the pieces of `films/talking.mp4` where his mouth opens and closes the way those sounds need. `scripts/voice-check.py` measures how much the voice is like him.
 - **A project opens** in a ring of light and sparks that grows out of his picture on a call, or from where you tapped (`lib/conjure.ts`).
@@ -102,6 +114,8 @@ A portfolio you can talk to. Visitors read about Dinesh's work, or call an AI ve
 | `packages/profile/src` | What he knows and how he talks. `facts.ts` is the resume, `talk.ts` the AI's instructions and the checks on its answers, `hearing.ts` when to wait and when to answer, `answers.ts` the prepared answers |
 | `apps/api/src` | The backend. `ai/` talks to the model and the voice, `interviews/` handles questions, `infra/` the database and Redis |
 | `apps/web` | The website. `lib/use-call.ts` runs a call, `lib/recognition.ts` the microphone, `lib/lips.ts` the mouth, `components/` what you see |
+| `apps/api/src/admin`, `content`, `visits` | Signing in, saved edits and pictures, and counting visits |
+| `apps/web/components/admin` | The admin's pages. The forms are made from `sections` in `packages/profile/src/content.ts` |
 | `deploy` | The free model and the voice for a server |
 | `apps/api/test`, `apps/web/e2e` | The tests |
 
@@ -126,6 +140,6 @@ A portfolio you can talk to. Visitors read about Dinesh's work, or call an AI ve
 
 ### Before you change anything
 
-1. Facts about him go in `facts.ts` only. Never let him claim something that isn't there.
+1. Facts about him go in `facts.ts`, or are edited in the admin. Anything worked out from them when a file loads goes in `derive()` (`packages/profile/src/derive.ts`), or an edit won't reach it. Never let him claim something that isn't there.
 2. Run `npm run typecheck`, `npm test` and `npm run build && npm run test:e2e`.
 3. Pushing to `main` runs the tests on GitHub. It does not update the live site: that is a separate step on the server.

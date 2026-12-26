@@ -20,5 +20,7 @@ export abstract class AnswerProvider {
   readonly talksFreely: boolean = false;
   /** The name of the filmed answer that fits the last message, or something else when none does. */
   abstract choose(messages: ChatMessage[], signal: AbortSignal, asked: Asked): Promise<string>;
+  /** Called when the owner has edited the facts. */
+  factsChanged(): void {}
   abstract stream(messages: ChatMessage[], signal: AbortSignal, asked: Asked): AsyncIterable<string>;
 }

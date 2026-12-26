@@ -1,18 +1,21 @@
-import { jobs, type Project } from './facts';
+import { derive, refill } from './derive';
+import { jobs, projects, type Project } from './facts';
 import type { AnswerId } from './lines';
-import { projectMeant } from './names';
+import { addedIdOf, addedProjects, projectMeant } from './names';
 import { storyWalks } from './stories';
 
 /** What he goes through, in order, when the visitor wants to hear all of a section. */
-export const walks: Record<AnswerId, AnswerId[]> = {
-  'walk-work': ['vialto', 'betterment', 'new-york', 'healthcare', 'cafe', 'nexora', 'balam'],
+const inWork: [answer: AnswerId, project: string][] = [['vialto', 'vialto'], ['betterment', 'betterment'], ['new-york', 'state-of-ny'], ['healthcare', 'healthcare'], ['cafe', 'betwen-us'], ['nexora', 'nexora'], ['balam', 'balam']];
+export const walks: Record<AnswerId, AnswerId[]> = {};
+derive(() => refill(walks, {
+  'walk-work': [...inWork.filter(([, project]) => projects.some(({ id }) => id === project)).map(([answer]) => answer), ...addedProjects().map(({ id }) => addedIdOf(id))],
   'walk-experience': jobs.map(({ logo }) => `at-${logo}`),
   'walk-skills': ['frontend', 'backend', 'architecture', 'ai-work', 'data', 'messaging', 'cloud', 'devops', 'security', 'testing', 'observability'],
   'walk-education': ['education', 'certificates'],
   'walk-certificates': ['certificates'],
   ...storyWalks,
-};
-walks['walk-site'] = [...walks['walk-work'], 'go-experience', 'go-skills', 'go-education', 'go-contact'];
+}));
+derive(() => (walks['walk-site'] = [...walks['walk-work'], 'go-experience', 'go-skills', 'go-education', 'go-contact']));
 
 /** After these answers he has asked "all of them, or one?". */
 const offers: Record<AnswerId, AnswerId> = {
@@ -109,5 +112,5 @@ export function aspectOf(question: string, project: Project, said: string[]): st
     return fresh(`It goes like this: ${list(steps)}.`, `${steps.length} steps, and ${steps.at(-1)} at the end. Say "show me how it works" and I will run it for you.`);
   }
   if (/\bwhy\b|problem|purpose|\bgoal\b|\bneed(ed)?\b|what is (it|this) for|who (is|was) it for/i.test(question)) return fresh(...project.about);
-  if (/\btry\b|\bplay\b|\buse it\b|\btest it\b/i.test(question) && project.try.kind !== 'site') return fresh(project.try.hint);
+  if (/\btry\b|\bplay\b|\buse it\b|\btest it\b/i.test(question) && 'hint' in project.try) return fresh(project.try.hint);
 }

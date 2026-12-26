@@ -19,6 +19,9 @@ services:
     environment:
       DATABASE_URL: postgres://portfolio:${POSTGRES_PASSWORD:?set it in .env}@postgres:5432/portfolio
       REDIS_URL: redis://redis:6379
+      # Face ID in the admin only works at exactly this address.
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
+      VISIT_DAYS: ${VISIT_DAYS:-400}
       AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
       AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
       AZURE_OPENAI_DEPLOYMENT: ${AZURE_OPENAI_DEPLOYMENT:-}

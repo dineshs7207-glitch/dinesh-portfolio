@@ -2,32 +2,38 @@
 import { billboard, certifications, jobs, projects, skills, type Banner } from '@portfolio/profile';
 import Image from 'next/image';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { Badge } from './Badge';
 import { RightIcon } from './icons';
 import { Logo } from './Logo';
 import { origin } from './SeeCard';
 import { centre, useStage } from './Stage';
+import { pictureOf } from './Work';
 
 const SHOW_MS = 6000;
 const nth = (i: number) => ({ '--i': i }) as CSSProperties;
-const shot = (id: string) => projects.find((project) => project.id === id)!.shots[0].src;
+const FIRST = ['betwen-us', 'nexora', 'balam'];
+/** Three projects with a picture, his own first. */
+const screens = () => [...projects].sort((a, b) => Number(FIRST.includes(b.id)) - Number(FIRST.includes(a.id))).flatMap((project) => ({ id: project.id, src: pictureOf(project) })).filter(({ src }) => src).slice(0, 3);
 /** The strongest tools of every area, in rows that drift past. */
-const tools = skills.flatMap(({ tools }) => [...tools].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tool]) => tool));
-const rows = [0, 1, 2, 3].map((row) => tools.filter((_, i) => i % 4 === row));
+const rows = () => {
+  const tools = skills.flatMap(({ tools }) => [...tools].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tool]) => tool));
+  return [0, 1, 2, 3].map((row) => tools.filter((_, i) => i % 4 === row));
+};
 
 function Art({ id }: { id: Banner['id'] }) {
   switch (id) {
     case 'projects':
-      return ['betwen-us', 'nexora', 'balam'].map((project, i) => <span key={project} className="screen" data-project={project} style={nth(i)}><Image src={shot(project)} alt="" fill sizes="340px" /></span>);
+      return screens().map(({ id: project, src }, i) => <span key={project} className="screen" data-project={project} style={nth(i)}><Image src={src!} alt="" fill sizes="340px" /></span>);
     case 'results':
       return <><span className="hand"><i />By hand, before</span><span className="hand less"><i />By hand, now</span></>;
     case 'experience':
-      return jobs.map(({ company, logo, dates }, i) => <span key={logo} className="team" style={nth(i)}><Logo id={logo} /><b>{company.split(/[,(]/)[0].trim()}</b><small>{dates.replace(/[A-Z][a-z]{2} /g, '')}</small></span>);
+      return jobs.slice(0, 4).map(({ company, logo, dates }, i) => <span key={logo} className="team" style={nth(i)}><Logo id={logo} /><b>{company.split(/[,(]/)[0].trim()}</b><small>{dates.replace(/[A-Z][a-z]{2} /g, '')}</small></span>);
     case 'skills':
-      return rows.map((row, i) => <span key={i} className="drift" style={nth(i)}>{[...row, ...row].map((tool, j) => <i key={j}>{tool}</i>)}</span>);
+      return rows().map((row, i) => <span key={i} className="drift" style={nth(i)}>{[...row, ...row].map((tool, j) => <i key={j}>{tool}</i>)}</span>);
     case 'uptime':
       return [0, 1, 2, 3].map((i) => <span key={i} className="server" style={nth(i)}><i /><i /><i /></span>);
     case 'certificates':
-      return certifications.map(({ id: badge }, i) => <span key={badge} className="badge" style={nth(i)}><Image src={`/badges/${badge}.webp`} alt="" width={150} height={150} /></span>);
+      return certifications.slice(0, 3).map((item, i) => <span key={item.id} className="badge" style={nth(i)}><Badge item={item} size={150} /></span>);
     case 'education':
       return (
         <svg viewBox="0 0 200 150" aria-hidden="true">

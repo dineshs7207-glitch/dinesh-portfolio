@@ -1,5 +1,6 @@
 'use client';
-import type { Project } from '@portfolio/profile';
+import { tours, type Link, type Project } from '@portfolio/profile';
+import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { AskButton } from './actions';
 import { DemoFrame } from './demos/DemoFrame';
@@ -14,6 +15,16 @@ interface Props {
   project?: Project;
   onClose: () => void;
   onStep: (by: number) => void;
+}
+
+/** A project added in the admin: its picture, and the way to it. */
+function Picture({ link, title }: { link: Link; title: string }) {
+  return (
+    <div className="linked">
+      <div><Image src={link.image} alt={`${title}, a picture`} fill sizes="(max-width: 860px) 100vw, 800px" /></div>
+      {link.url && <a className="btn dark" href={link.url} target="_blank" rel="noreferrer">Open {title} <OpenIcon /></a>}
+    </div>
+  );
 }
 
 /** Slides up from the bottom: the write-up on one side, the thing itself on the other. */
@@ -60,16 +71,16 @@ export function ProjectSheet({ project, onClose, onStep }: Props) {
           <div className="split" data-tab={tab} key={shown.id}>
             <article className="readme" ref={readme} tabIndex={0} aria-label="About this project">
               <h2>{shown.title}</h2>
-              <Shots project={shown} active={!!project} />
+              {(shown.shots.length > 0 || shown.ad) && <Shots project={shown} active={!!project} />}
               <div data-part="about">{shown.about.map((text) => <p key={text}>{text}</p>)}</div>
               <div className="stat" data-part="result">
                 {shown.stats.map(([value, label]) => <div key={label}><b>{value}</b>{label}</div>)}
               </div>
               <h3 data-part="did">What I did</h3>
               <ul className="did">{shown.did.map((text) => <li key={text}>{text}</li>)}</ul>
-              <h3 data-part="how">How it works</h3>
+              {shown.flow.length > 0 && <h3 data-part="how">How it works</h3>}
               <ol className="steps">{shown.flow.map(([name, tech]) => <li key={name}><b>{name}</b><span>{tech}</span></li>)}</ol>
-              <h3 data-part="stack">Built with</h3>
+              {shown.stack.length > 0 && <h3 data-part="stack">Built with</h3>}
               <ul className="tags">{shown.stack.map((name) => <li key={name}>{name}</li>)}</ul>
               <div className="row">
                 <AskButton className="btn dark" question={shown.question}>Ask me about this</AskButton>
@@ -77,9 +88,9 @@ export function ProjectSheet({ project, onClose, onStep }: Props) {
               </div>
             </article>
             <section className="try" ref={stage} data-showing={!!showing} aria-label="Try it">
-              {showing ? <Tour key={`tour-${showing}`} projectId={shown.id} stage={stage} onEnd={endTour} />
-                : <button type="button" className="btn watch" onClick={() => startTour(shown.id)}><PlayIcon /> Show me how it works</button>}
-              {'url' in shown.try ? <LiveSite key={shown.try.kind === 'app' ? `app-${seen}` : 'site'} site={shown.try} title={shown.company} film={!!showing} /> : <DemoFrame key={`demo-${seen}`} demo={shown.try} />}
+              {tours[shown.id] && (showing ? <Tour key={`tour-${showing}`} projectId={shown.id} stage={stage} onEnd={endTour} />
+                : <button type="button" className="btn watch" onClick={() => startTour(shown.id)}><PlayIcon /> Show me how it works</button>)}
+              {shown.try.kind === 'link' ? <Picture link={shown.try} title={shown.company} /> : 'url' in shown.try ? <LiveSite key={shown.try.kind === 'app' ? `app-${seen}` : 'site'} site={shown.try} title={shown.company} film={!!showing} /> : <DemoFrame key={`demo-${seen}`} demo={shown.try} />}
             </section>
           </div>
         </>

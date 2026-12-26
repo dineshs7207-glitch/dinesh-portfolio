@@ -21,6 +21,9 @@ export class AppConfig {
   };
   /** A model on our own server, used when there is no Azure key. It costs nothing, and neither does the voice. */
   readonly ollama = { url: process.env.OLLAMA_URL || '', model: process.env.OLLAMA_MODEL || 'gemma4:e2b', threads: Number(process.env.OLLAMA_THREADS) || undefined };
+  /** Where the site is. A passkey only works at this address. */
+  readonly siteUrl = new URL(process.env.SITE_URL || 'http://localhost:3000');
+  readonly visitDays = positive('VISIT_DAYS', 400);
   readonly voiceUrl = process.env.VOICE_URL || '';
   readonly aiEnabled = Boolean(this.azure.endpoint && this.azure.apiKey && this.azure.deployment);
 }

@@ -14,12 +14,12 @@ const [CROUCH, FLIGHT, SETTLE] = [0.28, 1.5, 0.7];
  * A graduation cap in the light of this site, thrown into the air. It turns over once, lands softly with sparks coming
  * down around it, and then follows the mouse. Pressing it throws it again.
  */
-export function Graduation({ degree }: { degree: 'masters' | 'bachelors' }) {
+export function Graduation({ degree }: { degree: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const toss = useRef<() => void>(undefined);
 
   useEffect(() => {
-    const look = LOOKS[degree];
+    const look = LOOKS[degree === 'bachelors' ? degree : 'masters'];
     const element = canvas.current!;
     const pen = element.getContext('2d')!;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

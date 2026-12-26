@@ -1,22 +1,33 @@
 import { Module } from '@nestjs/common';
+import { AdminController, SignInController } from './admin/admin.controller';
+import { AdminService } from './admin/admin.service';
 import { AnswerProvider } from './ai/answer-provider';
 import { AzureOpenAiProvider } from './ai/azure-openai.provider';
 import { OllamaProvider } from './ai/ollama.provider';
 import { SpeechService } from './ai/speech.service';
 import { AppConfig } from './config';
+import { ContentController } from './content/content.controller';
+import { ContentService } from './content/content.service';
 import { HealthController } from './health.controller';
 import { DatabaseService } from './infra/database.service';
+import { GeoService } from './infra/geo.service';
 import { RedisService } from './infra/redis.service';
 import { InterviewsController } from './interviews/interviews.controller';
 import { InterviewsRepository } from './interviews/interviews.repository';
 import { InterviewsService } from './interviews/interviews.service';
+import { VisitsController } from './visits/visits.controller';
+import { VisitsService } from './visits/visits.service';
 
 @Module({
-  controllers: [InterviewsController, HealthController],
+  controllers: [InterviewsController, HealthController, ContentController, VisitsController, SignInController, AdminController],
   providers: [
     AppConfig,
     DatabaseService,
     RedisService,
+    GeoService,
+    ContentService,
+    VisitsService,
+    AdminService,
     InterviewsRepository,
     InterviewsService,
     SpeechService,

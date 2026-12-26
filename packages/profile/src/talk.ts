@@ -1,14 +1,16 @@
 import { answerIdOf } from './films';
 import { answerText, sayAgain, subjectOf, type Context } from './answers';
+import { derive, refill } from './derive';
 import { certifications, education, jobs, person, projects, skills, type Project } from './facts';
 import { mend } from './mend';
 import { projectMeant } from './names';
 
 /**
- * What a small open model on our own server is told. It is short because the server has no graphics card, and it never
- * changes, because the model then only has to read it once.
+ * What a small open model on our own server is told. It is short because the server has no graphics card, and it only
+ * changes when the facts do, because the model then only has to read it once.
  */
-export const talkPrompt = `You are ${person.name}, talking to a visitor of your portfolio website, often a recruiter. This is a relaxed live conversation, so answer like a friendly person on the phone.
+export let talkPrompt: string;
+derive(() => (talkPrompt = `You are ${person.name}, talking to a visitor of your portfolio website, often a recruiter. This is a relaxed live conversation, so answer like a friendly person on the phone.
 
 How you talk:
 - 4 to 6 short sentences when they ask how, why, what something is, or about your work: say what it is, how it works, then a small everyday example. Small talk and yes or no questions get 1 or 2. Plain spoken English with contractions, words a friend would understand. No lists, no symbols, no stage directions.
@@ -51,10 +53,10 @@ Jobs, newest first:
 ${jobs.map((job) => `- ${job.company}, ${job.role}, ${job.dates}. ${job.highlights.slice(0, 2).join(' ')}`).join('\n')}
 Projects:
 ${projects.map((p) => `- ${p.company}: ${p.summary} Results: ${p.stats.map((stat) => stat.join(' ')).join(', ')}. Built with ${p.stack.slice(0, 4).join(', ')}.`).join('\n')}
-The café site, Nexora CRM and Balam Fitness are your own projects.
+${projects.filter(({ own }) => own).map(({ company }) => company.split(',')[0]).join(', ')} are your own projects.
 Tools: ${skills.map((skill) => skill.tools.slice(0, 3).map(([tool]) => tool).join(', ')).join(', ')}.
 Studies: ${education.map((e) => `${e.title}, ${e.where}, ${e.years}`).join('; ')}.
-Certificates: ${certifications.map((c) => `${c.title} (${c.issuer})`).join('; ')}.`;
+Certificates: ${certifications.map((c) => `${c.title} (${c.issuer})`).join('; ')}.`));
 
 const POLITICS = /politic|religio|election|president|prime minister/i;
 /** "Can you start on Monday?" A small model happily says yes. */
@@ -90,22 +92,27 @@ export const LOST = /^\W*AGAIN\b/;
 /** Languages and tools people ask about that he has not worked with. */
 const OTHERS = ['Java', 'Kotlin', 'Swift', 'Rust', 'Golang', 'PHP', 'Laravel', 'Ruby', 'Rails', 'C#', '.NET', 'C++', 'Scala', 'Django', 'Flask', 'Spring Boot', 'Vue', 'Svelte', 'Flutter', 'Salesforce', 'SAP', 'WordPress', 'Tableau', 'Snowflake', 'Unity', 'COBOL', 'GraphQL', 'gRPC', 'RabbitMQ', 'Cassandra', 'DynamoDB', 'Elasticsearch'];
 const plain = (word: string) => word.replace(/[.+#]/g, '\\$&');
-const mine = JSON.stringify([skills, projects, jobs]);
-const notMine = OTHERS.filter((tool) => !new RegExp(`(?<![\\w.])${plain(tool)}(?![\\w+#])`).test(mine)).map((tool): [string, RegExp] => [tool, new RegExp(`(?<![\\w.])${plain(tool)}(?![\\w+#])`, 'i')]);
+let notMine: [string, RegExp][];
+derive(() => {
+  const mine = JSON.stringify([skills, projects, jobs]);
+  notMine = OTHERS.filter((tool) => !new RegExp(`(?<![\\w.])${plain(tool)}(?![\\w+#])`).test(mine)).map((tool): [string, RegExp] => [tool, new RegExp(`(?<![\\w.])${plain(tool)}(?![\\w+#])`, 'i')]);
+});
 
+const called = (name: string) => new RegExp(plain(name.split(/[,(]/)[0].trim()).replace(/[*?^${}()|[\]]/g, '\\$&'), 'i');
 /** Where he worked, and everything the facts say about it. */
-const places: { name: string; called: RegExp; facts: string }[] = [
+const places: { name: string; called: RegExp; facts: string }[] = [];
+derive(() => refill(places, [
   ...jobs.map((job) => ({ job, id: job.project })).map(({ job, id }) => ({
     name: job.company.replace(/ \(.*|, India$/g, ''),
-    called: { vialto: /\bvialto\b/i, betterment: /\bbetterment\b/i, 'state-of-ny': /\b(state of (ny|new york)|new york)\b/i, healthcare: /\b7 ?conserve\b|\bhealthcare (client|project|company)\b/i }[id as string] ?? new RegExp(job.company, 'i'),
+    called: { vialto: /\bvialto\b/i, betterment: /\bbetterment\b/i, 'state-of-ny': /\b(state of (ny|new york)|new york)\b/i, healthcare: /\b7 ?conserve\b|\bhealthcare (client|project|company)\b/i }[id as string] ?? called(job.company),
     facts: JSON.stringify([job, projects.find((project) => project.id === id)]),
   })),
   ...projects.filter(({ id }) => !jobs.some((job) => job.project === id)).map((project) => ({
     name: project.company,
-    called: { 'betwen-us': /\bcaf[eé]\b|\bbetw[eē]e?n us\b/i, nexora: /\bnexora\b/i, balam: /\bbalam\b/i }[project.id as string] ?? new RegExp(project.company, 'i'),
+    called: { 'betwen-us': /\bcaf[eé]\b|\bbetw[eē]e?n us\b/i, nexora: /\bnexora\b/i, balam: /\bbalam\b/i }[project.id as string] ?? called(project.company),
     facts: JSON.stringify(project),
   })),
-];
+]));
 /** Tools by every name they go by. */
 const tools: [string, RegExp][] = [
   ['React', /\breact\b|\bhooks?\b/i], ['Angular', /\bangular\b/i], ['Next.js', /\bnext\.?js\b/i], ['NestJS', /\bnest\.?js\b/i], ['Kafka', /\bkafka\b/i], ['Azure Service Bus', /\bservice bus\b/i],
@@ -141,7 +148,7 @@ export function settledAnswer(question: string, context: Context): string | unde
 }
 
 const numbers = (text: string) => text.match(/\d+(?:[.,]\d+)*/g) ?? [];
-const known = new Set(numbers(talkPrompt));
+const known = new Set<string>();
 
 const looksFor: [RegExp, (project: Project) => string[]][] = [
   [/\b(stack|tech\w*|tools?|language|framework|built (with|in|on)|database|front|back|cloud|api|library|use[ds]?)\b/i, (p) => [`Built with ${p.stack.join(', ')}.`]],
@@ -172,7 +179,11 @@ export function notesFor(question: string, viewing?: string): string {
   for (const note of notes) if (text.length + note.length < 520) text += ` ${note}`;
   return `${text}]`;
 }
-for (const project of projects) for (const number of numbers(JSON.stringify([project.about, project.did, project.stats, project.stack, project.flow]))) known.add(number);
+derive(() => {
+  known.clear();
+  for (const number of numbers(talkPrompt)) known.add(number);
+  for (const project of projects) for (const number of numbers(JSON.stringify([project.about, project.did, project.stats, project.stack, project.flow]))) known.add(number);
+});
 
 /** "The owners really loved it", "they usually say I": praise that nobody has given. */
 const PRAISE = /\b(they|everyone|everybody|people|the (team|teams|owners?|clients?|customers?|users?|boss|managers?)|my (team|boss|managers?|colleagues))\b (\w+ly |all |always |often |would |'d |also )*(say|said|love[ds]?|like[ds]? (it|how|the|that)|told me|praised?|appreciate[ds]?|were (so |very |really )?(happy|pleased|thrilled|impressed))\b/i;
