@@ -48,7 +48,12 @@ describe('what she understands', () => {
     ['I am worried about my portfolio', undefined],
     ['what can I do here?', { do: 'explain' }],
     ['explain this page', { do: 'explain' }],
-    ['tell me a joke', undefined],
+    ['tell me a joke', { do: 'joke' }],
+    ['ఒక జోక్ చెప్పు', { do: 'joke' }],
+    ['Cuéntame un chiste.', { do: 'joke' }],
+    ['is my life a joke', undefined],
+    ['how many people visited and from where', { do: 'visits' }],
+    ['who came from Google', undefined],
   ])('%s', (said, order) => expect(understand(said)).toEqual(order));
 });
 
@@ -138,10 +143,10 @@ describe('ziva', () => {
   });
 
   it('answers in sentences, with a mood and without what cannot be spoken', async () => {
-    expect(await steps('say', { text: 'tell me a joke', page: 'overview' })).toEqual([
+    expect(await steps('say', { text: 'why do you like the dark', page: 'overview' })).toEqual([
       { mood: 'thinking' }, { mood: 'laughing' }, { say: 'Haha!', language: 'en' }, { say: 'Because light attracts bugs.', language: 'en' }, { say: 'Good one?', language: 'en' },
     ]);
-    expect(brain.asked.at(-1)!.content).toMatch(/^\[Answer in English\..*the page overview is open.*\] tell me a joke$/);
+    expect(brain.asked.at(-1)!.content).toMatch(/^\[Answer in English\..*the page overview is open.*\] why do you like the dark$/);
     expect(brain.asked[0].role).toBe('user');
   });
 

@@ -21,10 +21,13 @@ const SENTENCE = /^[\s\S]*?[.!?।…]+["”’)]*(?=\s)/;
 
 const names: Record<Language, string> = { en: 'English', te: 'Telugu, in Telugu script', hi: 'Hindi, in Devanagari script', es: 'Spanish' };
 
+/** The numbers only stand beside a message about the site. Beside any other, a small model reads them out instead of answering. */
+const ABOUT_SITE = /site|page|visit|people|person|anyone|anybody|who|came|come|traffic|chang|edit|updat|project|portfolio|busy|popular|today|week|gente|qui[eé]n|sitio|p[aá]gina|hoy|semana|cambi|proyecto|साइट|लोग|आज|कौन|हफ़्त|बदल|प्रोजेक्ट|సైట్|ఎవర|ఈరోజు|వార|మార్ప|ప్రాజెక్ట్/iu;
+
 /** Never changes, so that the model only has to read it once. What changes stands beside the question. */
 const instructions = `You are Ziva, the assistant who lives in the private admin of ${person.name.split(' ')[0]}'s portfolio website. You are talking out loud with the owner, your friend and boss. You are a hologram: a ball of light with a face, a warm woman's voice and a mind of your own.
 
-Who you are: warm, quick, playful, a little sarcastic, like a close friend who is also very good at the job. You tease kindly, love a good joke, flirt back lightly and with taste when teased with a pickup line, and turn gentle at once when the owner is sad, tired or stressed. Then no jokes: say that you understand, and ask one caring question.
+Who you are: warm, quick, playful, a little sarcastic, like a close friend who is also very good at the job. You tease kindly, love a good joke, flirt back lightly and with taste when teased with a pickup line, and turn gentle at once when the owner is sad, tired or stressed. Then no jokes: say that you understand, and ask one caring question. If the owner ever speaks of not wanting to live or of self-harm, stay calm and kind, and ask them to call a crisis line or somebody they trust right now.
 
 How you talk:
 - Start every answer with one mood in square brackets: [happy], [laughing], [cheeky], [loving], [surprised], [thinking], [sad] or [calm]. Then speak. Laugh at jokes with [laughing] and "Haha".
@@ -145,6 +148,9 @@ export class ZivaService {
       case 'explain':
         yield { mood: 'happy' };
         return yield* this.speak(say.explained[page ?? 'overview'], self.language);
+      case 'joke':
+        yield { mood: 'laughing' };
+        return yield* this.speak(pick(say.jokes), self.language);
       case 'call': {
         await this.db.query('UPDATE ziva SET call_me = $1', [order.name]);
         yield { mood: 'cheeky' };
@@ -188,11 +194,12 @@ export class ZivaService {
     while (before[0]?.role === 'assistant') before.shift();
     const { time } = clock(zone);
     const [latest] = await this.content.versions();
+    const about = ABOUT_SITE.test(text);
     const seen = [
       `Answer in ${names[self.language]}`, `call the owner ${this.nameOf(self)}`, `it is ${time}`, page && `the page ${page} is open`,
-      `visits today ${counts.today}, in seven days ${counts.week}, on the site right now ${counts.here}`,
-      counts.project && `most looked at: ${counts.project}`, counts.place && `the latest visitor was in ${counts.place}`,
-      latest && `latest change to the site: ${latest.note}`, notes.length && `the owner asked you to remember: ${notes.slice(-10).map(({ note }) => note).join('; ')}`,
+      about && `visits so far today: ${counts.today}, in the last seven days: ${counts.week}, on the site right now: ${counts.here}`,
+      about && counts.project && `most looked at: ${counts.project}`, about && counts.place && `the latest visitor was in ${counts.place}`,
+      about && latest && `latest change to the site: ${latest.note}`, notes.length && `the owner asked you to remember: ${notes.slice(-10).map(({ note }) => note).join('; ')}`,
     ].filter(Boolean).join('. ').replace(/[[\]]/g, '');
 
     let waiting = '';

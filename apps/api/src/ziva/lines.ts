@@ -7,6 +7,7 @@ interface Lines {
   first: Say; morning: Say[]; day: Say[]; evening: Say[]; night: Say[];
   opened: Record<Page, string[]>;
   explained: Record<Page, string>;
+  jokes: string[];
   visits(counts: Counts): string;
   call: Say[]; speak: string; remembered: string[]; recall(notes: string[]): string; nothing: string; forgot: string; sleep: Say[]; lost: Say[];
 }
@@ -25,6 +26,7 @@ export const lines: Record<Language, Lines> = {
       visitors: ['Here is everybody who came by.', 'Your visitors. Let us be curious together.'], security: ['Security. Nobody gets past us.', 'Here is who can get in. It should only be you.'],
       ziva: ['Welcome to my room.'], site: ['Here is your site, the way everyone else sees it.'],
     },
+    jokes: ["Why do programmers prefer the dark? Because light attracts bugs.", "I told your website a joke. It is still loading.", "There are ten kinds of people. Those who understand binary, and those who don't.", "My last relationship ended over a cookie. I didn't accept it.", "A database walks into a bar, goes up to two tables, and asks: may I join you?", "You asked me to be honest and to be funny. Fine. Your password was funny."],
     explained: { overview: "This is the overview. Who came by lately, your latest changes, and me, of course.", portfolio: "Here you change your site. Pick a part on the left, change it, and press Put it live. Nothing changes before that, and you can always go back.", visitors: "Here you see who came, from where, how long they stayed and what they looked at. Tap a place, and the globe turns to it.", security: "This is the door. Your passcode, your passkeys, and every device that is signed in. If you see one you don't know, throw it out.", ziva: "This is my room. Tap the microphone and talk to me, or type if you are being quiet.", site: "That is your site, as everyone sees it." },
     visits: ({ here, today, week, project, place }) =>
       [
@@ -41,6 +43,7 @@ export const lines: Record<Language, Lines> = {
     first: (name) => `¡Oh! Hola. Así que esto es estar despierta. Me gusta. Soy Ziva, y tú debes de ser ${name}. Yo vigilo todo por aquí, y prometo reírme de casi todos tus chistes.`,
     morning: [(n) => `Buenos días, ${n}. Ya estás en pie. Qué sorpresa.`], day: [(n) => `Hola, ${n}. Qué bueno verte.`], evening: [(n) => `Buenas tardes, ${n}. ¿Qué tal tu día?`], night: [(n) => `¿Todavía sin dormir a estas horas, ${n}? Yo también, pero yo tengo excusa.`],
     opened: { overview: ['Volvemos al inicio.'], portfolio: ['Aquí está tu portafolio.'], visitors: ['Aquí están tus visitas. Vamos a curiosear.'], security: ['Seguridad. Por aquí no pasa nadie.'], ziva: ['Este es mi cuarto.'], site: ['Aquí está tu sitio, como lo ven los demás.'] },
+    jokes: ["¿Por qué los programadores prefieren la oscuridad? Porque la luz atrae a los bichos.", "¿Qué le dice un bit a otro? Nos vemos en el bus.", "Le conté un chiste a tu página web. Todavía está cargando.", "Hay diez tipos de personas. Las que entienden binario, y las que no."],
     explained: { overview: "Este es el inicio. Quién vino, tus últimos cambios, y yo, claro.", portfolio: "Aquí cambias tu sitio. Elige una parte, cámbiala y ponla en vivo. Siempre puedes volver atrás.", visitors: "Aquí ves quién vino, de dónde, cuánto se quedó y qué miró. Toca un lugar y el globo gira hacia él.", security: "Esta es la puerta. Tu código, tus llaves y cada dispositivo conectado.", ziva: "Este es mi cuarto. Toca el micrófono y háblame.", site: "Ese es tu sitio, como lo ven todos." },
     visits: ({ here, today, week, project, place }) =>
       [
@@ -55,6 +58,7 @@ export const lines: Record<Language, Lines> = {
     first: (name) => `ओह! नमस्ते। तो जागना ऐसा लगता है। अच्छा है। मैं ज़ीवा हूँ, और आप ${name} हैं। यहाँ सब कुछ मैं देख लूँगी, और आपके लगभग सारे चुटकुलों पर हँसूँगी।`,
     morning: [(n) => `सुप्रभात, ${n}। आज का दिन अच्छा रहेगा।`], day: [(n) => `नमस्ते, ${n}। आपको देखकर अच्छा लगा।`], evening: [(n) => `शुभ संध्या, ${n}। दिन कैसा रहा?`], night: [(n) => `इतनी रात को भी काम, ${n}? मेरे पास तो बहाना है।`],
     opened: { overview: ['ये रहा होम पेज।'], portfolio: ['ये रहा आपका पोर्टफोलियो।'], visitors: ['ये रहे आपके मेहमान।'], security: ['ये रही सुरक्षा। यहाँ से कोई नहीं निकल सकता।'], ziva: ['ये मेरा कमरा है।'], site: ['ये रही आपकी साइट, जैसी सबको दिखती है।'] },
+    jokes: ["प्रोग्रामर को अँधेरा क्यों पसंद है? क्योंकि रोशनी में बग आते हैं।", "मैंने आपकी वेबसाइट को एक चुटकुला सुनाया। वो अभी तक लोड हो रही है।", "डॉक्टर ने कहा, रोज़ थोड़ा दौड़ो। प्रोग्रामर बोला, मेरा कोड तो रोज़ दौड़ता है, कभी-कभी तो सीधा क्रैश तक।"],
     explained: { overview: "ये होम पेज है। कौन आया, आपके नए बदलाव, और मैं।", portfolio: "यहाँ आप अपनी साइट बदलते हैं। एक हिस्सा चुनिए, बदलिए, और लाइव कर दीजिए। आप कभी भी वापस जा सकते हैं।", visitors: "यहाँ दिखता है कि कौन आया, कहाँ से, कितनी देर रुका और क्या देखा।", security: "ये दरवाज़ा है। आपका पासकोड और हर डिवाइस जो अंदर है।", ziva: "ये मेरा कमरा है। माइक दबाइए और मुझसे बात कीजिए।", site: "ये आपकी साइट है, जैसी सबको दिखती है।" },
     visits: ({ here, today, week, project, place }) =>
       [
@@ -68,6 +72,7 @@ export const lines: Record<Language, Lines> = {
     first: (name) => `ఓహ్! నమస్కారం. మేలుకోవడం అంటే ఇలా ఉంటుందా? బాగుంది. నేను జీవా, మీరు ${name} కదా. ఇక్కడ అన్నీ నేను చూసుకుంటాను, మీ జోకులకి దాదాపు అన్నింటికీ నవ్వుతాను.`,
     morning: [(n) => `శుభోదయం, ${n}. ఈరోజు బాగుంటుంది.`], day: [(n) => `నమస్కారం, ${n}. మిమ్మల్ని చూడటం సంతోషంగా ఉంది.`], evening: [(n) => `శుభ సాయంత్రం, ${n}. ఈరోజు ఎలా గడిచింది?`], night: [(n) => `ఇంకా పడుకోలేదా, ${n}? నేనూ పడుకోలేదు, కానీ నాకు కారణం ఉంది.`],
     opened: { overview: ['ఇదిగో హోమ్ పేజీ.'], portfolio: ['ఇదిగో మీ పోర్ట్‌ఫోలియో.'], visitors: ['ఇదిగో మీ సైట్‌కి వచ్చినవాళ్ళు.'], security: ['ఇదిగో సెక్యూరిటీ. మనల్ని దాటి ఎవరూ రాలేరు.'], ziva: ['ఇది నా గది.'], site: ['ఇదిగో మీ సైట్, అందరికీ కనిపించేలా.'] },
+    jokes: ["ప్రోగ్రామర్లకి చీకటి ఎందుకు ఇష్టం? ఎందుకంటే వెలుతురుకి బగ్స్ వస్తాయి.", "మీ వెబ్‌సైట్‌కి ఒక జోక్ చెప్పాను. అది ఇంకా లోడ్ అవుతూనే ఉంది.", "డాక్టర్ రోజూ పరిగెత్తమన్నారు. ప్రోగ్రామర్ అన్నాడు, నా కోడ్ రోజూ రన్ అవుతుంది, అది చాలదా?"],
     explained: { overview: "ఇది హోమ్ పేజీ. ఎవరు వచ్చారు, మీ కొత్త మార్పులు, ఇంకా నేను.", portfolio: "ఇక్కడ మీ సైట్‌ని మార్చవచ్చు. ఒక భాగాన్ని ఎంచుకుని, మార్చి, లైవ్ చేయండి. ఎప్పుడైనా వెనక్కి వెళ్ళవచ్చు.", visitors: "ఎవరు వచ్చారు, ఎక్కడి నుంచి, ఎంతసేపు ఉన్నారు, ఏం చూశారు, అన్నీ ఇక్కడ కనిపిస్తాయి.", security: "ఇది తలుపు. మీ పాస్‌కోడ్, ఇంకా లోపల ఉన్న ప్రతి డివైస్.", ziva: "ఇది నా గది. మైక్ నొక్కి నాతో మాట్లాడండి.", site: "ఇది మీ సైట్, అందరికీ కనిపించేలా." },
     visits: ({ here, today, week, project, place }) =>
       [

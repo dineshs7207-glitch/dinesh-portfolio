@@ -242,7 +242,7 @@ test('Ziva wakes up, listens, answers and opens pages by voice', async ({ browse
   await expect(page).toHaveURL('/admin/visitors');
   await expect(corner).toHaveAttribute('data-guiding', 'true');
   await expect(corner).toHaveAttribute('data-doing', 'listening');
-  await say(page, 'tell me a joke');
+  await say(page, 'why do you like the dark');
   await expect(corner.getByRole('status')).toContainText('Haha!');
   await expect(corner).toHaveAttribute('data-doing', 'listening');
 
