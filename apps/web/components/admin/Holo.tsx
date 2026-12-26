@@ -3,32 +3,36 @@ import { useEffect, useRef } from 'react';
 
 /** The first five are the door: closed, being tried, and open. The others are how Ziva feels. */
 export type Mood = 'asleep' | 'ready' | 'checking' | 'wrong' | 'awake' | 'resting' | 'happy' | 'laughing' | 'cheeky' | 'loving' | 'surprised' | 'thinking' | 'sad' | 'calm';
-export type Shape = 'ball' | 'padlock' | 'heart' | 'orbit' | 'globe' | (string & {});
+export type Shape = 'core' | 'torus' | 'helix' | 'bloom' | 'swirl' | 'padlock' | 'heart' | 'globe' | (string & {});
 type Point = [x: number, y: number, z: number];
 type Color = [number, number, number];
-type Face = 'smile' | 'closed' | 'laugh' | 'wink' | 'hearts' | 'oh' | 'up' | 'sad' | 'soft';
-interface Look { shape: Shape; face?: Face; tint: Color; glow: number; turn: number; first?: Shape }
+type Face = 'laugh' | 'wink' | 'oh' | 'sad';
+/** `felt` are the shapes a strong feeling takes, one after the other. Afterwards she is a hologram again. */
+interface Look { shape?: Shape; felt?: [shape: Shape, ms: number][]; tint: Color; glow: number; turn: number }
 
-const MOST = 2200;
+const MOST = 4200;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
-const ICE: Color = [143, 220, 245];
+const TAU = Math.PI * 2;
+const ICE: Color = [130, 214, 245];
 const looks: Record<Mood, Look> = {
-  asleep: { shape: 'padlock', tint: ICE, glow: 0.5, turn: 0 },
-  ready: { shape: 'padlock', tint: ICE, glow: 0.8, turn: 0 },
+  asleep: { shape: 'padlock', tint: ICE, glow: 0.55, turn: 0 },
+  ready: { shape: 'padlock', tint: ICE, glow: 0.85, turn: 0 },
   wrong: { shape: 'padlock', tint: ICE, glow: 1, turn: 0 },
-  checking: { shape: 'ball', tint: ICE, glow: 1, turn: 3 },
-  awake: { shape: 'ball', face: 'smile', tint: ICE, glow: 1, turn: 0.35 },
-  resting: { shape: 'ball', face: 'closed', tint: ICE, glow: 0.5, turn: 0.1 },
-  happy: { shape: 'ball', face: 'smile', tint: ICE, glow: 1, turn: 0.35 },
-  calm: { shape: 'ball', face: 'soft', tint: [150, 232, 220], glow: 0.9, turn: 0.2 },
-  laughing: { shape: 'ball', face: 'laugh', tint: [255, 208, 128], glow: 1, turn: 0.6, first: 'HA' },
-  cheeky: { shape: 'ball', face: 'wink', tint: [203, 178, 255], glow: 1, turn: 0.5, first: ';)' },
-  loving: { shape: 'heart', face: 'hearts', tint: [255, 164, 190], glow: 1, turn: 0 },
-  surprised: { shape: 'ball', face: 'oh', tint: [190, 240, 255], glow: 1, turn: 0.9, first: '!' },
-  thinking: { shape: 'orbit', face: 'up', tint: ICE, glow: 0.95, turn: 1.4 },
-  sad: { shape: 'ball', face: 'sad', tint: [138, 168, 240], glow: 0.7, turn: 0.08 },
+  checking: { shape: 'swirl', tint: ICE, glow: 1, turn: 2.4 },
+  awake: { tint: ICE, glow: 1, turn: 0.4 },
+  resting: { shape: 'core', tint: [104, 176, 214], glow: 0.62, turn: 0.12 },
+  happy: { tint: [128, 226, 240], glow: 1, turn: 0.38 },
+  calm: { tint: [130, 228, 208], glow: 0.92, turn: 0.22 },
+  thinking: { shape: 'swirl', tint: ICE, glow: 1, turn: 1.1 },
+  laughing: { felt: [['HA', 900], [':laugh', 3000]], tint: [255, 206, 122], glow: 1, turn: 0.5 },
+  cheeky: { felt: [[':wink', 3000]], tint: [200, 172, 255], glow: 1, turn: 0.45 },
+  loving: { felt: [['heart', 3800]], tint: [255, 150, 184], glow: 1, turn: 0.3 },
+  surprised: { felt: [['!', 900], [':oh', 2400]], tint: [190, 240, 255], glow: 1, turn: 0.6 },
+  sad: { felt: [[':sad', 4200]], tint: [122, 156, 240], glow: 0.8, turn: 0.14 },
 };
-const FIRST_FOR = 1500;
+/** What she drifts through while nothing special happens, and for how long each. */
+const DRIFT: Shape[] = ['core', 'bloom', 'core', 'torus', 'core', 'helix'];
+const DRIFT_FOR = 9000;
 
 const ball = (i: number, of: number): Point => {
   const y = 1 - (2 * (i + 0.5)) / of;
@@ -69,12 +73,58 @@ const heart = (i: number): Point => {
   const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
   return [(x / 17) * full, (-(y + 2.5) / 15) * full, (any(i, 3) - 0.5) * 0.5 * (1.1 - full * 0.8)];
 };
-/** A small ball with a ring around it: thoughts going round. */
-const orbit = (i: number, of: number): Point => {
-  if (i % 5 < 3) return ball(i, of).map((v) => v * 0.72) as Point;
-  const t = any(i, 1) * Math.PI * 2;
-  const r = 1.08 + any(i, 2) * 0.12;
-  return [Math.cos(t) * r, Math.sin(t) * r * 0.32 + (any(i, 3) - 0.5) * 0.05, Math.sin(t) * r];
+/** Lines around a ball, with the points on them evenly spread. */
+const lines: Point[] = Array.from({ length: 25 }, (_, n) => ((n + 1) / 26) * Math.PI).flatMap((down, n) => {
+  const count = Math.round(Math.sin(down) * 190);
+  return Array.from({ length: count }, (_, k): Point => {
+    const t = (k / count) * TAU + n * 0.4;
+    return [Math.cos(t) * Math.sin(down), -Math.cos(down), Math.sin(t) * Math.sin(down)];
+  });
+});
+/** Her resting form: a ball drawn in fine lines, with a bright heart and two rings around it. */
+const core = (i: number): Point => {
+  if (i % 12 === 0) return ball(i, MOST).map((v) => v * 0.2) as Point;
+  if (i % 12 === 1) {
+    const t = (i / MOST) * TAU * 5 + any(i, 1) * 0.02;
+    const lean = i % 24 === 1 ? 0.42 : -0.62;
+    return [Math.cos(t) * 1.2, Math.sin(t) * 1.2 * Math.sin(lean), Math.sin(t) * 1.2 * Math.cos(lean)];
+  }
+  // Every point of the lines once, but in no order, so that she comes together everywhere at the same time.
+  return lines[(i * 1009) % lines.length];
+};
+const bloom = (i: number): Point => {
+  const p = ball(i, MOST);
+  const t = Math.atan2(p[2], p[0]);
+  const r = 0.72 + 0.36 * Math.sin(5 * t + p[1] * 3) * (1 - p[1] * p[1]) * 0.9;
+  return [p[0] * r * 1.1, p[1] * 0.95, p[2] * r * 1.1];
+};
+const torus = (i: number): Point => {
+  const line = i % 14;
+  const t = any(i, 1) * TAU;
+  const a = (line / 14) * TAU + t * 3;
+  const r = 0.78 + Math.cos(a) * 0.3;
+  const [y, z] = [Math.sin(a) * 0.3, Math.sin(t) * r];
+  return [Math.cos(t) * r, y * 0.5 - z * 0.87, z * 0.5 + y * 0.87]; // half upright, so that it opens and closes as it turns
+};
+const helix = (i: number): Point => {
+  const y = any(i, 1) * 2 - 1;
+  const t = y * 4.4;
+  if (i % 4 === 0) {
+    const rung = (Math.round((y * 4.4) / 0.42) * 0.42) / 4.4;
+    const w = (any(i, 2) * 2 - 1) * 0.58;
+    return [Math.cos(rung * 4.4) * w, rung * 1.12, Math.sin(rung * 4.4) * w];
+  }
+  const side = i % 2 ? 0 : Math.PI;
+  const wide = 0.6 + (any(i, 3) - 0.5) * 0.09;
+  return [Math.cos(t + side) * wide, y * 1.12, Math.sin(t + side) * wide];
+};
+/** Thoughts going round: a small galaxy. */
+const swirl = (i: number): Point => {
+  if (i % 7 === 0) return ball(i, MOST).map((v) => v * 0.24) as Point;
+  const out = Math.sqrt(any(i, 1));
+  const t = out * 4.6 + ((i % 3) / 3) * TAU + (any(i, 2) - 0.5) * 0.7;
+  const r = 0.24 + out * 0.98;
+  return [Math.cos(t) * r, Math.sin(t) * r * 0.42 + (any(i, 3) - 0.5) * 0.12 * (1.2 - out), Math.sin(t) * r];
 };
 const globe = (i: number, of: number): Point => {
   if (i % 4 === 0) return ball(i, of);
@@ -87,30 +137,76 @@ const globe = (i: number, of: number): Point => {
   const side = (((i >> 2) % 6) / 6) * Math.PI;
   return [Math.cos(t) * Math.cos(side), Math.sin(t), Math.cos(t) * Math.sin(side)];
 };
-/** Anything a keyboard can write, as a cloud. */
-const written = (text: string): Point[] => {
+/** Whatever is drawn on a sheet of 200 by 200, as a cloud. */
+const drawn = (draw: (pen: CanvasRenderingContext2D) => void, some: (i: number) => Point | undefined = () => undefined): Point[] => {
   const paper = document.createElement('canvas');
-  [paper.width, paper.height] = [160, 100];
+  paper.width = paper.height = 200;
   const pen = paper.getContext('2d', { willReadFrequently: true })!;
-  pen.font = '700 72px system-ui, sans-serif';
-  pen.textAlign = 'center';
-  pen.textBaseline = 'middle';
-  pen.fillText(text, 80, 52, 150);
-  const { data } = pen.getImageData(0, 0, 160, 100);
+  draw(pen);
+  const { data } = pen.getImageData(0, 0, 200, 200);
   const inked: [number, number][] = [];
-  for (let y = 0; y < 100; y++) for (let x = 0; x < 160; x++) if (data[(y * 160 + x) * 4 + 3] > 120) inked.push([x, y]);
+  for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) if (data[(y * 200 + x) * 4 + 3] > 120) inked.push([x, y]);
   if (!inked.length) return Array.from({ length: MOST }, (_, i) => ball(i, MOST));
   return Array.from({ length: MOST }, (_, i) => {
+    const other = some(i);
+    if (other) return other;
     const [x, y] = inked[Math.floor(any(i, 4) * inked.length)];
-    return [(x + any(i, 5) - 80) / 62, (y + any(i, 6) - 50) / 62, (any(i, 7) - 0.5) * 0.22];
+    return [(x + any(i, 5) - 100) / 80, (y + any(i, 6) - 100) / 80, (any(i, 7) - 0.5) * 0.16];
   });
 };
+/** Anything a keyboard can write. */
+const written = (text: string) =>
+  drawn((pen) => {
+    pen.font = '700 92px system-ui, sans-serif';
+    pen.textAlign = 'center';
+    pen.textBaseline = 'middle';
+    pen.fillText(text, 100, 104, 190);
+  });
+/** Her own light gathers into an expression: two eyes, a mouth and the outline of a face. */
+const faceOf = (face: Face) =>
+  drawn(
+    (pen) => {
+      pen.lineCap = 'round';
+      pen.lineWidth = 9;
+      const line = (path: () => void, fill = false) => {
+        pen.beginPath();
+        path();
+        if (fill) pen.fill();
+        else pen.stroke();
+      };
+      for (const side of [-1, 1]) {
+        const x = 100 + side * 27;
+        if (face === 'laugh') line(() => pen.arc(x, 88, 13, Math.PI + 0.2, -0.2));
+        else if (face === 'wink' && side === 1) line(() => pen.arc(x, 76, 13, 0.3, Math.PI - 0.3));
+        else line(() => pen.ellipse(x, 82, face === 'oh' ? 10 : 8, face === 'oh' ? 15 : 12, 0, 0, 7), true);
+        if (face === 'sad') line(() => {
+          pen.moveTo(x + side * 14, 66);
+          pen.lineTo(x - side * 8, 57);
+        });
+      }
+      if (face === 'laugh') line(() => {
+        pen.arc(100, 108, 30, 0, Math.PI);
+        pen.closePath();
+      }, true);
+      else if (face === 'oh') line(() => pen.ellipse(100, 130, 11, 15, 0, 0, 7));
+      else if (face === 'sad') line(() => pen.arc(100, 148, 24, Math.PI + 0.55, -0.55));
+      else line(() => pen.arc(102, 96, 34, 0.35, Math.PI - 0.7));
+    },
+    (i) => {
+      if (i % 5 > 1) return;
+      const t = any(i, 1) * TAU;
+      const r = i % 5 ? 1.06 + any(i, 2) * 0.03 : Math.sqrt(any(i, 2)) * 1.02;
+      return [Math.cos(t) * r, Math.sin(t) * r, i % 5 ? 0 : -0.35];
+    },
+  );
+/** These turn all the way round. Everything else is read from the front, and only sways. */
+const SOLID: Partial<Record<Shape, (i: number, of: number) => Point>> = { core, bloom, torus, helix, swirl, globe };
 const made = new Map<string, Point[]>();
 function pointsOf(shape: Shape) {
   let points = made.get(shape);
   if (!points) {
-    const known = { ball, padlock, heart, orbit, globe }[shape as 'ball'];
-    points = known ? Array.from({ length: MOST }, (_, i) => known(i, MOST)) : written(shape);
+    const known = SOLID[shape as 'core'] ?? { padlock, heart }[shape as 'heart'];
+    points = known ? Array.from({ length: MOST }, (_, i) => known(i, MOST)) : shape.startsWith(':') ? faceOf(shape.slice(1) as Face) : written(shape);
     made.set(shape, points);
   }
   return points;
@@ -125,21 +221,23 @@ interface Props {
   level?: () => number;
   /** A shape to take instead of the one of her mood. */
   shape?: Shape;
+  /** Goes up every time she feels something, also when it is the same thing again. */
+  beat?: number;
   /** Fewer points for a small picture. */
   points?: number;
 }
 
-/** A cloud of light: a padlock while the admin is closed, a turning ball with a face once it is open. */
-export function Holo({ mood, className, doing, level, shape, points = MOST }: Props) {
+/** A hologram: a padlock while the admin is closed, and a living form of light once it is open. Her face only shows for a moment, when she feels something. */
+export function Holo({ mood, className, doing, level, shape, beat = 0, points = MOST }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const now = useRef({ mood, doing, level, shape });
+  const now = useRef({ mood, doing, level, shape, beat });
   const since = useRef(0);
   const draw = useRef<() => void>(undefined);
   useEffect(() => {
-    if (now.current.mood !== mood || !since.current) since.current = performance.now();
-    now.current = { mood, doing, level, shape };
+    if (now.current.mood !== mood || now.current.beat !== beat || !since.current) since.current = performance.now();
+    now.current = { mood, doing, level, shape, beat };
     draw.current?.();
-  }, [mood, doing, level, shape]);
+  }, [mood, doing, level, shape, beat]);
 
   useEffect(() => {
     const element = canvas.current!;
@@ -149,108 +247,198 @@ export function Holo({ mood, className, doing, level, shape, points = MOST }: Pr
     let high = 0;
     let frame = 0;
     let last = performance.now();
+    const born = last;
     let turn = 0;
-    let light = looks[now.current.mood].face ? 1 : 0;
+    let light = 0;
     let loud = 0;
-    let faceShown = 0;
+    let flow = 1;
+    let sway = 0;
     let seen = true;
+    let before: Shape | undefined;
+    let changed = 0;
     const tint = [...looks[now.current.mood].tint] as Color;
     const mouse = { x: 0, y: 0 };
     // Fewer points are spread over the whole shape, not cut off its end.
-    const nth = (i: number) => Math.floor((i * MOST) / points);
-    const first = pointsOf(looks[now.current.mood].shape);
-    const at = Array.from({ length: points }, (_, i) => [...first[nth(i)]] as Point);
+    const nth = Array.from({ length: points }, (_, i) => Math.floor((i * MOST) / points));
+    const at = nth.map((i) => ball(i, MOST).map((v) => v * 0.1) as Point);
+    if (calm) light = 1;
 
     const paint = (time: number) => {
       if (!wide || !high) return;
-      const passed = Math.min(60, time - last);
+      const passed = Math.min(60, Math.max(0, time - last));
       last = time;
       const { mood: feel, doing: busy, level: how, shape: wish } = now.current;
       const look = looks[feel];
       const age = time - since.current;
-      const open = look.shape !== 'padlock';
       const slowly = (ms: number) => (calm ? 1 : 1 - Math.exp(-passed / ms));
-      const ease = slowly(feel === 'awake' ? 420 : 260);
+
+      let shown = wish ?? look.shape;
+      if (!shown) {
+        let left = age;
+        for (const [felt, ms] of look.felt ?? []) {
+          if (left < ms || calm) {
+            shown = felt;
+            if (!calm || felt.startsWith(':')) break;
+          }
+          left -= ms;
+        }
+        shown ??= calm ? 'core' : DRIFT[Math.floor((time - born) / DRIFT_FOR) % DRIFT.length];
+      }
+      if (shown !== before) [before, changed] = [shown, time];
+      const solid = shown in SOLID;
+      const face = shown.startsWith(':');
+      const felt = !solid && shown !== 'padlock' && !wish;
+
       light += (look.glow - light) * slowly(500);
       loud += ((busy === 'talking' ? Math.min(1, how?.() ?? 0) : 0) - loud) * slowly(60);
-      for (let k = 0; k < 3; k++) tint[k] += (look.tint[k] - tint[k]) * slowly(350);
-      if (!calm) turn += (passed / 1000) * look.turn;
-      const color = tint.map(Math.round).join(',');
-      const size = Math.min(wide, high) * 0.36;
-      const shake = feel === 'wrong' && age < 600 && !calm ? Math.sin(age / 28) * (1 - age / 600) * size * 0.16 : 0;
-      const bob = calm ? 0 : feel === 'laughing' ? Math.abs(Math.sin(age / 95)) * size * -0.07 : feel === 'sad' ? size * 0.05 : open ? Math.sin(time / 1300) * size * 0.025 : 0;
-      const burst = (feel === 'awake' || feel === 'surprised') && age < 900 && !calm ? Math.sin((age / 900) * Math.PI) * 0.75 : 0;
-      const shown = wish ?? (look.first && age < FIRST_FOR && !calm ? look.first : look.shape);
-      const flat = shown === 'padlock' || shown === 'heart' || !(shown in { ball, orbit, globe }); // read from the front only
-      const sway = flat ? (calm ? 0 : Math.sin(time / 1900) * 0.35 + mouse.x * 0.5) : turn;
+      flow += ((solid && shown !== 'globe' ? 1 : 0) - flow) * slowly(300);
+      // A feeling colours her while it lasts. After it only a breath of the colour stays.
+      const warm = felt || !look.felt ? 1 : 0.3;
+      for (let k = 0; k < 3; k++) tint[k] += (ICE[k] + (look.tint[k] - ICE[k]) * warm - tint[k]) * slowly(420);
+      const seconds = time / 1000;
+      if (!calm) turn += (passed / 1000) * (look.felt && !felt ? 0.35 : look.turn) * (busy === 'talking' ? 1.5 : 1);
+      // Whatever has to be read turns to the front the short way, and sways there.
+      const front = calm ? 0 : Math.sin(time / 1900) * 0.22 + mouse.x * 0.4;
+      if (solid) sway = turn;
+      else {
+        turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+        turn += (front - turn) * slowly(260);
+        sway = turn;
+      }
       const [sin, cos] = [Math.sin(sway), Math.cos(sway)];
-      const middle = [wide / 2 + shake, high / 2 + bob];
-      const to = pointsOf(shown);
-      const swell = 1 + loud * 0.09 + (feel === 'loving' && !calm ? Math.max(0, Math.sin(time / 240)) * 0.05 : 0);
+      const lean = solid ? 0.2 + mouse.y * 0.16 : mouse.y * 0.1;
+      const [sinX, cosX] = [Math.sin(lean), Math.cos(lean)];
+
+      const big = Math.min(wide, high);
+      const size = big * 0.335;
+      const stand = big > 150; // room for the light she stands in
+      const shake = feel === 'wrong' && age < 600 && !calm ? Math.sin(age / 28) * (1 - age / 600) * size * 0.16 : 0;
+      const bob = calm ? 0 : shown === ':laugh' || shown === 'HA' ? Math.abs(Math.sin(time / 95)) * size * -0.07 : Math.sin(time / 1500) * size * 0.03;
+      const mx = wide / 2 + shake;
+      const cy = high / 2 - (stand ? big * 0.035 : 0);
+      const my = cy + bob;
+      const burst = (feel === 'awake' && age < 1100 && !calm ? Math.sin((age / 1100) * Math.PI) * 0.7 : 0) + (time - changed < 700 && !calm ? Math.sin(((time - changed) / 700) * Math.PI) * 0.12 : 0);
+      const beatNow = calm ? 0 : shown === 'heart' ? Math.max(0, Math.sin(time / 210)) * 0.07 : 0;
+      const swell = 1 + loud * 0.1 + beatNow;
+      const color = tint.map(Math.round).join(',');
 
       pen.clearRect(0, 0, wide, high);
-      pen.lineWidth = 1.5;
-      const ring = size * 1.3;
-      const centre = [wide / 2 + shake, high / 2];
-      if (busy === 'listening') {
-        // It breathes while she listens.
-        for (const late of calm ? [0.3] : [0, 0.5]) {
-          const out = calm ? late : (time / 1800 + late) % 1;
-          pen.strokeStyle = `rgba(255,196,107,${0.6 * (1 - out)})`;
+      pen.globalCompositeOperation = 'lighter';
+
+      // The glow around her, and the beam she stands in.
+      const halo = pen.createRadialGradient(mx, my, 0, mx, my, size * 1.45);
+      halo.addColorStop(0, `rgba(${color},${(0.15 + loud * 0.12) * light})`);
+      halo.addColorStop(0.55, `rgba(${color},${0.06 * light})`);
+      halo.addColorStop(1, `rgba(${color},0)`);
+      pen.fillStyle = halo;
+      pen.fillRect(mx - size * 1.45, my - size * 1.45, size * 2.9, size * 2.9);
+      if (stand) {
+        const floor = cy + size * 1.36;
+        const top = cy - size * 0.5;
+        const beam = pen.createLinearGradient(0, floor, 0, top);
+        beam.addColorStop(0, `rgba(${color},${(0.055 + loud * 0.03) * light})`);
+        beam.addColorStop(1, `rgba(${color},0)`);
+        pen.fillStyle = beam;
+        // Thin layers, one inside the other, so that it has no edge.
+        for (let n = 1; n <= 7; n++) {
           pen.beginPath();
-          pen.arc(centre[0], centre[1], ring * (0.86 + out * 0.2), 0, 7);
+          pen.moveTo(mx - size * 0.06 * n, floor);
+          pen.lineTo(mx - size * 0.17 * n, top);
+          pen.lineTo(mx + size * 0.17 * n, top);
+          pen.lineTo(mx + size * 0.06 * n, floor);
+          pen.fill();
+        }
+        for (const [r, a] of [[0.42, 0.75], [0.62, 0.34], [0.84, 0.16]]) {
+          pen.strokeStyle = `rgba(${color},${a * light})`;
+          pen.lineWidth = r < 0.5 ? 2 : 1;
+          pen.beginPath();
+          pen.ellipse(mx, floor, size * r, size * r * 0.15, 0, 0, 7);
           pen.stroke();
         }
       }
-      pen.strokeStyle = `rgba(${color},${0.35 * light})`;
-      pen.beginPath();
-      pen.arc(centre[0], centre[1], ring, 0, 7);
-      pen.stroke();
-      for (let i = 0; i < 72; i++) {
-        const a = (i / 72) * Math.PI * 2;
-        const long = ((i % 6 ? 4 : 10) + loud * 9 * any(i, Math.floor(time / 90))) * Math.min(1, size / 90);
+
+      // Three thin broken rings, each at its own pace.
+      const ring = size * 1.3;
+      const quick = busy === 'talking' ? 1.8 : feel === 'thinking' || feel === 'checking' ? 3 : 1;
+      pen.lineWidth = Math.max(1, size / 110);
+      for (const [r, long, pace, a] of [[1, 1.1, 0.22, 0.5], [1.045, 0.5, -0.34, 0.34], [0.955, 0.28, 0.5, 0.4]]) {
+        const from = calm ? r * 9 : seconds * pace * quick;
+        for (let n = 0; n < 3; n++) {
+          pen.strokeStyle = `rgba(${color},${a * light})`;
+          pen.beginPath();
+          pen.arc(mx, cy, ring * r, from + (n * TAU) / 3, from + (n * TAU) / 3 + long);
+          pen.stroke();
+        }
+      }
+      if (feel === 'wrong') {
+        pen.strokeStyle = `rgba(255,138,122,${light})`;
         pen.beginPath();
-        pen.moveTo(centre[0] + Math.cos(a) * (ring + 3), centre[1] + Math.sin(a) * (ring + 3));
-        pen.lineTo(centre[0] + Math.cos(a) * (ring + 3 + long), centre[1] + Math.sin(a) * (ring + 3 + long));
+        pen.arc(mx, cy, ring, 0, 7);
         pen.stroke();
       }
-      const sweep = calm ? 0.4 : time / (feel === 'checking' || feel === 'thinking' ? 300 : 2400);
-      pen.lineWidth = Math.min(4, size / 22);
-      pen.strokeStyle = feel === 'wrong' ? `rgba(255,138,122,${light})` : `rgba(255,196,107,${0.85 * light})`;
-      pen.beginPath();
-      pen.arc(centre[0], centre[1], ring - Math.min(9, size / 10), sweep, sweep + (open ? 1.9 : 0.7));
-      pen.stroke();
+      if (busy === 'listening') {
+        // Sound comes in from all around while she listens.
+        for (const late of calm ? [0.4] : [0, 0.33, 0.66]) {
+          const into = calm ? late : 1 - ((seconds / 2.4 + late) % 1);
+          pen.strokeStyle = `rgba(255,196,107,${0.55 * Math.sin(into * Math.PI)})`;
+          pen.beginPath();
+          pen.arc(mx, cy, size * (1.02 + into * 0.4), 0, 7);
+          pen.stroke();
+        }
+      }
 
-      const grain = (size / 130) ** 0.5;
+      const to = pointsOf(shown);
+      const grain = Math.max(0.62, (size / 130) ** 0.5);
+      const scan = calm ? 9 : ((seconds * 0.42) % 1.5) * 2.4 - 1.5; // a line of light runs down her, then rests
+      const wave = flow * (0.022 + loud * 0.075);
+      const colors = shadesOf(color);
       for (let i = 0; i < at.length; i++) {
         const p = at[i];
-        const goal = to[nth(i)];
-        const far = (1 + burst * (0.4 + any(i, 5))) * swell;
+        const n = nth[i];
+        const goal = to[n];
+        const own = any(n, 9);
+        const ease = slowly(120 + own * 260);
+        const far = (1 + burst * (0.4 + own)) * swell;
         for (let k = 0; k < 3; k++) p[k] += (goal[k] * far - p[k]) * ease;
-        const x = p[0] * cos + p[2] * sin;
-        const z = p[2] * cos - p[0] * sin;
-        const deep = 3.4 / (3.4 - z);
-        const bright = ((0.35 + 0.65 * ((z + 1) / 2)) * light).toFixed(2);
-        pen.fillStyle = i % 9 === 0 ? `rgba(255,196,107,${bright})` : `rgba(${color},${bright})`;
-        const dot = (0.8 + deep * 0.75) * grain;
-        pen.fillRect(middle[0] + x * size * deep, middle[1] + p[1] * size * deep, dot, dot);
+        let [x0, y0, z0] = p;
+        if (wave > 0.001 && !calm) {
+          // Her surface is never still: slow waves on her own, and her voice while she speaks.
+          const out = 1 + wave * (Math.sin(y0 * 5 + seconds * 1.9) + Math.sin(x0 * 4 - seconds * 1.4 + z0 * 3));
+          x0 *= out;
+          y0 *= out;
+          z0 *= out;
+        }
+        if (face && loud > 0.02 && y0 > 0.12 && y0 < 0.75 && Math.abs(x0) < 0.5) y0 = 0.3 + (y0 - 0.3) * (1 + loud * 0.6);
+        let fade = 1;
+        if (shown === ':sad' && !calm && n % 23 === 0) {
+          const fall = (seconds * 0.55 + own) % 1;
+          x0 = (n % 2 ? 1 : -1) * (0.36 + Math.sin(fall * 5 + own * 6) * 0.02);
+          y0 = -0.05 + fall * 1.05;
+          fade = 1.4 - fall;
+        }
+        const x = x0 * cos + z0 * sin;
+        const z1 = z0 * cos - x0 * sin;
+        const y = y0 * cosX - z1 * sinX;
+        const z = z1 * cosX + y0 * sinX;
+        const deep = 3.6 / (3.6 - z);
+        const lit = Math.max(0, 1 - Math.abs(y - scan) * 11);
+        const twinkle = calm ? 1 : 0.82 + 0.18 * Math.sin(seconds * 3 + own * 40);
+        const bright = Math.min(1, ((0.24 + 0.62 * Math.max(0, Math.min(1, (z + 1) / 2)) + (felt ? 0.3 : 0)) * twinkle + lit * 0.7) * light * fade);
+        pen.fillStyle = colors[(n % 17 === 0 && !felt ? 16 : lit > 0.35 || (n % 9 === 0 && flow > 0.5) ? 32 : 0) + Math.round(bright * 15)];
+        const dot = (0.75 + deep * 0.7 + lit * 0.7) * grain;
+        pen.fillRect(mx + x * size * deep - dot / 2, my + y * size * deep - dot / 2, dot, dot);
       }
-
-      // Her face, once the cloud is a head again. The first time it waits until the cloud has come together.
-      const head = shown === 'ball' || shown === 'orbit' || shown === 'heart';
-      const ready = !!look.face && head && (feel !== 'awake' || calm || age > 1000);
-      faceShown += ((ready ? 1 : 0) - faceShown) * slowly(ready ? 170 : 60);
-      if (look.face && faceShown > 0.02) {
-        pen.save();
-        pen.globalAlpha = faceShown * (feel === 'resting' ? 0.65 : 1);
-        pen.shadowColor = `rgb(${color})`;
-        pen.shadowBlur = 16;
-        pen.fillStyle = pen.strokeStyle = '#effbff';
-        pen.lineCap = pen.lineJoin = 'round';
-        const small = shown === 'orbit' ? 0.74 : shown === 'heart' ? 0.8 : 1;
-        drawFace(pen, look.face, middle[0] + mouse.x * size * 0.12, middle[1] + mouse.y * size * 0.08 + bob * 0.4, size * small, { loud, talking: busy === 'talking', listening: busy === 'listening', blink: !calm && time % 4200 < 130 });
-        pen.restore();
+      if (solid && shown !== 'globe' && shown !== 'helix' && shown !== 'torus') {
+        const beatHeart = (0.3 + (calm ? 0 : Math.sin(seconds * 2.1) * 0.05) + loud * 0.3) * size;
+        const heartLight = pen.createRadialGradient(mx, my, 0, mx, my, beatHeart);
+        heartLight.addColorStop(0, `rgba(240,252,255,${(0.6 + loud * 0.3) * light * flow})`);
+        heartLight.addColorStop(0.3, `rgba(${color},${0.38 * light * flow})`);
+        heartLight.addColorStop(1, `rgba(${color},0)`);
+        pen.fillStyle = heartLight;
+        pen.fillRect(mx - beatHeart, my - beatHeart, beatHeart * 2, beatHeart * 2);
       }
+      pen.globalCompositeOperation = 'source-over';
+      if (element.dataset.shape !== shown) element.dataset.shape = shown;
     };
     const loop = (time: number) => {
       paint(time);
@@ -260,9 +448,9 @@ export function Holo({ mood, className, doing, level, shape, points = MOST }: Pr
       if (calm) paint(performance.now());
     };
     const fit = new ResizeObserver(() => {
-      const box = element.getBoundingClientRect();
+      const [w, h] = [element.clientWidth, element.clientHeight];
       const sharp = Math.min(2, devicePixelRatio);
-      [wide, high] = [box.width, box.height];
+      [wide, high] = [w, h];
       element.width = wide * sharp;
       element.height = high * sharp;
       pen.setTransform(sharp, 0, 0, sharp, 0, 0);
@@ -290,48 +478,9 @@ export function Holo({ mood, className, doing, level, shape, points = MOST }: Pr
   return <canvas ref={canvas} className={className} data-mood={mood} aria-hidden="true" />;
 }
 
-function drawFace(pen: CanvasRenderingContext2D, face: Face, x: number, y: number, size: number, { loud, talking, listening, blink }: { loud: number; talking: boolean; listening: boolean; blink: boolean }) {
-  const line = (width: number, path: () => void, fill = false) => {
-    pen.lineWidth = size * width;
-    pen.beginPath();
-    path();
-    if (fill) pen.fill();
-    else pen.stroke();
-  };
-  const lift = face === 'up' ? -0.1 : 0;
-  for (const side of [-1, 1]) {
-    const [ex, ey] = [x + side * size * 0.3 + (face === 'up' ? size * 0.08 : 0), y - size * (0.12 - lift)];
-    if (face === 'laugh') line(0.055, () => pen.arc(ex, ey + size * 0.05, size * 0.1, Math.PI + 0.25, -0.25));
-    else if (face === 'closed' || (face === 'wink' && side === 1)) line(0.045, () => pen.arc(ex, ey - size * 0.03, size * 0.1, 0.35, Math.PI - 0.35));
-    else if (face === 'hearts')
-      line(0, () => {
-        const s = size * 0.1;
-        pen.moveTo(ex, ey + s);
-        pen.bezierCurveTo(ex - s * 2, ey - s * 0.4, ex - s * 0.8, ey - s * 1.5, ex, ey - s * 0.5);
-        pen.bezierCurveTo(ex + s * 0.8, ey - s * 1.5, ex + s * 2, ey - s * 0.4, ex, ey + s);
-      }, true);
-    else {
-      const big = face === 'oh' ? 1.3 : listening ? 1.15 : face === 'soft' ? 0.85 : 1;
-      line(0, () => pen.ellipse(ex, ey, size * 0.075 * big, size * 0.13 * big * (blink ? 0.12 : 1), 0, 0, 7), true);
-      if (face === 'sad') line(0.035, () => {
-        pen.moveTo(ex + side * size * 0.12, ey - size * 0.17);
-        pen.lineTo(ex - side * size * 0.07, ey - size * 0.25);
-      });
-    }
-  }
-  const my = y + size * 0.2;
-  if (talking && loud > 0.06) return line(0, () => pen.ellipse(x, my + size * 0.06, size * (0.15 - loud * 0.03), size * (0.03 + loud * 0.15), 0, 0, 7), true);
-  if (face === 'laugh') return line(0, () => {
-    pen.arc(x, my, size * 0.23, 0, Math.PI);
-    pen.closePath();
-  }, true);
-  if (face === 'oh') return line(0.045, () => pen.ellipse(x, my + size * 0.08, size * 0.08, size * 0.11, 0, 0, 7));
-  if (face === 'sad') return line(0.045, () => pen.arc(x, my + size * 0.26, size * 0.2, Math.PI + 0.7, -0.7));
-  if (face === 'up') return line(0.045, () => {
-    pen.moveTo(x - size * 0.04, my + size * 0.04);
-    pen.lineTo(x + size * 0.14, my + size * 0.02);
-  });
-  if (face === 'closed' || face === 'soft') return line(0.04, () => pen.arc(x, my - size * 0.06, size * 0.16, 0.6, Math.PI - 0.6));
-  if (face === 'wink') return line(0.045, () => pen.arc(x + size * 0.04, y + size * 0.08, size * 0.25, 0.25, Math.PI - 0.8));
-  line(0.045, () => pen.arc(x, y + size * 0.08, size * 0.26, 0.5, Math.PI - 0.5));
+/** Sixteen strengths of her colour, of gold and of white, so that no text is made for every point. */
+let shades: { color: string; list: string[] } = { color: '', list: [] };
+function shadesOf(color: string) {
+  if (shades.color !== color) shades = { color, list: [color, '255,196,107', '236,251,255'].flatMap((one) => Array.from({ length: 16 }, (_, i) => `rgba(${one},${(i / 15).toFixed(2)})`)) };
+  return shades.list;
 }

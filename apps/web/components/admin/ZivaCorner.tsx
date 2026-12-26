@@ -11,12 +11,14 @@ const PLACE = 'ziva-place';
 const SIZES = [84, 132, 200];
 interface Place { right: number; bottom: number; size: number }
 const HOME: Place = { right: 18, bottom: 18, size: 0 };
+/** Pages with a big Ziva. Scrolled away from her, the small one takes over. */
+const STAGES = [addresses.overview, addresses.ziva];
 const NAMES: Record<string, string> = { asleep: 'Wake Ziva', quiet: 'Talk to Ziva', listening: 'Stop listening', thinking: 'Stop Ziva', talking: 'Stop Ziva' };
 export const tapName = (doing: string) => NAMES[doing];
 
 /** Ziva on every page: small, movable, in three sizes. While she shows a page she comes forward to the middle. */
 export function ZivaCorner() {
-  const { doing, mood, saying, hearing, problem, guiding, shape, link } = useZiva();
+  const { doing, mood, saying, hearing, problem, guiding, shape, link, beat, stage } = useZiva();
   const path = usePathname();
   const router = useRouter();
   const [place, setPlace] = useState<Place>();
@@ -49,7 +51,7 @@ export function ZivaCorner() {
     ziva.go = (page) => router.push(addresses[page]);
   }, [here, router]);
 
-  if (path === addresses.ziva || !place) return null;
+  if (!place || (stage ?? STAGES.includes(path))) return null;
 
   const awake = doing !== 'asleep';
   const size = Math.min(guiding ? 220 : SIZES[place.size], view.wide * 0.5, view.high * 0.34);
@@ -105,7 +107,7 @@ export function ZivaCorner() {
           if (!moved) ziva.tap();
         }}
       >
-        <Holo mood={mood} shape={shape} doing={doing === 'listening' || doing === 'talking' ? doing : undefined} level={ziva.level} points={900} />
+        <Holo mood={mood} shape={shape} beat={beat} doing={doing === 'listening' || doing === 'talking' ? doing : undefined} level={ziva.level} points={1400} />
       </button>
       {awake && !guiding && (
         <div className="orb-tools">

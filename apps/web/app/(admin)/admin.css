@@ -44,7 +44,7 @@ main{display:grid;gap:22px;outline:none}main>*{min-width:0}
 input[hidden]{display:none}
 
 /* Overview */
-.hello{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:20px}.hello canvas{width:100%;height:clamp(270px,40vw,430px)}.hello>div{display:grid;gap:16px}
+.hello{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:20px}.hello .orb{width:min(440px,100%)}.hello>div{display:grid;gap:16px}
 .tip{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;border-color:var(--gold)}.tip>div{flex:1 1 280px;display:grid;gap:4px}.tip>.btn{align-self:center}.tip p{color:var(--mute)}
 
 /* Visits */
@@ -86,7 +86,7 @@ input[hidden]{display:none}
 /* Out of the way of the bar with "Put it live" */
 .shell:has(.savebar[data-on=true]) .ziva:not([data-guiding=true]){translate:0 -86px}
 .room{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:stretch}
-.stage{display:grid;justify-items:center;align-content:center;gap:14px;text-align:center}.stage .orb{width:min(460px,100%);aspect-ratio:1}.stage .said{min-height:3.2em;max-width:36ch;font-size:20px;line-height:1.45;overflow-wrap:anywhere}.stage .said[data-wrong=true]{color:var(--wrong)}.stage .row{justify-content:center}
+.stage{display:grid;justify-items:center;align-content:center;gap:14px;text-align:center}.stage .orb{width:min(460px,100%);aspect-ratio:1}.stage .said{min-height:3.2em;max-width:36ch;font-size:20px;line-height:1.45;overflow-wrap:anywhere}.stage .said[data-wrong=true]{color:var(--wrong)}.left{display:grid;align-content:center;gap:14px}.left .row{justify-content:center}
 .talk{min-width:0}.log{display:flex;flex-direction:column;gap:12px;height:clamp(260px,46dvh,480px);overflow-y:auto;overscroll-behavior:contain;padding-right:6px}.log li{max-width:88%;padding:10px 15px;overflow-wrap:anywhere;background:#0c2833;border-radius:14px 14px 14px 4px;align-self:flex-start}.log li.quiet{background:none;padding:0}.log [data-who=user]{align-self:flex-end;background:#124556;border-radius:14px 14px 4px 14px}.log [data-now=true]{opacity:.7}.log .who{display:block;font-size:14px;color:var(--mute)}
 .tries{display:flex;flex-wrap:wrap;gap:8px}.tries button{min-height:44px;padding:6px 14px;font-size:15px;font-weight:400}
 .ask{display:flex;gap:8px}.ask input{flex:1;min-width:0}
@@ -100,7 +100,7 @@ input[hidden]{display:none}
  .room{grid-template-columns:minmax(0,1fr)}.stage .orb{width:min(300px,78vw)}.log{height:auto;max-height:52dvh;min-height:120px}
  .shell:has(.savebar[data-on=true]) .ziva:not([data-guiding=true]){translate:0 -150px}
  .shell{padding:0 16px 110px}.top{min-height:70px}.panel{padding:18px 16px}
- .hello{grid-template-columns:minmax(0,1fr)}.hello canvas{height:300px}
+ .hello{grid-template-columns:minmax(0,1fr)}.hello .orb{width:min(320px,84vw)}
  .world>.globe{order:-1;flex-basis:100%}.globe canvas{height:330px}
  .cols>*,.cols>.grow,.editor>.grow{flex:1 1 100%}.pick-list{max-height:300px}
  .rows .one{flex-wrap:wrap}.rows .one>div{flex:1 1 100%}.shot-row>img{width:76px;height:96px}

@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { languages, ziva, type Language } from '@/lib/ziva';
-import { Holo } from './Holo';
-import { tapName, useZiva } from './ZivaCorner';
+import { useZiva } from './ZivaCorner';
+import { ZivaStage } from './ZivaStage';
 
 const TRY: Record<Language, string[]> = {
   en: ['Who came by today?', 'Open the visitors page', 'Tell me a joke', 'Call me Commander', 'I had a long day'],
@@ -10,11 +10,10 @@ const TRY: Record<Language, string[]> = {
   hi: ['आज कितने लोग आए?', 'विज़िटर पेज खोलो', 'एक चुटकुला सुनाओ', 'आज का दिन लंबा था'],
   es: ['¿Quién vino hoy?', 'Muéstrame las visitas', 'Cuéntame un chiste', 'Tuve un día largo'],
 };
-const STATUS = { asleep: 'Asleep. Tap her to wake her up.', quiet: 'Awake. Tap the microphone to talk.', listening: 'Listening. Just talk.', thinking: 'Thinking.', talking: 'Talking. Tap to stop her.' };
 
 /** Ziva's own page: big, with the whole conversation, and what she knows about the owner. */
 export function ZivaRoom() {
-  const { doing, mood, shape, saying, hearing, problem, messages, notes, name, language, muted, loaded, link } = useZiva();
+  const { doing, hearing, messages, notes, name, language, muted, loaded } = useZiva();
   const [text, setText] = useState('');
   const log = useRef<HTMLOListElement>(null);
   const awake = doing !== 'asleep';
@@ -31,19 +30,14 @@ export function ZivaRoom() {
   return (
     <>
       <div className="room">
-        <section className="stage" data-doing={doing} aria-label="Ziva">
-          <h1>Ziva</h1>
-          <button type="button" className="orb" aria-label={tapName(doing)} onClick={() => ziva.tap()}>
-            <Holo mood={mood} shape={shape} doing={doing === 'listening' || doing === 'talking' ? doing : undefined} level={ziva.level} />
-          </button>
-          <p className="said" data-wrong={!!problem} role="status">{problem || saying || hearing || STATUS[doing]}</p>
-          {link && <a className="btn" href={link} target="_blank" rel="noreferrer">Open my site</a>}
+        <div className="left">
+          <ZivaStage><h1>Ziva</h1></ZivaStage>
           <div className="row">
             <button type="button" className={doing === 'asleep' ? 'gold' : ''} aria-pressed={doing === 'listening'} onClick={() => ziva.tap()}><i data-icon="mic" />{doing === 'asleep' ? 'Wake up, Ziva' : doing === 'listening' ? 'Stop listening' : doing === 'quiet' ? 'Talk' : 'Stop'}</button>
             <button type="button" aria-pressed={!muted} onClick={() => ziva.mute(!muted)}>{muted ? 'Voice is off' : 'Voice is on'}</button>
             {awake && <button type="button" onClick={() => ziva.sleep()}>Good night</button>}
           </div>
-        </section>
+        </div>
 
         <section className="panel talk" aria-label="Conversation">
           <div className="head"><h2>Our conversation</h2>{messages.length > 0 && <button type="button" onClick={() => void ziva.clear()}>Clear it</button>}</div>

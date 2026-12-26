@@ -232,7 +232,7 @@ test('Ziva wakes up, listens, answers and opens pages by voice', async ({ browse
   const context = await browser.newContext({ storageState: await owner.context().storageState(), viewport: { width: 390, height: 844 }, permissions: ['microphone'] });
   await context.addInitScript(hears);
   const page = await context.newPage();
-  await page.goto('/admin');
+  await page.goto('/admin/portfolio');
   const corner = page.getByRole('complementary', { name: 'Ziva' });
   await corner.getByRole('button', { name: 'Wake Ziva' }).click();
   await expect(corner.getByRole('status')).toContainText("I'm Ziva");
@@ -266,6 +266,32 @@ test('Ziva wakes up, listens, answers and opens pages by voice', async ({ browse
   await expect(corner).toHaveAttribute('data-doing', 'listening');
   await say(page, 'good night Ziva');
   await expect(corner).toHaveAttribute('data-doing', 'asleep');
+  await context.close();
+});
+
+test('the big Ziva on the overview answers too, and her face only shows while she feels something', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: await owner.context().storageState(), viewport: { width: 390, height: 844 }, permissions: ['microphone'] });
+  await context.addInitScript(hears);
+  const page = await context.newPage();
+  await page.goto('/admin');
+  const big = page.getByRole('region', { name: 'Ziva' });
+  const light = big.locator('canvas');
+  const corner = page.getByRole('complementary', { name: 'Ziva' });
+  await expect(light).toHaveAttribute('data-shape', 'core');
+  await expect(corner).toHaveCount(0);
+  await big.getByRole('button', { name: 'Wake Ziva' }).click();
+  await expect(big).toHaveAttribute('data-doing', 'listening');
+  for (let joke = 0; joke < 2; joke++) {
+    await say(page, 'tell me a joke');
+    await expect(light).toHaveAttribute('data-shape', ':laugh');
+    await expect(big).toHaveAttribute('data-doing', 'listening');
+    await expect(light).toHaveAttribute('data-shape', /^\w+$/, { timeout: 8000 });
+    await page.waitForTimeout(1500);
+    await expect(light).toHaveAttribute('data-shape', /^(core|bloom|torus|helix)$/);
+  }
+  // Scrolled away from the big one, she is in the corner, and still listening.
+  await page.mouse.wheel(0, 2000);
+  await expect(corner).toHaveAttribute('data-doing', 'listening');
   await context.close();
 });
 

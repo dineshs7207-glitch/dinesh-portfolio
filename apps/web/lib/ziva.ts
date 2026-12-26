@@ -21,6 +21,10 @@ export interface Ziva {
   saying: string; hearing: string; problem: string;
   /** She is showing a page she was asked for. */
   guiding: boolean; muted: boolean; loaded: boolean; link?: string;
+  /** How often she has felt something, so that a second joke makes her laugh again. */
+  beat: number;
+  /** Whether the big Ziva of this page is in view, if it has one. Then the small one stays away. */
+  stage?: boolean;
 }
 
 /** After this many silences in a row she stops listening, so that a forgotten page doesn't keep the microphone. */
@@ -29,7 +33,7 @@ const MUTED = 'ziva-muted';
 
 /** One Ziva for the whole admin. She lives outside the pages, so that she goes on talking while they change. */
 class Assistant {
-  private now: Ziva = { doing: 'asleep', mood: 'resting', language: 'en', name: '', awakeBefore: true, messages: [], notes: [], saying: '', hearing: '', problem: '', guiding: false, muted: false, loaded: false };
+  private now: Ziva = { doing: 'asleep', mood: 'resting', language: 'en', name: '', awakeBefore: true, messages: [], notes: [], saying: '', hearing: '', problem: '', guiding: false, muted: false, loaded: false, beat: 0 };
   private readonly listeners = new Set<() => void>();
   private audio?: AudioContext;
   private meter?: AnalyserNode;
@@ -51,6 +55,9 @@ class Assistant {
     return () => void this.listeners.delete(listener);
   };
   read = () => this.now;
+  onStage = (stage?: boolean) => {
+    if (stage !== this.now.stage) this.set({ stage });
+  };
   private set(change: Partial<Ziva>) {
     this.now = { ...this.now, ...change };
     this.listeners.forEach((listener) => listener());
@@ -182,7 +189,7 @@ class Assistant {
           });
         } else if (language) this.set({ language });
         if (mood === 'thinking' && first) this.set({ mood });
-        else if (mood) then(() => this.set({ mood }));
+        else if (mood) then(() => this.set({ mood, beat: this.now.beat + 1 }));
       }
       await line;
     } catch (error) {
@@ -290,7 +297,7 @@ class Assistant {
       setTimeout(() => turn === this.turn && void this.listen(), 250);
     };
     this.recognition = recognition;
-    this.set({ doing: 'listening', hearing: '', problem: '', mood: this.now.mood === 'thinking' || this.now.mood === 'laughing' ? 'happy' : this.now.mood });
+    this.set({ doing: 'listening', hearing: '', problem: '', mood: this.now.mood === 'thinking' ? 'happy' : this.now.mood });
     try {
       startHearing(recognition);
     } catch {

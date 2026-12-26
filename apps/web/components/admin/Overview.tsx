@@ -3,8 +3,8 @@ import { person } from '@portfolio/profile';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ask, plural, problem, report, stay, when, type Report, type Security } from '@/lib/admin';
-import { Holo } from './Holo';
 import { VisitRow } from './VisitRow';
+import { ZivaStage } from './ZivaStage';
 import type { Saved } from './Editor';
 
 export function Overview() {
@@ -20,7 +20,7 @@ export function Overview() {
   return (
     <>
       <section className="hello">
-        <Holo mood="awake" />
+        <ZivaStage />
         <div>
           <h1>Hello {person.name.split(' ')[0]}.</h1>
           <p className="lead" role="status">
