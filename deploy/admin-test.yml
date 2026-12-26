@@ -1,0 +1,97 @@
+# A test copy of the site with the admin, on its own address, with its own database and network.
+# It builds itself from the commit in VERSION, so it shares nothing with the live site and needs no access to Docker.
+# To move it to newer code, change VERSION and start it again: every version gets a folder of its own.
+# Its answers are the prepared ones, without the live model.
+x-node: &node
+  image: node:22-alpine
+  restart: unless-stopped
+  working_dir: /code
+  volumes: ["code:/code"]
+  logging: { options: { max-size: "10m", max-file: "3" } }
+
+services:
+  build:
+    <<: *node
+    restart: on-failure:2
+    cpus: 2
+    mem_limit: 4g
+    environment:
+      VERSION: ${VERSION:?the commit to build}
+      NEXT_TELEMETRY_DISABLED: "1"
+    command:
+      - sh
+      - -ec
+      - |
+        mkdir -p "$$VERSION" && cd "$$VERSION"
+        if [ -f ready ]; then echo "Already built"; exit 0; fi
+        wget -qO /tmp/code.tgz "https://codeload.github.com/dineshs7207-glitch/dinesh-portfolio/tar.gz/$$VERSION"
+        tar xzf /tmp/code.tgz --strip-components 1
+        npm ci --no-audit --no-fund
+        npm run build
+        chown -R node:node .
+        touch ready
+        echo "Built $$VERSION"
+
+  api:
+    <<: *node
+    user: node
+    mem_limit: 1g
+    environment:
+      VERSION: ${VERSION:?the commit to build}
+      NODE_ENV: production
+      SITE_URL: https://admin.dineshrevanths.tech
+      DATABASE_URL: postgres://portfolio@postgres:5432/portfolio
+      REDIS_URL: redis://redis:6379
+    command: ["sh", "-c", "until [ -f $$VERSION/ready ]; do sleep 2; done; cd $$VERSION && exec node apps/api/dist/main.js"]
+    networks: [default, data]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+
+  web:
+    <<: *node
+    user: node
+    mem_limit: 1g
+    environment:
+      VERSION: ${VERSION:?the commit to build}
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+      SITE_URL: https://admin.dineshrevanths.tech
+      API_URL: http://api:4000
+    command: ["sh", "-c", "until [ -f $$VERSION/ready ]; do sleep 2; done; cd $$VERSION/apps/web && exec node ../../node_modules/next/dist/bin/next start --port 3000"]
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.portfolio-admin.loadbalancer.server.port=3000
+      - traefik.http.routers.portfolio-admin.rule=Host(`admin.dineshrevanths.tech`)
+      - traefik.http.routers.portfolio-admin.entrypoints=websecure
+      - traefik.http.routers.portfolio-admin.tls.certresolver=letsencrypt
+      - traefik.http.routers.portfolio-admin.service=portfolio-admin
+      - traefik.http.routers.portfolio-admin.middlewares=portfolio-admin-hidden
+      - traefik.http.middlewares.portfolio-admin-hidden.headers.customresponseheaders.X-Robots-Tag=noindex
+
+  # No password: only the API is on this network, and nothing outside can reach it.
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: portfolio
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "portfolio"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    networks: [data]
+
+networks:
+  default:
+  data: { internal: true }
+
+volumes:
+  code:
+  postgres:
