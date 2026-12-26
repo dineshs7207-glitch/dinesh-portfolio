@@ -194,6 +194,100 @@ for (const width of [360, 390, 768, 1440]) {
   });
 }
 
+/** A microphone that hears what the test puts into it. */
+const hears = () => {
+  const words: string[] = [];
+  class Heard {
+    lang = '';
+    on = false;
+    onresult?: (event: object) => void;
+    onend?: () => void;
+    start() {
+      this.on = true;
+      const look = () => {
+        if (!this.on) return;
+        const said = words.shift();
+        if (!said) return void setTimeout(look, 50);
+        this.onresult?.({ results: [Object.assign([{ transcript: said }], { isFinal: true })] });
+        setTimeout(() => {
+          if (!this.on) return;
+          this.on = false;
+          this.onend?.();
+        }, 100);
+      };
+      look();
+    }
+    stop() {
+      this.on = false;
+    }
+    abort() {
+      this.on = false;
+    }
+  }
+  Object.assign(window, { words, SpeechRecognition: Heard, webkitSpeechRecognition: Heard });
+};
+const say = (page: Page, text: string) => page.evaluate((line) => void (window as unknown as { words: string[] }).words.push(line), text);
+
+test('Ziva wakes up, listens, answers and opens pages by voice', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: await owner.context().storageState(), viewport: { width: 390, height: 844 }, permissions: ['microphone'] });
+  await context.addInitScript(hears);
+  const page = await context.newPage();
+  await page.goto('/admin');
+  const corner = page.getByRole('complementary', { name: 'Ziva' });
+  await corner.getByRole('button', { name: 'Wake Ziva' }).click();
+  await expect(corner.getByRole('status')).toContainText("I'm Ziva");
+  await expect(corner).toHaveAttribute('data-doing', 'listening');
+
+  await say(page, 'Hey Ziva, open the visitors page');
+  await expect(page).toHaveURL('/admin/visitors');
+  await expect(corner).toHaveAttribute('data-guiding', 'true');
+  await expect(corner).toHaveAttribute('data-doing', 'listening');
+  await say(page, 'tell me a joke');
+  await expect(corner.getByRole('status')).toContainText('Haha!');
+  await expect(corner).toHaveAttribute('data-doing', 'listening');
+
+  // In every corner and size, all of her stays on the screen.
+  for (const [x, y] of [[20, 120], [370, 120], [20, 820], [370, 820]]) {
+    const orb = (await corner.locator('.orb').boundingBox())!;
+    await page.mouse.move(orb.x + orb.width / 2, orb.y + orb.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, y, { steps: 5 });
+    await page.mouse.up();
+    await corner.getByRole('button', { name: /^Make Ziva/ }).click();
+    await page.waitForTimeout(700);
+    for (const part of await corner.locator('.orb, .bubble, .orb-tools button').all()) {
+      const box = (await part.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(390);
+      expect(box.y + box.height).toBeLessThanOrEqual(844);
+    }
+  }
+  await expect(corner).toHaveAttribute('data-doing', 'listening');
+  await say(page, 'good night Ziva');
+  await expect(corner).toHaveAttribute('data-doing', 'asleep');
+  await context.close();
+});
+
+test('Ziva remembers, in her room, by writing', async () => {
+  await owner.getByRole('link', { name: 'Ziva', exact: true }).click();
+  const write = async (text: string) => {
+    await owner.getByLabel('Write to Ziva').fill(text);
+    await owner.getByRole('button', { name: 'Send' }).click();
+  };
+  await write('Call me Commander');
+  await expect(owner.getByText('She calls you Commander.')).toBeVisible();
+  await write('Remember that I like filter coffee');
+  await expect(owner.locator('.list li', { hasText: 'I like filter coffee' })).toBeVisible();
+  await owner.getByRole('button', { name: 'Forget this' }).click();
+  await expect(owner.locator('.list li')).toHaveCount(0);
+  await owner.getByRole('button', { name: 'Español' }).click();
+  await write('¿Quién vino hoy?');
+  await expect(owner.locator('.log li').last()).toContainText(/Hoy|semana/);
+  await owner.getByRole('button', { name: 'English' }).click();
+  await expect(owner.getByRole('button', { name: 'Who came by today?' })).toBeVisible();
+});
+
 test('wrong passcodes are stopped', async ({ browser }) => {
   const page = await visitor(browser, '/adminlogin');
   for (let i = 0; i < 6; i++) {

@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ask } from '@/lib/admin';
+import { ZivaCorner } from './ZivaCorner';
 
-const PAGES = [['/admin', 'Overview'], ['/admin/portfolio', 'Portfolio'], ['/admin/visitors', 'Visitors'], ['/admin/security', 'Security']] as const;
+const PAGES = [['/admin', 'Overview'], ['/admin/ziva', 'Ziva'], ['/admin/portfolio', 'Portfolio'], ['/admin/visitors', 'Visitors'], ['/admin/security', 'Security']] as const;
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -34,6 +35,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </details>
       </header>
       <main id="main" tabIndex={-1}>{children}</main>
+      <ZivaCorner />
     </div>
   );
 }

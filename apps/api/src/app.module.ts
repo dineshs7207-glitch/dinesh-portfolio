@@ -17,9 +17,11 @@ import { InterviewsRepository } from './interviews/interviews.repository';
 import { InterviewsService } from './interviews/interviews.service';
 import { VisitsController } from './visits/visits.controller';
 import { VisitsService } from './visits/visits.service';
+import { ZivaController } from './ziva/ziva.controller';
+import { ZivaService } from './ziva/ziva.service';
 
 @Module({
-  controllers: [InterviewsController, HealthController, ContentController, VisitsController, SignInController, AdminController],
+  controllers: [InterviewsController, HealthController, ContentController, VisitsController, SignInController, AdminController, ZivaController],
   providers: [
     AppConfig,
     DatabaseService,
@@ -31,6 +33,7 @@ import { VisitsService } from './visits/visits.service';
     InterviewsRepository,
     InterviewsService,
     SpeechService,
+    ZivaService,
     AzureOpenAiProvider,
     OllamaProvider,
     {

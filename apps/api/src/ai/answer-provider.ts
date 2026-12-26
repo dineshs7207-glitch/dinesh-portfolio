@@ -23,4 +23,6 @@ export abstract class AnswerProvider {
   /** Called when the owner has edited the facts. */
   factsChanged(): void {}
   abstract stream(messages: ChatMessage[], signal: AbortSignal, asked: Asked): AsyncIterable<string>;
+  /** Words for somebody other than the visitors' Dinesh, with instructions of their own. */
+  abstract write(instructions: string, messages: ChatMessage[], signal: AbortSignal, length?: number): AsyncIterable<string>;
 }

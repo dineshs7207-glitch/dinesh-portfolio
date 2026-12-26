@@ -4,11 +4,14 @@ import type { NextRequest } from 'next/server';
 const MOST = 6 * 1024 * 1024;
 const ID = '[\\w-]{1,1400}';
 const ALLOWED: Record<string, RegExp> = {
-  GET: new RegExp(`^(state|content|security|visits(/[0-9a-f-]{36})?)$`),
-  POST: /^(setup|sign-in|sign-out|sign-out-others|passcode|passkey|passkey\/options|passkeys|passkeys\/options|content\/restore|media)$/,
-  PUT: /^content\/[a-z]+$/,
-  DELETE: new RegExp(`^(content/[a-z]+|passkeys/${ID})$`),
+  GET: new RegExp(`^(state|content|security|ziva|visits(/[0-9a-f-]{36})?)$`),
+  POST: /^(setup|sign-in|sign-out|sign-out-others|passcode|passkey|passkey\/options|passkeys|passkeys\/options|content\/restore|media|ziva\/(wake|say|speak))$/,
+  PUT: /^(content\/[a-z]+|ziva)$/,
+  DELETE: new RegExp(`^(content/[a-z]+|passkeys/${ID}|ziva/messages|ziva/notes/\\d{1,18})$`),
 };
+
+/** Besides JSON: her voice, and her answers as she gives them. */
+const PASSED = ['audio/wav', 'application/x-ndjson'];
 
 /** The owner's way to the API. The API itself checks who they are; this only lets through what the admin uses, and only from this site. */
 async function forward(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
@@ -31,7 +34,8 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
         'x-visitor': visitorOf(request.headers), 'user-agent': request.headers.get('user-agent') ?? '', cookie: adminCookie(request.headers) ?? '',
       },
     });
-    const headers = new Headers({ 'content-type': 'application/json', 'cache-control': 'no-store' });
+    const type = response.headers.get('content-type')?.split(';')[0] ?? '';
+    const headers = new Headers({ 'content-type': PASSED.includes(type) ? type : 'application/json', 'cache-control': 'no-store, no-transform' });
     for (const cookie of response.headers.getSetCookie()) headers.append('set-cookie', cookie);
     return new Response(response.body, { status: response.status, headers });
   } catch {

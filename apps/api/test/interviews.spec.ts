@@ -24,6 +24,9 @@ class FakeAi extends AnswerProvider {
     if (this.failAfter === 0) throw new Error('model down');
     return this.choice;
   }
+  write() {
+    return this.stream([]);
+  }
   async *stream(messages: ChatMessage[]) {
     this.calls.push(messages);
     for (const [i, word] of this.words.entries()) {

@@ -29,6 +29,10 @@ export class AzureOpenAiProvider extends AnswerProvider {
     return this.complete(systemPrompt + now, messages, signal);
   }
 
+  write(instructions: string, messages: ChatMessage[], signal: AbortSignal) {
+    return this.complete(instructions, messages, signal);
+  }
+
   private async *complete(system: string, messages: ChatMessage[], signal: AbortSignal) {
     if (!this.client) throw new Error('Azure OpenAI is not configured');
     const chunks = await this.client.chat.completions.create(

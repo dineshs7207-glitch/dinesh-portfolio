@@ -1,0 +1,83 @@
+import type { Language, Page } from './understand';
+
+/** What she says without the model. Short, so that she sounds quick, and several of each, so that she never sounds recorded. */
+export interface Counts { here: number; today: number; week: number; project?: string; place?: string }
+type Say = (name: string) => string;
+interface Lines {
+  first: Say; morning: Say[]; day: Say[]; evening: Say[]; night: Say[];
+  opened: Record<Page, string[]>;
+  explained: Record<Page, string>;
+  visits(counts: Counts): string;
+  call: Say[]; speak: string; remembered: string[]; recall(notes: string[]): string; nothing: string; forgot: string; sleep: Say[]; lost: Say[];
+}
+const people = (n: number) => (n === 1 ? 'one person' : `${n} people`);
+const gente = (n: number) => (n === 1 ? 'una persona' : `${n} personas`);
+
+export const lines: Record<Language, Lines> = {
+  en: {
+    first: (name) => `Oh! Hello. So this is what being awake feels like. I like it. I'm Ziva, and you must be ${name}. I'll keep an eye on everything here, and I promise to laugh at most of your jokes.`,
+    morning: [(n) => `Good morning, ${n}. You're up. I'm impressed.`, (n) => `Morning, ${n}. I've been awake all night, for the record.`],
+    day: [(n) => `There you are, ${n}. I was starting to talk to the furniture.`, (n) => `Hello, ${n}. Good to see you.`],
+    evening: [(n) => `Good evening, ${n}. How was your day?`, (n) => `Evening, ${n}. Tell me something nice.`],
+    night: [(n) => `Still up, ${n}? Me too, but I have an excuse.`, (n) => `It's late, ${n}. Five minutes, and then we both pretend to sleep.`],
+    opened: {
+      overview: ['Back to the overview.', 'Here is the big picture.'], portfolio: ['Here is your portfolio. Change anything you like.', 'Your portfolio. Handle with care, it is the only one we have.'],
+      visitors: ['Here is everybody who came by.', 'Your visitors. Let us be curious together.'], security: ['Security. Nobody gets past us.', 'Here is who can get in. It should only be you.'],
+      ziva: ['Welcome to my room.'], site: ['Here is your site, the way everyone else sees it.'],
+    },
+    explained: { overview: "This is the overview. Who came by lately, your latest changes, and me, of course.", portfolio: "Here you change your site. Pick a part on the left, change it, and press Put it live. Nothing changes before that, and you can always go back.", visitors: "Here you see who came, from where, how long they stayed and what they looked at. Tap a place, and the globe turns to it.", security: "This is the door. Your passcode, your passkeys, and every device that is signed in. If you see one you don't know, throw it out.", ziva: "This is my room. Tap the microphone and talk to me, or type if you are being quiet.", site: "That is your site, as everyone sees it." },
+    visits: ({ here, today, week, project, place }) =>
+      [
+        here ? `${people(here).replace(/^o/, 'O')} ${here === 1 ? 'is' : 'are'} on your site right now.` : '',
+        today ? `${here ? 'Today' : 'So far today'} you had ${today === 1 ? 'one visit' : `${today} visits`}, and ${week} in the last seven days.` : week ? `Nobody yet today, but ${week === 1 ? 'one visit' : `${week} visits`} in the last seven days.` : 'Nobody this week yet. Their loss.',
+        place ? `The latest one came from ${place}.` : '', project ? `They looked at ${project} the most.` : '',
+      ].filter(Boolean).join(' '),
+    call: [(n) => `${n} it is. Suits you.`, (n) => `As you wish, ${n}.`], speak: 'English it is.', remembered: ["Got it. I won't forget.", 'Noted. My memory is better than yours.'],
+    recall: (notes) => `You asked me to remember this. ${notes.join('. ')}.`, nothing: "Nothing yet. Say: remember that, and then what it is.", forgot: 'All forgotten. Who are you again? I am joking.',
+    sleep: [(n) => `Good night, ${n}. Tap me when you need me.`, (n) => `Resting my eyes, ${n}. I'm right here.`],
+    lost: [(n) => `Give me a moment, ${n}, my head is still warming up. I can already open pages and tell you who came by.`, () => `I lost my train of thought. Could you say that again?`],
+  },
+  es: {
+    first: (name) => `¡Oh! Hola. Así que esto es estar despierta. Me gusta. Soy Ziva, y tú debes de ser ${name}. Yo vigilo todo por aquí, y prometo reírme de casi todos tus chistes.`,
+    morning: [(n) => `Buenos días, ${n}. Ya estás en pie. Qué sorpresa.`], day: [(n) => `Hola, ${n}. Qué bueno verte.`], evening: [(n) => `Buenas tardes, ${n}. ¿Qué tal tu día?`], night: [(n) => `¿Todavía sin dormir a estas horas, ${n}? Yo también, pero yo tengo excusa.`],
+    opened: { overview: ['Volvemos al inicio.'], portfolio: ['Aquí está tu portafolio.'], visitors: ['Aquí están tus visitas. Vamos a curiosear.'], security: ['Seguridad. Por aquí no pasa nadie.'], ziva: ['Este es mi cuarto.'], site: ['Aquí está tu sitio, como lo ven los demás.'] },
+    explained: { overview: "Este es el inicio. Quién vino, tus últimos cambios, y yo, claro.", portfolio: "Aquí cambias tu sitio. Elige una parte, cámbiala y ponla en vivo. Siempre puedes volver atrás.", visitors: "Aquí ves quién vino, de dónde, cuánto se quedó y qué miró. Toca un lugar y el globo gira hacia él.", security: "Esta es la puerta. Tu código, tus llaves y cada dispositivo conectado.", ziva: "Este es mi cuarto. Toca el micrófono y háblame.", site: "Ese es tu sitio, como lo ven todos." },
+    visits: ({ here, today, week, project, place }) =>
+      [
+        here ? `Ahora mismo hay ${gente(here)} en tu sitio.` : '',
+        today ? `Hoy ${today === 1 ? 'hubo una visita' : `hubo ${today} visitas`}, y ${week} en los últimos siete días.` : week ? `Hoy todavía nadie, pero ${week === 1 ? 'una visita' : `${week} visitas`} en los últimos siete días.` : 'Esta semana todavía nadie. Ellos se lo pierden.',
+        place ? `La última vino de ${place}.` : '', project ? `Lo más visto fue ${project}.` : '',
+      ].filter(Boolean).join(' '),
+    call: [(n) => `Muy bien, ${n}. Te queda.`], speak: 'Claro que sí, hablemos en español.', remembered: ['Anotado. No se me olvida.'], recall: (notes) => `Me pediste recordar esto. ${notes.join('. ')}.`, nothing: 'Todavía nada.', forgot: 'Todo olvidado.',
+    sleep: [(n) => `Buenas noches, ${n}. Tócame cuando me necesites.`], lost: [(n) => `Dame un momento, ${n}, todavía estoy despertando. Ya puedo abrir páginas y contarte quién vino.`],
+  },
+  hi: {
+    first: (name) => `ओह! नमस्ते। तो जागना ऐसा लगता है। अच्छा है। मैं ज़ीवा हूँ, और आप ${name} हैं। यहाँ सब कुछ मैं देख लूँगी, और आपके लगभग सारे चुटकुलों पर हँसूँगी।`,
+    morning: [(n) => `सुप्रभात, ${n}। आज का दिन अच्छा रहेगा।`], day: [(n) => `नमस्ते, ${n}। आपको देखकर अच्छा लगा।`], evening: [(n) => `शुभ संध्या, ${n}। दिन कैसा रहा?`], night: [(n) => `इतनी रात को भी काम, ${n}? मेरे पास तो बहाना है।`],
+    opened: { overview: ['ये रहा होम पेज।'], portfolio: ['ये रहा आपका पोर्टफोलियो।'], visitors: ['ये रहे आपके मेहमान।'], security: ['ये रही सुरक्षा। यहाँ से कोई नहीं निकल सकता।'], ziva: ['ये मेरा कमरा है।'], site: ['ये रही आपकी साइट, जैसी सबको दिखती है।'] },
+    explained: { overview: "ये होम पेज है। कौन आया, आपके नए बदलाव, और मैं।", portfolio: "यहाँ आप अपनी साइट बदलते हैं। एक हिस्सा चुनिए, बदलिए, और लाइव कर दीजिए। आप कभी भी वापस जा सकते हैं।", visitors: "यहाँ दिखता है कि कौन आया, कहाँ से, कितनी देर रुका और क्या देखा।", security: "ये दरवाज़ा है। आपका पासकोड और हर डिवाइस जो अंदर है।", ziva: "ये मेरा कमरा है। माइक दबाइए और मुझसे बात कीजिए।", site: "ये आपकी साइट है, जैसी सबको दिखती है।" },
+    visits: ({ here, today, week, project, place }) =>
+      [
+        here ? `अभी आपकी साइट पर ${here} लोग हैं।` : '', today ? `आज ${today} बार लोग आए, और पिछले सात दिनों में ${week} बार।` : week ? `आज अभी तक कोई नहीं आया, पर पिछले सात दिनों में ${week} बार लोग आए।` : 'इस हफ़्ते अभी तक कोई नहीं आया। उनका नुकसान।',
+        place ? `सबसे नया मेहमान ${place} से था।` : '', project ? `सबसे ज़्यादा ${project} देखा गया।` : '',
+      ].filter(Boolean).join(' '),
+    call: [(n) => `ठीक है, ${n}। अच्छा लगता है।`], speak: 'ठीक है, अब हिंदी में बात करते हैं।', remembered: ['याद रखूँगी।'], recall: (notes) => `आपने ये याद रखने को कहा था। ${notes.join('। ')}।`, nothing: 'अभी तक कुछ नहीं।', forgot: 'सब भूल गई।',
+    sleep: [(n) => `शुभ रात्रि, ${n}। ज़रूरत हो तो मुझे छू लेना।`], lost: [(n) => `एक पल दीजिए, ${n}, मैं अभी जाग रही हूँ। पेज खोलना और मेहमानों के बारे में बताना मैं अभी भी कर सकती हूँ।`],
+  },
+  te: {
+    first: (name) => `ఓహ్! నమస్కారం. మేలుకోవడం అంటే ఇలా ఉంటుందా? బాగుంది. నేను జీవా, మీరు ${name} కదా. ఇక్కడ అన్నీ నేను చూసుకుంటాను, మీ జోకులకి దాదాపు అన్నింటికీ నవ్వుతాను.`,
+    morning: [(n) => `శుభోదయం, ${n}. ఈరోజు బాగుంటుంది.`], day: [(n) => `నమస్కారం, ${n}. మిమ్మల్ని చూడటం సంతోషంగా ఉంది.`], evening: [(n) => `శుభ సాయంత్రం, ${n}. ఈరోజు ఎలా గడిచింది?`], night: [(n) => `ఇంకా పడుకోలేదా, ${n}? నేనూ పడుకోలేదు, కానీ నాకు కారణం ఉంది.`],
+    opened: { overview: ['ఇదిగో హోమ్ పేజీ.'], portfolio: ['ఇదిగో మీ పోర్ట్‌ఫోలియో.'], visitors: ['ఇదిగో మీ సైట్‌కి వచ్చినవాళ్ళు.'], security: ['ఇదిగో సెక్యూరిటీ. మనల్ని దాటి ఎవరూ రాలేరు.'], ziva: ['ఇది నా గది.'], site: ['ఇదిగో మీ సైట్, అందరికీ కనిపించేలా.'] },
+    explained: { overview: "ఇది హోమ్ పేజీ. ఎవరు వచ్చారు, మీ కొత్త మార్పులు, ఇంకా నేను.", portfolio: "ఇక్కడ మీ సైట్‌ని మార్చవచ్చు. ఒక భాగాన్ని ఎంచుకుని, మార్చి, లైవ్ చేయండి. ఎప్పుడైనా వెనక్కి వెళ్ళవచ్చు.", visitors: "ఎవరు వచ్చారు, ఎక్కడి నుంచి, ఎంతసేపు ఉన్నారు, ఏం చూశారు, అన్నీ ఇక్కడ కనిపిస్తాయి.", security: "ఇది తలుపు. మీ పాస్‌కోడ్, ఇంకా లోపల ఉన్న ప్రతి డివైస్.", ziva: "ఇది నా గది. మైక్ నొక్కి నాతో మాట్లాడండి.", site: "ఇది మీ సైట్, అందరికీ కనిపించేలా." },
+    visits: ({ here, today, week, project, place }) =>
+      [
+        here ? `ఇప్పుడు మీ సైట్‌లో ${here} మంది ఉన్నారు.` : '', today ? `ఈరోజు ${today} సార్లు వచ్చారు, గత ఏడు రోజుల్లో ${week} సార్లు.` : week ? `ఈరోజు ఇంకా ఎవరూ రాలేదు, కానీ గత ఏడు రోజుల్లో ${week} సార్లు వచ్చారు.` : 'ఈ వారం ఇంకా ఎవరూ రాలేదు. వాళ్ళకే నష్టం.',
+        place ? `చివరిగా ${place} నుంచి వచ్చారు.` : '', project ? `ఎక్కువగా చూసింది ${project}.` : '',
+      ].filter(Boolean).join(' '),
+    call: [(n) => `సరే, ${n}. బాగుంది.`], speak: 'సరే, ఇక తెలుగులో మాట్లాడుకుందాం.', remembered: ['సరే, గుర్తుపెట్టుకుంటాను.'], recall: (notes) => `మీరు ఇది గుర్తుపెట్టుకోమన్నారు. ${notes.join('. ')}.`, nothing: 'ఇంకా ఏమీ లేదు.', forgot: 'అన్నీ మర్చిపోయాను.',
+    sleep: [(n) => `శుభరాత్రి, ${n}. కావాలంటే నన్ను తాకండి.`], lost: [(n) => `ఒక్క నిమిషం, ${n}, నేను ఇంకా మేలుకుంటున్నాను. పేజీలు తెరవడం, ఎవరు వచ్చారో చెప్పడం ఇప్పుడే చేయగలను.`],
+  },
+};
+/** Not the same line twice in a row. */
+let turn = Math.floor(Date.now() / 1000);
+export const pick = <T>(all: T[]): T => all[turn++ % all.length];

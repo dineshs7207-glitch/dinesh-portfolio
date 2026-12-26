@@ -47,6 +47,7 @@ services:
       OLLAMA_MODEL: gemma4:e2b
       OLLAMA_THREADS: "2"
       VOICE_URL: http://voice:8000
+      ZIVA_VOICE_URL: http://ziva-voice:8000
     command: ["sh", "-c", "until [ -f $$VERSION/ready ]; do sleep 2; done; cd $$VERSION && exec node apps/api/dist/main.js"]
     networks: [default, data, first]
     depends_on:
@@ -81,6 +82,27 @@ services:
       - traefik.http.routers.portfolio-site.tls.certresolver=letsencrypt
       - traefik.http.routers.portfolio-site.service=portfolio-site
 
+  # Ziva's voice, for the owner only. The first start fetches the model (350 MB); until it is there, the browser's own voice speaks.
+  ziva-voice:
+    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    restart: unless-stopped
+    working_dir: /code
+    volumes: ["code:/code:ro", "ziva-voice:/cache"]
+    logging: { options: { max-size: "10m", max-file: "3" } }
+    cpus: 2
+    mem_limit: 2g
+    environment:
+      VERSION: ${VERSION:?the commit to build}
+      UV_CACHE_DIR: /cache/uv
+      CACHE: /cache
+    command:
+      - sh
+      - -c
+      - >-
+        until [ -f $$VERSION/ready ]; do sleep 2; done;
+        exec uv run --no-project --with onnxruntime==1.32.0 --with espeakng-loader==0.2.4 --with phonemizer-fork==3.3.2 --with numpy==2.5.5 --with soundfile==0.14.0 python $$VERSION/deploy/ziva_voice.py
+    networks: [default]
+
   # No password: only the API and Redis are on this network, and nothing outside can reach it.
   site-postgres:
     image: postgres:17-alpine
@@ -107,4 +129,5 @@ networks:
 
 volumes:
   code:
+  ziva-voice:
   postgres:

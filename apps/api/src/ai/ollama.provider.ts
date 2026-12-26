@@ -6,6 +6,8 @@ import { AnswerProvider, Asked, ChatMessage } from './answer-provider';
 const CHECK_EVERY = 60_000;
 /** It answers one visitor at a time. Whoever would wait longer than this gets a prepared answer instead. */
 const FIRST_WORD_WITHIN = 8000;
+/** The model remembers one set of instructions at a time. This long after others were used, it reads the visitors' again. */
+const BACK_TO_VISITORS = 45_000;
 
 /** An open model on our own server. Free, and nothing a visitor says leaves the server. */
 @Injectable()
@@ -14,6 +16,8 @@ export class OllamaProvider extends AnswerProvider implements OnApplicationBoots
   enabled = false;
   private readonly logger = new Logger(OllamaProvider.name);
   private timer?: NodeJS.Timeout;
+  private back?: NodeJS.Timeout;
+  private reading?: AbortController;
 
   constructor(private readonly config: AppConfig) {
     super();
@@ -27,6 +31,7 @@ export class OllamaProvider extends AnswerProvider implements OnApplicationBoots
   }
   onApplicationShutdown() {
     clearInterval(this.timer);
+    clearTimeout(this.back);
   }
 
   /** It has to read its instructions again. Until it has, visitors get prepared answers, which are ready at once. */
@@ -42,11 +47,12 @@ export class OllamaProvider extends AnswerProvider implements OnApplicationBoots
       const { models } = (await (await this.post('/api/ps', undefined, AbortSignal.timeout(5000))).json()) as { models: { name: string }[] };
       if (this.enabled && models.some(({ name }) => name === this.config.ollama.model)) return;
       const first = [{ role: 'user' as const, content: 'Hi' }];
-      for await (const _ of this.complete(first, AbortSignal.timeout(CHECK_EVERY - 5000), 1));
+      this.reading = new AbortController();
+      for await (const _ of this.complete(first, AbortSignal.any([this.reading.signal, AbortSignal.timeout(CHECK_EVERY - 5000)]), 1));
       if (!this.enabled) this.logger.log(`${this.config.ollama.model} is ready`);
       this.enabled = true;
     } catch (error) {
-      if (this.enabled) this.logger.warn(`The model has gone: ${(error as Error).message}`);
+      if (this.enabled && !this.reading?.signal.aborted) this.logger.warn(`The model has gone: ${(error as Error).message}`);
       this.enabled = false;
     }
   }
@@ -73,22 +79,34 @@ export class OllamaProvider extends AnswerProvider implements OnApplicationBoots
     }
   }
 
+  async *write(instructions: string, messages: ChatMessage[], signal: AbortSignal, length?: number) {
+    clearTimeout(this.back);
+    this.reading?.abort(new Error('somebody else is asking')); // she is being waited for, and it is read again afterwards
+    try {
+      yield* this.complete(messages, signal, length, instructions, 0.8);
+    } finally {
+      clearTimeout(this.back);
+      this.back = setTimeout(() => this.factsChanged(), BACK_TO_VISITORS);
+      this.back.unref();
+    }
+  }
+
   private async post(path: string, body: object | undefined, signal: AbortSignal) {
     const response = await fetch(this.config.ollama.url + path, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), signal });
     if (!response.ok) throw new Error(`${response.status} ${(await response.text()).slice(0, 200)}`);
     return response;
   }
 
-  private async *complete(messages: ChatMessage[], signal: AbortSignal, length = 190) {
+  private async *complete(messages: ChatMessage[], signal: AbortSignal, length = 190, instructions = talkPrompt, temperature = 0.5) {
     const response = await this.post(
       '/api/chat',
       {
         model: this.config.ollama.model,
-        messages: [{ role: 'system', content: talkPrompt }, ...messages],
+        messages: [{ role: 'system', content: instructions }, ...messages],
         stream: true,
         think: false,
         keep_alive: -1,
-        options: { num_ctx: 4096, num_predict: length, temperature: 0.5, repeat_penalty: 1.1, num_thread: this.config.ollama.threads },
+        options: { num_ctx: 4096, num_predict: length, temperature, repeat_penalty: 1.1, num_thread: this.config.ollama.threads },
       },
       signal,
     );

@@ -25,5 +25,7 @@ export class AppConfig {
   readonly siteUrl = new URL(process.env.SITE_URL || 'http://localhost:3000');
   readonly visitDays = positive('VISIT_DAYS', 400);
   readonly voiceUrl = process.env.VOICE_URL || '';
+  /** The voice of the owner's assistant (deploy/ziva_voice.py). Without it the browser's own voice speaks. */
+  readonly zivaVoiceUrl = process.env.ZIVA_VOICE_URL || '';
   readonly aiEnabled = Boolean(this.azure.endpoint && this.azure.apiKey && this.azure.deployment);
 }

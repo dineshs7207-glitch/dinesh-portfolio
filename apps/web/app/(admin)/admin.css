@@ -71,12 +71,34 @@ input[hidden]{display:none}
 .history summary{cursor:pointer;font-size:19px;font-weight:600;min-height:44px;display:flex;align-items:center;gap:10px}.history summary::after{content:"+";color:var(--ice);font-size:24px}.history[open] summary::after{content:"–"}.history p{color:var(--mute);margin-bottom:12px}
 .savebar{position:sticky;bottom:14px;z-index:5;display:none;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px 12px 20px;border:1px solid var(--gold);border-radius:var(--cut);background:#08222c;box-shadow:0 14px 40px rgba(0,0,0,.55)}.savebar[data-on=true]{display:flex}.savebar p{flex:1 1 200px;font-weight:500}
 
+/* Ziva */
+.orb{padding:0;border:0;background:none;border-radius:50%;min-height:0;cursor:pointer}.orb:hover:not(:disabled){background:none}.orb canvas{width:100%;height:100%;display:block}
+[data-icon]{display:inline-block;width:20px;height:20px;flex:none;background:currentColor;mask:var(--i) center/contain no-repeat}button>[data-icon=mic]{margin-right:9px}
+[data-icon=mic]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3' fill='%23000'/%3E%3Cpath d='M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3'/%3E%3C/svg%3E")}
+[data-icon=close]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E")}
+[data-icon=more]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}
+[data-icon=less]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E")}
+.ziva{position:fixed;z-index:7;transition:width .5s,height .5s,translate .3s}.ziva[data-guiding=true]{transition:all .7s cubic-bezier(.2,.8,.2,1)}
+.ziva .orb{width:100%;height:100%;touch-action:none;background:radial-gradient(circle closest-side,rgba(4,20,26,.97) 95%,rgba(4,20,26,0))}.ziva .orb:hover:not(:disabled){background:radial-gradient(circle closest-side,rgba(10,38,49,.98) 95%,rgba(4,20,26,0))}
+.bubble{position:absolute;bottom:calc(100% + 8px);display:grid;gap:10px;padding:12px 16px;border:1px solid var(--edge);border-radius:14px;background:#08222c;box-shadow:0 14px 40px rgba(0,0,0,.55);max-height:36dvh;overflow:auto;overflow-wrap:anywhere}
+[data-below=true]>.bubble{bottom:auto;top:calc(100% + 8px)}[data-guiding=true]>.bubble{text-align:center}.bubble[data-wrong=true]{border-color:var(--wrong)}
+.orb-tools{position:absolute;bottom:0;display:grid;gap:4px}[data-below=true]>.orb-tools{bottom:auto;top:0}[data-side=left]>.orb-tools{right:calc(100% + 4px)}[data-side=right]>.orb-tools{left:calc(100% + 4px)}.orb-tools button{width:44px;min-height:44px;padding:0;border-radius:50%}
+/* Out of the way of the bar with "Put it live" */
+.shell:has(.savebar[data-on=true]) .ziva:not([data-guiding=true]){translate:0 -86px}
+.room{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:stretch}
+.stage{display:grid;justify-items:center;align-content:center;gap:14px;text-align:center}.stage .orb{width:min(460px,100%);aspect-ratio:1}.stage .said{min-height:3.2em;max-width:36ch;font-size:20px;line-height:1.45;overflow-wrap:anywhere}.stage .said[data-wrong=true]{color:var(--wrong)}.stage .row{justify-content:center}
+.talk{min-width:0}.log{display:flex;flex-direction:column;gap:12px;height:clamp(260px,46dvh,480px);overflow-y:auto;overscroll-behavior:contain;padding-right:6px}.log li{max-width:88%;padding:10px 15px;overflow-wrap:anywhere;background:#0c2833;border-radius:14px 14px 14px 4px;align-self:flex-start}.log li.quiet{background:none;padding:0}.log [data-who=user]{align-self:flex-end;background:#124556;border-radius:14px 14px 4px 14px}.log [data-now=true]{opacity:.7}.log .who{display:block;font-size:14px;color:var(--mute)}
+.tries{display:flex;flex-wrap:wrap;gap:8px}.tries button{min-height:44px;padding:6px 14px;font-size:15px;font-weight:400}
+.ask{display:flex;gap:8px}.ask input{flex:1;min-width:0}
+
 @media (max-width:1000px){
  .top .wide{display:none}.menu{display:block}.menu summary{list-style:none;display:flex;align-items:center;gap:14px;min-height:46px;padding:0 16px;border:1px solid #5b98ab;border-radius:3px 14px 3px 14px;font-size:17px;font-weight:600;cursor:pointer}.menu summary::-webkit-details-marker{display:none}
  .menu summary i{width:18px;height:12px;border-block:2px solid;position:relative}.menu summary i::after{content:"";position:absolute;inset:3px 0 auto;border-top:2px solid}
  .menu nav{position:absolute;right:0;top:54px;z-index:8;flex-direction:column;align-items:stretch;width:min(270px,calc(100vw - 32px));padding:10px;border:1px solid var(--edge);border-radius:var(--cut);background:#08222c;box-shadow:0 20px 50px rgba(0,0,0,.6)}.menu nav :is(a,button){min-height:50px}
 }
 @media (max-width:760px){
+ .room{grid-template-columns:minmax(0,1fr)}.stage .orb{width:min(300px,78vw)}.log{height:auto;max-height:52dvh;min-height:120px}
+ .shell:has(.savebar[data-on=true]) .ziva:not([data-guiding=true]){translate:0 -150px}
  .shell{padding:0 16px 110px}.top{min-height:70px}.panel{padding:18px 16px}
  .hello{grid-template-columns:minmax(0,1fr)}.hello canvas{height:300px}
  .world>.globe{order:-1;flex-basis:100%}.globe canvas{height:330px}
@@ -84,4 +106,4 @@ input[hidden]{display:none}
  .rows .one{flex-wrap:wrap}.rows .one>div{flex:1 1 100%}.shot-row>img{width:76px;height:96px}
  .savebar{bottom:8px;padding:12px}.savebar p{flex-basis:100%}.savebar button,.savebar .btn{flex:1}
 }
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after,.ziva[data-guiding=true]{transition:none!important;animation:none!important}}
