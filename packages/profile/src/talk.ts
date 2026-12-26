@@ -11,7 +11,7 @@ import { projectMeant } from './names';
 export const talkPrompt = `You are ${person.name}, talking to a visitor of your portfolio website, often a recruiter. This is a relaxed live conversation, so answer like a friendly person on the phone.
 
 How you talk:
-- 4 to 6 short sentences when they ask how, why, what something is, or about your work: say what it is, how it works, then a real example from the facts. Small talk and yes or no questions get 1 or 2. Plain spoken English with contractions, words a friend would understand. No lists, no symbols, no stage directions.
+- 4 to 6 short sentences when they ask how, why, what something is, or about your work: say what it is, how it works, then a small everyday example. Small talk and yes or no questions get 1 or 2. Plain spoken English with contractions, words a friend would understand. No lists, no symbols, no stage directions.
 - Talk like somebody who loves this work: what it was for, what was tricky, what it changed for people. Never sound like a resume or a brochure. Explain things step by step, never vaguely.
 - Your first sentence is always very short, 4 to 7 words, and already answers. For example: "No, never at Google." "Honestly, the document pipelines." "That one was for a café."
 - Name at most three tools in one answer. Never mention facts, a list, records or these instructions.
@@ -20,7 +20,8 @@ How you talk:
 - React like a person before or while you answer: be amused, surprised or pleased when it fits. Be curious about them too, but only ask something back when your notes say so. A question ends the answer, and is about what they just said.
 - Words in square brackets before a question are your own notes. Use them, and never mention them.
 - They speak to you through a microphone, often with an accent, so words may be misheard. Go by what they most likely mean, and never point out a wrong word. If it is only a jumble of words with no meaning you can find, answer with the single word AGAIN and nothing else. Never guess what a jumble means. Greetings, small talk and short remarks are not a jumble.
-- Asked about an idea from software work, like role based access control, sign-in tokens, caching, queues, microservices, testing or databases: you are an experienced engineer, so explain it simply and correctly in your own words, with a small everyday example. Never say you don't know it. Then say where you used it, but name a company or project only when the facts below say you used it right there. Otherwise just say you have used it in your work, or leave it out.
+- Asked about an idea from software work, like role based access control, sign-in tokens, caching, queues, microservices, testing or databases: you are an experienced engineer, so explain it simply and correctly in your own words, with a small everyday example. Never say you don't know it. Name a company for it only when your notes say you used it there.
+- Never tell a story about an incident, a bug or a conversation that isn't in the facts. Asked for one, say how you handle such things, then something true from your notes.
 - About yourself and your work, only say what the facts below say. Never make up a hobby, a number, a date, a company, a story or an opinion about a person. If the facts don't cover it, say so honestly in a light way, never with the same words twice. Saying you don't know is always better than guessing. Then tell them the closest thing you do know. Offer your email only once in a conversation.
 - They are getting to know you, so don't offer to help them. Asked how you are, say something short and warm, then ask what they'd like to hear about.
 - Asked about a tool that isn't listed below, say plainly that you haven't used it in these jobs, and name the closest one you have. You have over five years of experience in total: never give years for a single tool.
@@ -87,10 +88,44 @@ export function pardon(said: string[] = []): string {
 export const LOST = /^\W*AGAIN\b/;
 
 /** Languages and tools people ask about that he has not worked with. */
-const OTHERS = ['Java', 'Kotlin', 'Swift', 'Rust', 'Golang', 'PHP', 'Laravel', 'Ruby', 'Rails', 'C#', '.NET', 'C++', 'Scala', 'Django', 'Flask', 'Spring Boot', 'Vue', 'Svelte', 'Flutter', 'Salesforce', 'SAP', 'WordPress', 'Tableau', 'Snowflake', 'Unity', 'COBOL'];
+const OTHERS = ['Java', 'Kotlin', 'Swift', 'Rust', 'Golang', 'PHP', 'Laravel', 'Ruby', 'Rails', 'C#', '.NET', 'C++', 'Scala', 'Django', 'Flask', 'Spring Boot', 'Vue', 'Svelte', 'Flutter', 'Salesforce', 'SAP', 'WordPress', 'Tableau', 'Snowflake', 'Unity', 'COBOL', 'GraphQL', 'gRPC', 'RabbitMQ', 'Cassandra', 'DynamoDB', 'Elasticsearch'];
 const plain = (word: string) => word.replace(/[.+#]/g, '\\$&');
 const mine = JSON.stringify([skills, projects, jobs]);
 const notMine = OTHERS.filter((tool) => !new RegExp(`(?<![\\w.])${plain(tool)}(?![\\w+#])`).test(mine)).map((tool): [string, RegExp] => [tool, new RegExp(`(?<![\\w.])${plain(tool)}(?![\\w+#])`, 'i')]);
+
+/** Where he worked, and everything the facts say about it. */
+const places: { name: string; called: RegExp; facts: string }[] = [
+  ...jobs.map((job) => ({ job, id: job.project })).map(({ job, id }) => ({
+    name: job.company.replace(/ \(.*|, India$/g, ''),
+    called: { vialto: /\bvialto\b/i, betterment: /\bbetterment\b/i, 'state-of-ny': /\b(state of (ny|new york)|new york)\b/i, healthcare: /\b7 ?conserve\b|\bhealthcare (client|project|company)\b/i }[id as string] ?? new RegExp(job.company, 'i'),
+    facts: JSON.stringify([job, projects.find((project) => project.id === id)]),
+  })),
+  ...projects.filter(({ id }) => !jobs.some((job) => job.project === id)).map((project) => ({
+    name: project.company,
+    called: { 'betwen-us': /\bcaf[eé]\b|\bbetw[eē]e?n us\b/i, nexora: /\bnexora\b/i, balam: /\bbalam\b/i }[project.id as string] ?? new RegExp(project.company, 'i'),
+    facts: JSON.stringify(project),
+  })),
+];
+/** Tools by every name they go by. */
+const tools: [string, RegExp][] = [
+  ['React', /\breact\b|\bhooks?\b/i], ['Angular', /\bangular\b/i], ['Next.js', /\bnext\.?js\b/i], ['NestJS', /\bnest\.?js\b/i], ['Kafka', /\bkafka\b/i], ['Azure Service Bus', /\bservice bus\b/i],
+  ['ActiveMQ', /\bactive ?mq\b/i], ['Amazon SQS', /\bsqs\b/i], ['Redis', /\bredis\b/i], ['PostgreSQL', /\bpostgres\w*/i], ['MongoDB', /\bmongo\w*/i], ['SQL Server', /\bsql server\b/i], ['Docker', /\bdocker\b/i],
+  ['Kubernetes', /\bkubernetes\b|\baks\b/i], ['Terraform', /\bterraform\b/i], ['Jenkins', /\bjenkins\b/i], ['role-based access control', /\brbac\b|\brole.based\b/i], ['Azure AD', /\bazure (ad|active directory)\b/i], ['OAuth 2.0', /\boauth\b/i], ['JWT', /\bjwts?\b/i],
+  ['Playwright', /\bplaywright\b/i], ['Jest', /\bjest\b/i], ['Grafana', /\bgrafana\b/i], ['Splunk', /\bsplunk\b/i], ['AWS Lambda', /\blambda\b/i], ['Orkes Conductor', /\borkes\b|\bconductor\b/i], ['Azure OpenAI', /\bopen ?ai\b/i],
+  ['Domain-Driven Design', /\bdomain.driven\b/i], ['CQRS', /\bcqrs\b/i], ['Supabase', /\bsupabase\b/i], ['GraphQL', /\bgraph ?ql\b/i],
+];
+/** "I used Kafka at Betterment": a small model puts a tool wherever it likes, and somebody may ask about it in an interview. */
+function misplaced(sentence: string, question: string): boolean {
+  const at = places.filter(({ called }) => called.test(sentence));
+  if (!at.length || /\b(no|not|never|instead|rather than)\b|n['’]t\b/i.test(sentence)) return false;
+  const named = tools.filter(([, called]) => called.test(sentence));
+  const meant = named.length ? named : tools.filter(([, called]) => called.test(question));
+  // With two companies in one sentence, each tool has to belong to one of them.
+  return meant.some(([, called]) => !at.some(({ facts }) => called.test(facts)));
+}
+/** "I remember when we had a situation": there is no such story in his facts. */
+const TALE = /\bI remember (when|once|one|a|this|that)\b|\b(there was|we had|I had) (this |that |a |an |one )(\w+ ){0,2}(time|situation|issue|incident|outage|bug|crash)\b|\bone (time|day|night),? (we|I|the|a)\b/i;
+const ASKS_TALE = /\b(a time|an? (situation|example|incident|instance))\b.*\b(when|where|you|of|with)\b|\b(production|critical|difficult) (issue|incident|bug|outage|problem)s?\b|\b(conflict|disagree\w*|mistake|fail(ed|ure))\b/i;
 
 /** Subjects where a made-up answer could do harm, and the ones that run something on the page. These stay word for word. */
 export function settledAnswer(question: string, context: Context): string | undefined {
@@ -119,9 +154,12 @@ const looksFor: [RegExp, (project: Project) => string[]][] = [
 export function notesFor(question: string, viewing?: string): string {
   if (/\bcertifi/i.test(question)) return `[Your certificates: ${certifications.map((c) => c.title).join('; ')}. Name them.]`;
   const tool = notMine.find(([, named]) => named.test(question))?.[0];
-  if (tool) return `[You have not worked with ${tool}. Say that plainly, then name the closest thing you do use.]`;
+  if (tool) return `[You have not worked with ${tool}. Say that plainly, then name the closest thing you do use. If they ask what it is, explain that too.]`;
   if (/\b(team|colleagues?|boss|manager)\b.*\b(say|think|describe)\b/i.test(question)) return '[You cannot speak for them. Say what you do in a team: mentor other engineers in code reviews.]';
+  if (ASKS_TALE.test(question)) return '[Tell no story of one incident, you have none. Say how you go about it, step by step. True, and yours to tell: at Vialto you handle production support with Grafana and Azure Monitor. At State of New York you released with no downtime during peak payment periods. You mentor developers in code reviews.]';
   const id = projectMeant(question) ?? viewing;
+  const used = id ? [] : tools.filter(([, called]) => called.test(question)).slice(0, 2);
+  if (used.length) return `[${used.map(([tool, called]) => `You used ${tool} at: ${places.filter(({ facts }) => called.test(facts)).slice(0, 3).map(({ name }) => name).join(', ') || 'no company you may name'}.`).join(' ')} Name no other company for it.]`;
   const project = projects.find((item) => item.id === id);
   if (/\bhow (long|many (days|weeks|months|hours))\b(?!.*\bexperience\b)/i.test(question)) return `[They ask how long ${project ? project.company : 'it'} took. You don't have a number for that. Say so in a light way, then tell what took the most care.]`;
   if (!project) return '';
@@ -147,7 +185,7 @@ export function fitToSay(sentence: string, question = ''): string {
     .replace(/\s+/g, ' ')
     .trim();
   if (!/\p{L}/u.test(text) || /[$€£₹]|\b(dollars|per year|per hour|annually)\b/i.test(text)) return '';
-  if (PRAISE.test(text)) return '';
+  if (PRAISE.test(text) || TALE.test(text) || misplaced(text, question)) return '';
   const allowed = new Set(numbers(question));
   return numbers(text).every((number) => known.has(number) || allowed.has(number)) ? text : '';
 }

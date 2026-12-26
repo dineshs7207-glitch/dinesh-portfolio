@@ -286,6 +286,14 @@ describe('talking with him', () => {
     expect(respect('go to the next project')).toBe(0);
   });
 
+  it('puts no tool at a company where he did not use it, and tells no incident that never was', () => {
+    for (const wrong of ['I used Kafka for events at Betterment.', 'I used hooks a lot for the dashboards at State of NY.', 'We looked into GraphQL at Vialto Partners.', 'I remember when a service got stuck.', 'We had a situation where payments stopped.']) expect([wrong, fitToSay(wrong)]).toEqual([wrong, '']);
+    expect(fitToSay('I used it for transaction updates across Betterment.', 'Why did you use Kafka?')).toBe('');
+    for (const right of ['At Vialto we used Kafka for messages.', 'At Betterment it was Azure Service Bus.', 'I did not use Kafka at Betterment.', 'At Vialto Partners we used RBAC with Azure AD.', 'The café site is built with React.', 'Kafka is like a log that many services read.']) expect(fitToSay(right)).toBe(right);
+    expect(notesFor('How does Kafka work and why did you use it?')).toContain('Vialto Partners. Name no other');
+    expect(notesFor('Tell me about a time you handled a production issue')).toContain('Grafana');
+  });
+
   it('knows access control by all its names, also without the free model', () => {
     for (const question of ['What do you know about the role-based control?', 'what do you know about role based access control', 'do you know RBAC', 'how does JWT authentication work', 'how do you handle user permissions', 'explain role based access']) expect([question, answerIdOf(preparedAnswer(question, { spoken: true }))]).toEqual([question, 'security']);
   });
