@@ -1,7 +1,8 @@
-# A test copy of the site with the admin, on its own address, with its own database and network.
-# It builds itself from the commit in VERSION, so it shares nothing with the live site and needs no access to Docker.
-# To move it to newer code, change VERSION and start it again: every version gets a folder of its own.
-# Its answers are the prepared ones, without the live model.
+# The site with the admin, at dineshrevanths.tech. It builds itself from the commit in VERSION and needs no access to Docker.
+# It runs beside the first setup (docker-compose.yml) and goes before it: Traefik sends visitors here only while `site-web`
+# is healthy, and to the first setup otherwise. So an update or a rollback never takes the site down.
+# To update, change VERSION and start it again: every version gets a folder of its own.
+# The names start with `site-` because it shares a network with the first setup, for the model and the voice (ai.yml).
 x-node: &node
   image: node:22-alpine
   restart: unless-stopped
@@ -32,23 +33,27 @@ services:
         touch ready
         echo "Built $$VERSION"
 
-  api:
+  site-api:
     <<: *node
     user: node
     mem_limit: 1g
     environment:
       VERSION: ${VERSION:?the commit to build}
       NODE_ENV: production
-      SITE_URL: https://admin.dineshrevanths.tech
-      DATABASE_URL: postgres://portfolio@postgres:5432/portfolio
-      REDIS_URL: redis://redis:6379
+      SITE_URL: https://dineshrevanths.tech
+      DATABASE_URL: postgres://portfolio@site-postgres:5432/portfolio
+      REDIS_URL: redis://site-redis:6379
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: gemma4:e2b
+      OLLAMA_THREADS: "2"
+      VOICE_URL: http://voice:8000
     command: ["sh", "-c", "until [ -f $$VERSION/ready ]; do sleep 2; done; cd $$VERSION && exec node apps/api/dist/main.js"]
-    networks: [default, data]
+    networks: [default, data, first]
     depends_on:
-      postgres: { condition: service_healthy }
-      redis: { condition: service_started }
+      site-postgres: { condition: service_healthy }
+      site-redis: { condition: service_started }
 
-  web:
+  site-web:
     <<: *node
     user: node
     mem_limit: 1g
@@ -56,21 +61,28 @@ services:
       VERSION: ${VERSION:?the commit to build}
       NODE_ENV: production
       NEXT_TELEMETRY_DISABLED: "1"
-      SITE_URL: https://admin.dineshrevanths.tech
-      API_URL: http://api:4000
+      SITE_URL: https://dineshrevanths.tech
+      API_URL: http://site-api:4000
     command: ["sh", "-c", "until [ -f $$VERSION/ready ]; do sleep 2; done; cd $$VERSION/apps/web && exec node ../../node_modules/next/dist/bin/next start --port 3000"]
+    # Also asks the API, so nobody is sent here before both are up.
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/admin/state"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10m
+      start_interval: 3s
     labels:
       - traefik.enable=true
-      - traefik.http.services.portfolio-admin.loadbalancer.server.port=3000
-      - traefik.http.routers.portfolio-admin.rule=Host(`admin.dineshrevanths.tech`)
-      - traefik.http.routers.portfolio-admin.entrypoints=websecure
-      - traefik.http.routers.portfolio-admin.tls.certresolver=letsencrypt
-      - traefik.http.routers.portfolio-admin.service=portfolio-admin
-      - traefik.http.routers.portfolio-admin.middlewares=portfolio-admin-hidden
-      - traefik.http.middlewares.portfolio-admin-hidden.headers.customresponseheaders.X-Robots-Tag=noindex
+      - traefik.http.services.portfolio-site.loadbalancer.server.port=3000
+      - traefik.http.routers.portfolio-site.rule=Host(`dineshrevanths.tech`)
+      - traefik.http.routers.portfolio-site.priority=1000
+      - traefik.http.routers.portfolio-site.entrypoints=websecure
+      - traefik.http.routers.portfolio-site.tls.certresolver=letsencrypt
+      - traefik.http.routers.portfolio-site.service=portfolio-site
 
-  # No password: only the API is on this network, and nothing outside can reach it.
-  postgres:
+  # No password: only the API and Redis are on this network, and nothing outside can reach it.
+  site-postgres:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
@@ -83,7 +95,7 @@ services:
       interval: 3s
       retries: 20
 
-  redis:
+  site-redis:
     image: redis:8-alpine
     restart: unless-stopped
     networks: [data]
@@ -91,6 +103,7 @@ services:
 networks:
   default:
   data: { internal: true }
+  first: { name: portfolio_default, external: true }
 
 volumes:
   code:
