@@ -84,7 +84,7 @@ const topics: [RegExp, AnswerId][] = [
   [/azure|aws|gcp|google cloud|\bcloud\b/i, 'cloud'],
   [/docker|kubernetes|devops|ci.?cd|pipeline|deploy|terraform|jenkins/i, 'devops'],
   [/test|quality|jest|playwright/i, 'testing'],
-  [/secur|oauth|auth\b|\bsso\b|single sign|complian|sox|finra/i, 'security'],
+  [/secur|oauth|auth\b|authenti|authori[sz]|\brbac\b|\br ?back\b|\bro(?:le|ll)s?[ -]?based?\b|\b(?:access|role) control|\bjwts?\b|\bopen ?id\b|\buser (?:roles?|permissions?)\b|\bsso\b|single sign|complian|sox|finra/i, 'security'],
   [/kafka|service bus|activemq|\bsqs\b|messag(e|ing) (broker|queue)|event.driven/i, 'messaging'],
   [/grafana|splunk|appdynamics|monitoring|observab|powershell|python/i, 'observability'],
   [/database|postgres|sql|mongo|\bdata\b/i, 'data'],

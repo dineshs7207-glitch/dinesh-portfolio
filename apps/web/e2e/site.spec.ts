@@ -142,15 +142,56 @@ test('a call goes back and forth until the visitor hangs up', async ({ page }) =
   await expect(page.locator('.log .q')).toHaveCount(2);
 });
 
-test('told to open one project and then another, he says so with his mouth moving, and each opens like magic', async ({ page, isMobile }) => {
-  test.slow();
-  // Four seconds that rise and fall like speech.
+/** Four seconds that rise and fall like speech. */
+function likeSpeech() {
   const rate = 12_000;
   const sound = Buffer.alloc(44 + rate * 4 * 2);
   sound.write('RIFF', 0, 'latin1'); sound.writeUInt32LE(sound.length - 8, 4); sound.write('WAVEfmt ', 8, 'latin1');
   [[16, 4], [1, 2], [1, 2], [rate, 4], [rate * 2, 4], [2, 2], [16, 2]].reduce((at, [value, size]) => sound.writeUIntLE(value, at, size), 16);
   sound.write('data', 36, 'latin1'); sound.writeUInt32LE(rate * 8, 40);
   for (let i = 0; i < rate * 4; i++) sound.writeInt16LE(Math.round(9000 * Math.sin(i / 9) * Math.max(0, Math.sin(i / 1500)) + 3000 * Math.sin(i / 2.3)), 44 + i * 2);
+  return sound;
+}
+
+test('asked an interview question, he lets the visitor finish, then answers in full with his mouth moving', async ({ page, isMobile }) => {
+  test.slow();
+  const sound = likeSpeech();
+  await page.route('**/api/interviews/speech/**', (route) => route.fulfill({ contentType: 'audio/wav', body: sound }));
+  await page.route('**/api/interviews/speech/thinking', (route) => route.fulfill({ json: [{ text: 'Umm, let me think.', say: 'umm' }] }));
+  let asked = 0;
+  await page.route('**/api/interviews/*/questions', (route) => {
+    asked = Date.now();
+    const lines = ['It decides who can do what.', ' Every user gets a role, like clerk or manager.', ' The role holds the permissions, not the person.'];
+    return route.fulfill({ contentType: 'application/x-ndjson', body: `${lines.map((text, i) => JSON.stringify({ type: 'delta', text, say: `line${i}`, about: 'security' })).join('\n')}\n{"type":"done","source":"ai"}\n` });
+  });
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.faces = [];
+    const play = HTMLAudioElement.prototype.play;
+    HTMLAudioElement.prototype.play = function (this: HTMLAudioElement) { if (this.src.startsWith('blob:')) { w.voice = this; w.began ??= Date.now(); } return play.call(this); };
+    setInterval(() => {
+      const film = document.querySelector<HTMLVideoElement>('.film [data-on]');
+      if (w.voice && !w.voice.paused && w.voice.currentTime > 0.5 && w.voice.currentTime < 3.6) w.faces.push({ talks: !!film?.src.startsWith('blob:') && !film.paused, muted: film?.muted });
+    }, 60);
+  });
+  await page.goto('/talk');
+  await willHear(page, 'what do you know about role based access control');
+  await startCall(page);
+  await skipGreeting(page);
+  await expect(page.locator('.caption')).toContainText('It decides who can do what.', { timeout: 30_000 });
+  // The answer was asked for early, and kept until the visitor had been quiet for a while. A phone waits before it asks.
+  const waited = (await page.evaluate(() => (window as any).began as number)) - asked;
+  if (!isMobile) expect(waited).toBeGreaterThan(2000);
+  await expect(page.locator('.caption')).toContainText('The role holds the permissions', { timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => (window as any).faces.length), { timeout: 20_000 }).toBeGreaterThan(100);
+  const faces = await page.evaluate(() => (window as any).faces as { talks: boolean; muted: boolean }[]);
+  expect(faces.every(({ muted }) => muted)).toBe(true);
+  expect(faces.filter(({ talks }) => talks).length / faces.length).toBeGreaterThan(0.85);
+});
+
+test('told to open one project and then another, he says so with his mouth moving, and each opens like magic', async ({ page, isMobile }) => {
+  test.slow();
+  const sound = likeSpeech();
   await page.route('**/api/interviews/speech/**', (route) => route.fulfill({ contentType: 'audio/wav', body: sound }));
   await page.route('**/api/interviews/speech/thinking', (route) => route.fulfill({ json: [] }));
   await page.addInitScript(() => {

@@ -1,5 +1,5 @@
 'use client';
-import { againGreetings, answerIdOf, callGreeting, interruption, moodOf, partsOf, patience, stopsNow, thinking, thinkingFor, type Thinking } from '@portfolio/profile';
+import { againGreetings, answerIdOf, callGreeting, interruption, wentOnAfter, moodOf, partsOf, patience, respect, stopsNow, thinking, thinkingFor, type Thinking } from '@portfolio/profile';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Line } from './conversation-api';
 import { ANTICS, face, PAUSED } from './face';
@@ -7,7 +7,7 @@ import { fresh, inTurn } from './fresh';
 import { player } from './player';
 import { brake, isGliding } from './scroller';
 import { voiceOf } from './voice';
-import { BLOCKED, createRecognition, joined, NO_SPEECH, settled, transcript, type Recognition } from './recognition';
+import { BLOCKED, closeMic, createRecognition, hearingWent, joined, NO_SPEECH, openMic, settled, startHearing, transcript, type Recognition } from './recognition';
 
 export type CallStatus = 'idle' | 'calling' | 'listening' | 'thinking' | 'speaking' | 'paused' | 'ended';
 
@@ -77,8 +77,10 @@ class Fillers {
   }
 }
 const fillers = new Fillers();
-/** How long he is quiet before the first filler and between two of them, in ms: a breath, never a silence that sounds like loading. */
-const QUIET_FOR = [280, 380, 520];
+/** How long he is quiet before each filler, in ms. There are no more than these: a calm person thinks quietly, and every filler can come back through the microphone. */
+const QUIET_FOR = [1000, 3500];
+/** The same when he has been quiet for the visitor already. */
+const AFTER_RESPECT = [150, 3500];
 
 /** He says who he is on the first call after the page has loaded, and never again. */
 let introduced = false;
@@ -104,10 +106,11 @@ const watching = () => document.querySelector<HTMLVideoElement>('.gallery video'
 
 class CallProblem extends Error {}
 
-/** Shows the browser's permission question while it rings, then lets go of the microphone again. */
+/** Shows the browser's permission question while it rings. A phone then lets go of the microphone again, or his voice would sound thin. */
 async function allowMicrophone() {
   if (!navigator.mediaDevices?.getUserMedia) return;
   try {
+    if (canOverhear()) return await openMic();
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     stream.getTracks().forEach((track) => track.stop());
   } catch (error) {
@@ -134,6 +137,8 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
   const hearing = useRef(false);
   /** They went on after he had begun to think: called with all of it. */
   const wentOn = useRef<((all: string) => void) | null>(null);
+  /** From here on only what comes after this is new. */
+  const takeAll = useRef<(() => void) | null>(null);
   /** What he is mumbling while he thinks, so that he does not take it for the visitor. */
   const murmur = useRef('');
   /** He has a question, and has not begun to answer. */
@@ -152,6 +157,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
     player.release();
     ear.current?.abort();
     ear.current = null;
+    closeMic();
     cut.current?.();
     if (next === 'ended') setLasted(since.current ? Math.round((Date.now() - since.current) / 1000) : 0);
     since.current = 0;
@@ -163,15 +169,17 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
   /**
    * One turn of listening. A browser stops at the first pause, but people pause in the middle of a sentence, so it
    * keeps listening and puts the pieces together until they have really finished. Resolves with '' when nothing was said.
+   * With `already` he has heard the question, and only listens for more of it.
    */
   const listen = useCallback(
-    (atMost?: number) =>
+    (atMost?: number, already = '') =>
       new Promise<string>((resolve, reject) => {
-        let earlier = ''; // what was said before the browser stopped
-        let heard = '';
+        let earlier = already; // what was said before the browser stopped
+        let heard = already;
         let timer: ReturnType<typeof setTimeout>;
         let listening: Recognition;
-        let given = ''; // what he has taken as the whole of it
+        let given = already; // what he has taken as the whole of it
+        takeAll.current = () => void (given = heard);
         hearing.current = false;
         const finish = () => {
           hearing.current = false;
@@ -192,11 +200,11 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
             if (ear.current !== recognition) return;
             piece = transcript(results);
             if (!piece) return;
+            hearingWent('well');
             heard = joined(earlier, piece);
             if (given) {
-              const rest = interruption(heard.slice(given.length), murmur.current);
-              // The browser also tidies up what it had: only new words count.
-              if (heard.length > given.length + 1 && heard.split(/\s+/).length > given.split(/\s+/).length && rest) wentOn.current?.(heard);
+              const rest = wentOnAfter(given, heard, murmur.current);
+              if (rest) wentOn.current?.(joined(given, rest));
               return;
             }
             hearing.current = true;
@@ -206,7 +214,8 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
             setCaption({ who: 'you', text: heard });
             if (stopsNow(heard)) brake(); // the page stands still before the sentence is over
             clearTimeout(timer);
-            timer = setTimeout(finish, patience(heard, settled(results)));
+            // A phone can't go on listening while he thinks, so there he waits longer first.
+            timer = setTimeout(finish, patience(heard, settled(results)) + (!canOverhear() && respect(heard) ? 1200 : 0));
           };
           recognition.onspeechstart = () => {
             if (given || ear.current !== recognition) return;
@@ -214,12 +223,23 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
             setTimeout(() => !heard && ear.current === recognition && (hearing.current = false), 3000); // it was only a noise
           };
           recognition.onerror = ({ error }) => {
+            hearingWent(error);
             if (error === 'not-allowed') reject(new CallProblem(BLOCKED));
             else if (error !== 'no-speech' && error !== 'aborted') reject(new Error(error));
           };
           recognition.onend = () => {
             if (ear.current !== recognition) return clearTimeout(timer), resolve('');
-            if (given) return void (ear.current = null);
+            if (given) {
+              ear.current = null;
+              if (!thinkingNow.current || murmur.current) return;
+              earlier = heard;
+              try {
+                open(); // browsers give up after a while, and the visitor may still go on
+              } catch {
+                /* then this is all of it */
+              }
+              return;
+            }
             if (!heard) return resolve('');
             earlier = heard;
             clearTimeout(timer);
@@ -230,7 +250,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
               /* it won't start again: what was heard so far has to do */
             }
           };
-          recognition.start();
+          startHearing(recognition);
           ear.current = listening = recognition;
         };
         open();
@@ -246,6 +266,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
     const recognition = ear.current;
     ear.current = null; // drops anything half said
     recognition?.abort();
+    closeMic();
   }, []);
   /** Pauses the call: he stops where he is, and the microphone is off. */
   const hold = useCallback(() => {
@@ -261,6 +282,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
     if (!paused.current) return;
     paused.current = false; // the conversation below is still waiting
     setHeld(false);
+    if (!mute.current && canOverhear()) void openMic().catch(() => undefined);
     if (cut.current || thinkingNow.current) {
       player.release(); // and he goes on from the word he had come to
       overhearing.current?.();
@@ -305,13 +327,13 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
     mute.current = false;
     setMuted(false);
     setPhase('calling');
-    /** Fills the time until something is ready, for as long as it takes, without ever talking over it. */
-    const fill = async (ready: Promise<unknown>, kinds: Thinking[], given = () => false) => {
+    /** Fills the time until something is ready, without ever talking over it or going on and on. */
+    const fill = async (ready: Promise<unknown>, kinds: Thinking[], given = () => false, waits = QUIET_FOR) => {
       let there = false;
       const over = ready.then(() => undefined, () => undefined).then(() => void (there = true));
-      for (let i = 0; ; i++) {
-        await Promise.race([over, pause(QUIET_FOR[Math.min(i, 2)])]);
-        const filler = !there && live() && !given() && !paused.current && (fillers.pick(i < kinds.length ? kinds[i] : 'more', murmur.current) || fillers.pick('pause', murmur.current));
+      for (const [i, kind] of kinds.entries()) {
+        await Promise.race([over, pause(waits[i])]);
+        const filler = !there && live() && !given() && !paused.current && fillers.pick(kind, murmur.current);
         if (!filler) break;
         murmur.current += ` ${filler.text}`;
         await player.speak(filler.sound, () => setCaption({ who: 'dinesh', text: filler.text }));
@@ -356,6 +378,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
           const words = earlier ? transcript(results) : interruption(transcript(results), wording());
           if (!words) return;
           over = joined(earlier, words);
+          heardAt.current = Date.now();
           setCaption({ who: 'you', text: over });
           if (stopsNow(over)) brake();
           setPhase('listening');
@@ -364,6 +387,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
           finished = false;
           settle = setTimeout(() => ((finished = true), heardAll()), patience(over, settled(results)));
         };
+        recognition.onerror = ({ error }) => hearingWent(error);
         recognition.onend = () => {
           if (ear.current !== recognition || finished) return;
           ear.current = null;
@@ -371,7 +395,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
           setTimeout(overhear, over ? 60 : 300); // browsers give up after a while
         };
         try {
-          recognition.start();
+          startHearing(recognition);
         } catch {
           /* still letting go of the last one: he can be stopped with the button */
         }
@@ -447,7 +471,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
           setCaption({ who: 'you', text });
           heardAt.current = Date.now();
           clearTimeout(timer);
-          timer = setTimeout(() => (quiet(), resolve(text)), patience(text, false));
+          timer = setTimeout(() => (takeAll.current?.(), resolve(text)), patience(text, false));
         };
         wentOn.current = wait;
         wait(all);
@@ -519,6 +543,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
           reply = answer;
           if (line) thought.add(line);
         }, true).finally(thought.end);
+        if (!ear.current && !mute.current && !paused.current && canOverhear()) void listen(undefined, question).catch(() => undefined);
         const ready = Promise.race([asking, thought.at(0).then((line) => line && thought.sound(0))]);
         let whole = '';
         const interrupted = more.then((all) => {
@@ -526,7 +551,13 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
           interrupt();
           player.stop();
         });
-        await Promise.race([Promise.all([fill(ready, [thinkingFor(question)], () => !!whole), mood && face.show(mood)]), interrupted]);
+        // He lets them finish, and works out the answer and its sound in the meantime.
+        const calm = async () => {
+          const quietFor = canOverhear() ? respect(question) : 0;
+          while (!whole && live() && Date.now() - heardAt.current < quietFor) await pause(50);
+          await fill(ready, [thinkingFor(question), 'more'], () => !!whole, quietFor ? AFTER_RESPECT : QUIET_FOR);
+        };
+        await Promise.race([Promise.all([calm(), mood && face.show(mood)]), interrupted]);
         thinkingNow.current = false;
         if (whole && live()) {
           // They had not finished: he forgets his answer and hears them out.
@@ -551,8 +582,9 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
   const toggleMute = useCallback(() => {
     mute.current = !mute.current;
     setMuted(mute.current);
-    if (mute.current) deaf();
-    else overhearing.current?.();
+    if (mute.current) return deaf();
+    if (canOverhear() && !paused.current) void openMic().catch(() => undefined);
+    overhearing.current?.();
   }, [deaf]);
 
   /** He has something to say himself. If the visitor hasn't begun to speak, he takes his turn. */

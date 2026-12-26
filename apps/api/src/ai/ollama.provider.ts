@@ -57,7 +57,7 @@ export class OllamaProvider extends AnswerProvider implements OnApplicationBoots
     const slow = new AbortController();
     const timer = setTimeout(() => slow.abort(new Error('too busy')), FIRST_WORD_WITHIN);
     try {
-      for await (const words of this.complete([...messages.slice(0, -1), { role: last.role, content: seen }], AbortSignal.any([signal, slow.signal, AbortSignal.timeout(30_000)]))) {
+      for await (const words of this.complete([...messages.slice(0, -1), { role: last.role, content: seen }], AbortSignal.any([signal, slow.signal, AbortSignal.timeout(45_000)]))) {
         clearTimeout(timer);
         yield words;
       }
@@ -72,7 +72,7 @@ export class OllamaProvider extends AnswerProvider implements OnApplicationBoots
     return response;
   }
 
-  private async *complete(messages: ChatMessage[], signal: AbortSignal, length = 110) {
+  private async *complete(messages: ChatMessage[], signal: AbortSignal, length = 190) {
     const response = await this.post(
       '/api/chat',
       {
