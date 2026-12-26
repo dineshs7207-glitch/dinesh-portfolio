@@ -3,7 +3,7 @@
 The home page is his portfolio. His picture beside his name leads to a room (`/talk`) where visitors talk to an AI version of him.
 
 - **Message:** type, or press the microphone and speak. Speech is typed into the box, and nothing is sent until the visitor presses send. Answers to messages are silent.
-- **Call:** press the phone button, in the header or in the room, for a spoken, back-and-forth call. In the portfolio it is a small window to drag, and to resize from any side or corner. It waits until the visitor has finished the sentence, also over a pause (`patience` in `packages/profile/src/hearing.ts`), and goes on from page to page. Talk over him and he stops, listens and answers (`packages/profile/src/hearing.ts`; on a computer, because phones cannot listen while they play sound). He introduces himself once per visit. After 6 seconds of silence he starts fooling about, and after 20 the call pauses until the visitor carries on (`QUIET` in `apps/web/lib/use-call.ts`).
+- **Call:** press the phone button, in the header or in the room, for a spoken, back-and-forth call. In the portfolio it is a small window to drag, and to resize from any side or corner. It waits until the visitor has finished the sentence, also over a pause (`patience` in `packages/profile/src/hearing.ts`): after a question he keeps listening for about 5 seconds on a computer, 3 on a phone, and gets his answer ready meanwhile (`respect`). He goes on from page to page. Talk over him and he stops, listens and answers (`packages/profile/src/hearing.ts`; on a computer, because phones cannot listen while they play sound). He introduces himself once per visit. After 6 seconds of silence he starts fooling about, and after 20 the call pauses until the visitor carries on (`QUIET` in `apps/web/lib/use-call.ts`).
 - **Expressions:** a funny, tough or unrelated question turns him into his comic self for a moment before he answers. The words that trigger each one are in `packages/profile/src/moods.ts`, the drawings in `apps/web/public/comic`.
 - **The billboard:** the big frame on the home page advertises his projects, results, experience, skills, certificates and degrees, one banner at a time (`packages/profile/src/billboard.ts`).
 - **Projects:** three are on the home page, and "View all projects" opens `/projects` with all of them, in the same tab. Each opens as a write-up beside something to use: Betwēn Us is the live website, Nexora and Balam run inside the page (`apps/web/public/apps`), and the employer projects are small demos with made-up data. Ask him to show one working and he runs it himself, explaining each step (`packages/profile/src/tours.ts`).
@@ -24,7 +24,7 @@ The home page is his portfolio. His picture beside his name leads to a room (`/t
 |---|---|
 | Website (`apps/web`) | React 19, Next.js, TypeScript. Next.js API route in front of the backend |
 | API (`apps/api`) | Node.js, NestJS, REST with Swagger, DTO validation, repository pattern |
-| AI | Azure OpenAI, streamed word by word |
+| AI | An open model (Gemma, through Ollama) and his own voice on our own server, or Azure OpenAI when a key is set. Streamed as it is written |
 | Data | PostgreSQL (conversations), Redis (rate limits, daily AI budget, answer cache) |
 | Tests | Jest against real PostgreSQL and Redis, Playwright on desktop and phone |
 | Delivery | Docker, GitHub Actions |
@@ -32,7 +32,7 @@ The home page is his portfolio. His picture beside his name leads to a room (`/t
 `packages/profile` holds every fact from the resume. The website and the AI's instructions both read it, so edit it once.
 
 ```
-browser -> Next.js (web) -> NestJS (api) -> Azure OpenAI
+browser -> Next.js (web) -> NestJS (api) -> Ollama and the voice, or Azure OpenAI
                                 |-> PostgreSQL
                                 |-> Redis
 ```
@@ -86,3 +86,46 @@ npm run build && npm run test:e2e
 - **A project opens** in a ring of light and sparks that grows out of his picture on a call, or from where you tapped (`lib/conjure.ts`).
 - **Dictation and listening on a call** use the visitor's browser, best in Chrome and Edge. Some browsers send the sound to their maker to turn it into text. Typing works everywhere.
 - **`apps/web/public/resume.pdf`** is public. The phone number was left out of it on purpose.
+
+## Project guide: start here to work on it
+
+For a person or an AI agent picking the project up. No password, key or server address belongs in this file, because this repository is public. Those notes are kept privately by Dinesh.
+
+### What it is
+
+A portfolio you can talk to. Visitors read about Dinesh's work, or call an AI version of him that listens, answers in his voice with his mouth moving, and shows them around the site.
+
+### Where things are
+
+| Folder | What is in it |
+|---|---|
+| `packages/profile/src` | What he knows and how he talks. `facts.ts` is the resume, `talk.ts` the AI's instructions and the checks on its answers, `hearing.ts` when to wait and when to answer, `answers.ts` the prepared answers |
+| `apps/api/src` | The backend. `ai/` talks to the model and the voice, `interviews/` handles questions, `infra/` the database and Redis |
+| `apps/web` | The website. `lib/use-call.ts` runs a call, `lib/recognition.ts` the microphone, `lib/lips.ts` the mouth, `components/` what you see |
+| `deploy` | The free model and the voice for a server |
+| `apps/api/test`, `apps/web/e2e` | The tests |
+
+### Problems we hit, and what solved them
+
+| Problem | Cause | Fix |
+|---|---|---|
+| On a call he misheard people and kept talking | From reading the code: his own "let me think" lines came back through the microphone and were taken for the visitor | Echo-cancelled microphone (`recognition.ts`), his own fillers ignored (`wentOnAfter`), at most two of them |
+| He answered too soon | He replied at the first pause | About 5 seconds of listening, with the answer prepared in that time |
+| A voice, but a still face | The live site was an older version without `films/talking.mp4` | Deploy the current version. His mouth now follows the sound of each sentence |
+| He did not sound like himself | A stock voice | A voice learnt from his films (`deploy/voice.py`) |
+| He invented work history, such as a tool at the wrong company | A small model fills gaps | `misplaced` and `TALE` in `talk.ts` drop such sentences, and `notesFor` tells him where he used each tool |
+| Short or missing answers on access control | The subject was only known by some of its names | `answers.ts` knows RBAC, roles, JWT and permissions; explanations run to 4 to 6 sentences |
+| Slow answers | Too many processor threads for a small server | Two threads for the model and two for the voice |
+
+### Where it stands (26 December 2026)
+
+- **Working:** the site, projects and demos, voice control, live calls with the free model, his own voice and matching lips.
+- **Known limits:** phones cannot listen while he talks. On your own computer he gives prepared answers unless a model is connected. A small model can still get a detail wrong. Speech recognition depends on the visitor's browser.
+- **Not fixed yet:** on Windows, `scripts/local.mjs` can think port 3000 is free when it isn't. Stop the running copy before starting another.
+- **Still to check by ear:** a call with a real microphone and speakers, and different accents. Automatic tests feed in the words as text.
+
+### Before you change anything
+
+1. Facts about him go in `facts.ts` only. Never let him claim something that isn't there.
+2. Run `npm run typecheck`, `npm test` and `npm run build && npm run test:e2e`.
+3. Pushing to `main` runs the tests on GitHub. It does not update the live site: that is a separate step on the server.
