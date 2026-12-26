@@ -104,6 +104,7 @@ npm run build && npm run test:e2e
 - **Privacy:** questions and answers are stored without names or addresses, and deleted after 30 days (`RETENTION_DAYS`). Visits are kept for 400 days (`VISIT_DAYS`), with a rough place but no address.
 - **Proxy:** in production, put one HTTPS proxy in front of `web` that sets `X-Forwarded-For`. Browsers only allow the microphone on HTTPS.
 - **His voice** comes from the films in `apps/web/public/films`, named after the entries in `packages/profile/src/answers.json`. Some answers reuse a sentence cut out of a film (`packages/profile/src/lines.ts`). On a call, an answer that was never filmed is said in a voice our own server learnt from the sound of his films (`deploy/voice.py`; model: [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai, CC BY 4.0), with his mouth moving to it: `lib/lips.ts` finds the pieces of `films/talking.mp4` where his mouth opens and closes the way those sounds need. `scripts/voice-check.py` measures how much the voice is like him.
+- **His films** play at 48 frames a second. Give a new 24-frame film its extra frames with `scripts/smooth-film.sh` before adding it.
 - **A project opens** in a ring of light and sparks that grows out of his picture on a call, or from where you tapped (`lib/conjure.ts`).
 - **Dictation and listening on a call** use the visitor's browser, best in Chrome and Edge. Some browsers send the sound to their maker to turn it into text. Typing works everywhere.
 - **`apps/web/public/resume.pdf`** is public. The phone number was left out of it on purpose.

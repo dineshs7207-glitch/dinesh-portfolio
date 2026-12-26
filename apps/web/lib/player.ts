@@ -160,12 +160,19 @@ class Player {
     this.levels();
   }
 
-  /** The camera: `cut` jumps to the new framing as an edit would, otherwise it glides there. */
-  private frame(video: HTMLVideoElement, zoom: number, x = 50, cut = false, seconds = 5) {
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    video.style.setProperty('--move', cut || calm ? '0s' : `${seconds}s`);
-    video.style.transformOrigin = `${x}% 24%`;
-    video.style.transform = calm || zoom === 1 ? '' : `scale(${zoom})`;
+  /** The camera glides to a new framing. It never jumps: that looked like a bad connection. */
+  private frame(video: HTMLVideoElement, zoom: number, x = 50, seconds = 5) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return void (video.style.transform = '');
+    video.style.setProperty('--move', `${seconds}s`);
+    // Moved rather than given another origin, because an origin can't glide.
+    video.style.transform = `translateX(${((50 - x) * (zoom - 1)).toFixed(2)}%) scale(${zoom})`;
+  }
+  /** The next film begins with the framing the one on show has this moment, so that only he changes and not the picture. */
+  private follow(next: HTMLVideoElement) {
+    const now = this.front && getComputedStyle(this.front).transform;
+    next.style.setProperty('--move', '0s');
+    next.style.transform = now && now !== 'none' ? now : '';
+    void next.offsetWidth; // without this the browser would glide there from the old framing
   }
 
   /** Loads a film behind the one on show, then fades to it. */
@@ -176,13 +183,13 @@ class Player {
     next.muted = !sound || this.volume === 0;
     next.volume = this.volume;
     next.currentTime = from;
-    this.frame(next, 1, 50, true);
     await next.play();
     if (from && next.currentTime < from - 0.2) next.currentTime = from;
     if (!live()) {
       if (next !== this.front) next.pause();
       return null;
     }
+    this.follow(next);
     this.front = next;
     next.dataset.on = 'true';
     if (before) {
@@ -201,7 +208,7 @@ class Player {
       .then((video) => {
         if (!video) return;
         const drift = [[1.05, 50], [1, 50], [1.08, 42], [1.03, 58]][this.idles++ % 4];
-        this.frame(video, drift[0], drift[1], false, 8);
+        this.frame(video, drift[0], drift[1], 8);
         video.onended = () => live() && this.idle();
       })
       .catch(() => live() && this.rest());
@@ -232,7 +239,6 @@ class Player {
       setTimeout(ready, 900);
       next.currentTime = at;
     });
-    this.frame(next, 1.06, 50, true);
     return next;
   }
 
@@ -250,8 +256,10 @@ class Player {
       const late = voice.currentTime - start + at - next.currentTime;
       if (late > 0.12) next.currentTime += late;
       const before = this.front;
+      this.follow(next);
       this.front = next;
       next.dataset.on = 'true';
+      this.frame(next, i % 2 ? 1.03 : 1.08, i % 4 === 1 ? 48 : 51, 6);
       void next.play().catch(() => undefined);
       if (before && before !== next) {
         delete before.dataset.on;
@@ -318,11 +326,10 @@ class Player {
       while (i < parts.length - 1 && at > parts[i].length) at -= parts[i++].length;
       if (i === shown) return;
       onSentence?.(parts[(shown = i)]);
-      if (hasOwnCamera(film)) return;
-      // Move in slowly while he starts, then change the shot when a new sentence does.
-      if (i === 0) this.frame(video, 1.1);
-      else if (i % 2) this.frame(video, 1.26, i % 4 === 1 ? 46 : 54, true);
-      else this.frame(video, 1, 50, true);
+      if (hasOwnCamera(film)) return this.frame(video, 1, 50, 1.5);
+      // In slowly while he starts, then a little closer or further away with every sentence.
+      if (i % 2) this.frame(video, 1.15, i % 4 === 1 ? 47 : 53);
+      else this.frame(video, i ? 1.03 : 1.08);
     };
     video.onended = video.onerror = () => live() && this.done();
     await ended;
