@@ -30,7 +30,7 @@ const SKILLS = /\b(skills?|technolog(y|ies)|tools|tech stack)\b/i;
 
 /** "All of them", "explain everything". `this` means whatever he has just offered. */
 export function walkAsked(text: string): AnswerId | 'this' | undefined {
-  if (/show me around|\b(tour|walk ?through) (of |through )?(the|your|this) (web ?site|site|portfolio)|walk me through (the|your|this) (web ?site|site|portfolio)|(whole|entire|full) (web ?site|site|portfolio)/i.test(text)) return 'walk-site';
+  if (/show me around|\b(give|take) me (on )?(a|the) (quick |little |full |short )?tour\b|^\W*(start )?(the |a )?tour\W*$|\b(tour|walk ?through) (of |through )?(the|your|this) (web ?site|site|portfolio)|walk me through (the|your|this) (web ?site|site|portfolio)|(whole|entire|full) (web ?site|site|portfolio)/i.test(text)) return 'walk-site';
   if (!/\b(all|everything|entire|whole|full|every|each|both|complete)\b/i.test(text)) return;
   if (/\b(projects|all (of )?(the|your)?\s?work)\b/i.test(text)) return 'walk-work';
   if (EXPERIENCE.test(text)) return 'walk-experience';
@@ -54,6 +54,8 @@ export function oneOf(walk: AnswerId, text: string): AnswerId | undefined {
 const companies: [RegExp, string][] = [[/vialto/i, 'vialto'], [/betterment/i, 'betterment'], [/new york|state of|\bny\b/i, 'state-of-ny'], [/7 ?conserve|seven conserve|health ?care|india/i, '7conserve']];
 /** The job a question names. */
 export function companyOf(text: string): AnswerId | undefined {
+  if (/\b(latest|current|most recent|newest|present)\b.*\b(jobs?|role|company|position)\b/i.test(text)) return `at-${jobs[0].logo}`;
+  if (/\b(first|oldest)\b.*\b(job|role|company|position)\b/i.test(text)) return `at-${jobs.at(-1)!.logo}`;
   const logo = companies.find(([pattern]) => pattern.test(text))?.[1];
   return logo && `at-${logo}`;
 }
@@ -62,13 +64,15 @@ const GO = /^\W*((ok(ay)?|hey|please|now|so|can you|could you|will you|i want to
 const ALONE = /^\W*(the |your |my )?(work|projects?|(work )?experience|skills|education|degrees|certificat(es|ions)|contact)( section| page)?( please)?\W*$/i;
 /** "Go to work", "show me your skills", or just "experience". */
 export function sectionAsked(text: string): AnswerId | undefined {
+  if (/\b(how|where) (can|do|could|should) (i|we) (contact|reach|email|e-mail|write to|message|get in touch)\b|\b(send|write|drop) (you )?an? (e-?mail|message)\b|\b(your|the) (contact|email|linked ?in|github) (details|info|information|address|page|link|profile)?\W*$/i.test(text) && !/what('s| is) (your|the) email/i.test(text)) return 'go-contact';
+  if (/\bwhere (did|have) you work(ed)?( before| so far| until now)?\W*$/i.test(text)) return 'go-experience';
   if (!GO.test(text) && !ALONE.test(text)) return;
   if (projectMeant(text) && !EXPERIENCE.test(text)) return; // that is one project, not all of them
   if (EXPERIENCE.test(text)) return 'go-experience';
   if (/\b(education|degrees)\b/i.test(text)) return 'go-education';
   if (SKILLS.test(text)) return 'go-skills';
   if (/\bcertif/i.test(text)) return 'certificates';
-  if (/\b(contact|email|linked ?in|reach you)\b/i.test(text)) return 'go-contact';
+  if (/\b(contact|email|linked ?in|git ?hub|reach you)\b/i.test(text)) return 'go-contact';
   if (/\b(work|projects?)\b/i.test(text)) return 'projects';
 }
 

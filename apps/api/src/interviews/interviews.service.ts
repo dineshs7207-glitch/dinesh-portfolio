@@ -1,5 +1,5 @@
 import { HttpException, Injectable, Logger, NotFoundException, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
-import { chooserPrompt, guidedAnswer, lineOf, preparedAnswer, sayAgain, pardon, LOST, systemPrompt, answerText, asksTooMuch, fitToSay, sentencesIn, settledAnswer, answerIdOf, partsOf, saidBefore, subjectOf, MOST_SENTENCES } from '@portfolio/profile';
+import { chooserPrompt, guidedAnswer, lineOf, preparedAnswer, sayAgain, pardon, LOST, DOOR, throughDoor, systemPrompt, answerText, asksTooMuch, fitToSay, sentencesIn, settledAnswer, answerIdOf, partsOf, saidBefore, subjectOf, MOST_SENTENCES } from '@portfolio/profile';
 import { createHash } from 'node:crypto';
 import { AnswerProvider, Asked, ChatMessage } from '../ai/answer-provider';
 import { SpeechService } from '../ai/speech.service';
@@ -149,6 +149,7 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
       for await (const delta of this.ai.stream(context, signal, asked)) {
         pending += delta;
         if (!text && LOST.test(pending)) break;
+        if (!text && DOOR.test(pending)) continue; // it is only a few words
         const { whole, rest } = sentencesIn(pending, spoken && !text);
         pending = rest;
         yield* ready(whole);
@@ -159,6 +160,10 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
       }
       if (!text && LOST.test(pending)) {
         yield* this.finish(id, pardon(said), 'prepared', spoken);
+        return;
+      }
+      if (!text && DOOR.test(pending)) {
+        yield* this.finish(id, throughDoor(pending, said, spoken), 'ai', spoken);
         return;
       }
       yield* ready([pending]);

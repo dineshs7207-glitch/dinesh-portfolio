@@ -118,11 +118,12 @@ npm run build && npm run test:e2e
 - **Free AI on our own server:** `deploy/ai.yml` runs an open model (Ollama) and his own voice (`deploy/voice.py`) beside the site. Without an Azure key he uses them, says each sentence as soon as it is ready, and leaves out any number or amount that is not in his facts. `scripts/talk-check.mjs` compares models.
 - **Cost guards:** 20 requests per visitor per 10 minutes, and 500 AI answers a day. After that, or if Azure or Redis fails, visitors get prepared answers.
 - **Privacy:** questions and answers are stored without names or addresses, and deleted after 30 days (`RETENTION_DAYS`). Visits are kept for 400 days (`VISIT_DAYS`), with a rough place but no address.
+- **Listening in every browser:** Chrome and Edge turn speech into words themselves. Safari goes deaf once the page has played a sound, and Firefox can't do it at all, so there the page records the microphone (`apps/web/lib/microphone.ts`) and our own server finds the words (`deploy/voice.py`; model: [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) by NVIDIA, CC BY 4.0). The sound is not kept and goes nowhere else.
 - **Proxy:** in production, put one HTTPS proxy in front of `web` that sets `X-Forwarded-For`. Browsers only allow the microphone on HTTPS.
 - **His voice** comes from the films in `apps/web/public/films`, named after the entries in `packages/profile/src/answers.json`. Some answers reuse a sentence cut out of a film (`packages/profile/src/lines.ts`). On a call, an answer that was never filmed is said in a voice our own server learnt from the sound of his films (`deploy/voice.py`; model: [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai, CC BY 4.0), with his mouth moving to it: `lib/lips.ts` finds the pieces of `films/talking.mp4` where his mouth opens and closes the way those sounds need. `scripts/voice-check.py` measures how much the voice is like him.
 - **His films** play at 48 frames a second. Give a new 24-frame film its extra frames with `scripts/smooth-film.sh` before adding it.
 - **A project opens** in a ring of light and sparks that grows out of his picture on a call, or from where you tapped (`lib/conjure.ts`).
-- **Dictation and listening on a call** use the visitor's browser, best in Chrome and Edge. Some browsers send the sound to their maker to turn it into text. Typing works everywhere.
+- **Dictation and listening on a call** use Chrome's or Edge's own speech recognition, which sends the sound to its maker. Every other browser uses our own server (see above). Typing works everywhere.
 - **`apps/web/public/resume.pdf`** is public. The phone number was left out of it on purpose.
 
 ## Project guide: start here to work on it
@@ -163,7 +164,7 @@ A portfolio you can talk to. Visitors read about Dinesh's work, or call an AI ve
 ### Where it stands (26 December 2026)
 
 - **Working:** the site, projects and demos, voice control, live calls with the free model, his own voice and matching lips.
-- **Known limits:** phones cannot listen while he talks. On your own computer he gives prepared answers unless a model is connected. A small model can still get a detail wrong. Speech recognition depends on the visitor's browser.
+- **Known limits:** in Chrome on Android, phones cannot listen while he talks. On your own computer he gives prepared answers unless a model is connected. A small model can still get a detail wrong. Listening in Safari, on iPhones and in Firefox was tested only with a stand-in for those browsers.
 - **Not fixed yet:** on Windows, `scripts/local.mjs` can think port 3000 is free when it isn't. Stop the running copy before starting another.
 - **Still to check by ear:** a call with a real microphone and speakers, and different accents. Automatic tests feed in the words as text.
 

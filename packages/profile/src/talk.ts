@@ -3,7 +3,10 @@ import { answerText, sayAgain, subjectOf, type Context } from './answers';
 import { derive, refill } from './derive';
 import { certifications, education, jobs, person, projects, skills, type Project } from './facts';
 import { mend } from './mend';
+import type { AnswerId } from './lines';
 import { projectMeant } from './names';
+import { answerAbout } from './places';
+import { inviteFor } from './stories';
 
 /**
  * What a small open model on our own server is told. It is short because the server has no graphics card, and it only
@@ -79,8 +82,6 @@ export function jumbled(question: string): boolean {
   return words.length > 1 && words.length < 7 && LOOSE_END.test(question.trim()) && BROKEN.test(question.trim());
 }
 
-/** "Open the kitchen": an order to go somewhere that is not on this site. */
-const NOWHERE = /^(?:(?:ok|okay|hey|so|now|please|can you|could you|just|dinesh|i want to|let's)[ ,]+)*(?:(?:open|go to|take me to|bring me to|navigate to|move to|jump to)(?: up)? (?!.*\b(?:something|anything|what|how|why|source|about)\b)(?:[\w']+ ?){1,4}|show me (?:the |your )?(?:[\w']+ ){1,2}(?:page|section|project|app))[.?!]*$/i;
 /** He did not understand. The second time in a row he makes it easier for them. */
 export function pardon(said: string[] = []): string {
   const last = answerIdOf(said.at(-1) ?? '');
@@ -141,7 +142,6 @@ export function settledAnswer(question: string, context: Context): string | unde
   if (OPINION.test(question) || ((id === 'not-known' || id === 'fallback') && PERSONAL.test(question))) return sayAgain('not-known', context.said, context.spoken);
   if (id === 'fallback' && NOISE.test(question)) return pardon(context.said);
   if (id === 'fallback' && jumbled(question)) return pardon(context.said);
-  if (id === 'fallback' && NOWHERE.test(mend(question).trim())) return sayAgain('which-place', context.said);
   if (id === 'private' || id === 'ai' || id.startsWith('show-') || POLITICS.test(question)) {
     return sayAgain(answerText(id) && id !== 'fallback' ? id : 'off-topic', context.said, context.spoken);
   }
@@ -216,8 +216,26 @@ export function openingsUsed(said: string[]): string {
 /** Whether he may ask something back now. A small model does it after every answer, and that feels like an interrogation. */
 export const mayAsk = (said: string[]) => !said.slice(-2).some((text) => text.trimEnd().endsWith('?'));
 /** Everything he should have in mind for this answer, to stand before the question. */
+/** Where the model may take a visitor, by a word it can remember, and what he says on the way. */
+const DOORS: Record<string, AnswerId> = {
+  cafe: 'betwen-us', vialto: 'vialto', betterment: 'betterment', newyork: 'state-of-ny', healthcare: 'healthcare', nexora: 'nexora', fitness: 'balam',
+  work: 'went-work', experience: 'went-experience', skills: 'went-skills', education: 'went-education', certificates: 'went-certificates', contact: 'went-contact',
+};
+const SEEKS = /\b(show|see|open|go|goto|take|bring|look|jump|visit|move|navigate|switch|get|section|page|screen|project|app|site|website)\b/i;
+const ASKS = /^\W*((and|so|but|ok(ay)?|well|dinesh)\W+)*(what|why|how|when|who|did|does|do|is|are|was|were|tell|explain|describe)\b/i;
+/** It sounds as if they want to go somewhere, but no rule knows where. The model decides, because it goes by the meaning. */
+export const mayWantToGo = (question: string) => SEEKS.test(question) && !ASKS.test(question) && question.split(/\s+/).length <= 16;
+const doorNote = `[Do they want you to open a part of this website? Then reply with only OPEN and one of these words: ${Object.keys(DOORS).join(', ')}. If it is a place that is not among them, reply OPEN nothing. If they only want to talk, answer as always.]`;
+export const DOOR = /^\W*OPEN\b/;
+/** What he says when the model has chosen a place. The page follows his words. */
+export function throughDoor(reply: string, said: string[] = [], spoken = false): string {
+  const door = DOORS[reply.match(/^\W*OPEN\W+([a-z]+)/i)?.[1].toLowerCase() ?? ''];
+  if (!door || !(door.startsWith('went-') || projects.some(({ id }) => id === door))) return sayAgain('which-place', said);
+  return sayAgain(door.startsWith('went-') ? door : spoken ? inviteFor(door) : answerAbout(door)!, said, spoken);
+}
+
 export const notesToSelf = (question: string, said: string[], viewing?: string) =>
-  [notesFor(question, viewing), openingsUsed(said), mayAsk(said) ? '[You may end with one short question.]' : '[Ask nothing back this time.]'].filter(Boolean).join(' ');
+  [notesFor(question, viewing), mayWantToGo(question) && doorNote, openingsUsed(said), mayAsk(said) ? '[You may end with one short question.]' : '[Ask nothing back this time.]'].filter(Boolean).join(' ');
 /** A question he asks when it is not the time for one. Never the whole answer. */
 export const asksTooMuch = (sentence: string, said: string[], text: string) => !!text && !mayAsk(said) && sentence.trimEnd().endsWith('?');
 

@@ -18,7 +18,7 @@ services:
   voice:
     image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
     restart: unless-stopped
-    # His own voice, learnt from the sound of his films when it starts (deploy/voice.py)
+    # His own voice, learnt from the sound of his films when it starts, and his ears for browsers that can't listen (deploy/voice.py)
     command:
       - sh
       - -c
@@ -29,8 +29,8 @@ services:
       UV_CACHE_DIR: /cache/uv
       CACHE: /cache
       FILMS: http://web:3000/films
-    cpus: 2
-    mem_limit: 3g
+    cpus: 2.5
+    mem_limit: 4g
     volumes: ["voice:/cache"]
     networks: [portfolio]
 

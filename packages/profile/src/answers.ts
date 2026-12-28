@@ -176,12 +176,14 @@ function topicOf(question: string, context: Context): AnswerId {
   const { viewing, said = [] } = context;
   const order = orderIn(question);
   if (order?.command.do === 'projects-all') return context.voiced ? 'went-projects' : 'go-projects';
-  if (context.spoken && (order?.command.do === 'open' || order?.command.do === 'next' || order?.command.do === 'previous')) {
+  const listed = walkFor(answerIds.get(said.at(-1) ?? ''));
+  const elsewhere = order?.command.do === 'open' && order.command.counted && listed && listed !== 'walk-work'; // the second skill, not the second project
+  if (!elsewhere && context.spoken && (order?.command.do === 'open' || order?.command.do === 'next' || order?.command.do === 'previous')) {
     const opened = projects.find(({ id }) => id === (order.command.do === 'open' ? (order.command as { project?: string }).project : undefined) || id === viewing);
     const named = order.command.do === 'open' && order.command.project;
     if (named || opened) return inviteFor(named || opened!.id);
   }
-  if (order?.command.do === 'open') {
+  if (!elsewhere && order?.command.do === 'open') {
     const about = answerAbout(order.command.project ?? projectAtHand(context)?.id);
     if (about) return about;
   }

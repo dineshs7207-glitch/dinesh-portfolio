@@ -3,7 +3,7 @@
  * Build packages/profile first. OLLAMA_URL and VOICE_URL say where they run: node scripts/talk-check.mjs gemma4:e2b@3 llama3.2:3b@2 (@ sets the threads)
  */
 import { createRequire } from 'node:module';
-const { mend, notesToSelf, settledAnswer, asksTooMuch, saidBefore, pardon, LOST, talkPrompt, fitToSay, sentencesIn, MOST_SENTENCES } = createRequire(import.meta.url)('../packages/profile');
+const { mend, notesToSelf, settledAnswer, asksTooMuch, saidBefore, pardon, LOST, DOOR, throughDoor, talkPrompt, fitToSay, sentencesIn, MOST_SENTENCES } = createRequire(import.meta.url)('../packages/profile');
 const OLLAMA = process.env.OLLAMA_URL ?? 'http://localhost:11434';
 const VOICE = process.env.VOICE_URL;
 /** Each talk: the project that is open, then what the visitor says, mistakes of the speech recognition included. */
@@ -17,6 +17,8 @@ const talks = [
   ['', 'table seven green running', 'purple monkey seven dish', 'that is really cool', 'I run a small bakery', 'is it raining there', 'floor window eating sixteen paper'],
   ['', 'open the kitchen', 'what about scaling', 'my name is Ramesh', 'clouds he would running fast tree', 'sounds good to me', 'tell me something interesting'],
   ['vialto', 'explain the retry thing', 'and after that', 'cheese laptop is when banana goes', 'who checks it at the end'],
+  ['', 'can you get me to that page where you list what you know', 'i would love to see the thing you made for people who exercise', 'open the kitchen', 'let me look at the one for hospitals', 'show me something cool', 'move to where i can find your mail'],
+  ['vialto', 'switch to that restaurant thing', 'ok now the app for sales people', 'show me the part you are proud of', 'open the bathroom', 'i want to go to the place with your degrees'],
   ['', 'so the thing you did for like the, um, tax people', 'which one it is most hard', 'you know the cloud or no', 'and money, like how many customer', 'umm and the other one'],
   ['betwen-us', 'this for real shop or', 'how many days it', 'why the red', 'phone also it works'],
   ['', 'what you are good', 'can you like, the python and all', 'team how big was the', 'pizza sky talking under blue door'],
@@ -74,13 +76,14 @@ for (const choice of process.argv.slice(2)) {
           const event = JSON.parse(line);
           if (event.done) end = event;
           pending += event.message?.content ?? '';
-          if (!said.length && LOST.test(pending)) continue;
+          if (!said.length && (LOST.test(pending) || DOOR.test(pending))) continue;
           const { whole, rest } = sentencesIn(pending, !said.length);
           pending = rest;
           whole.forEach(say);
         }
       }
       if (!said.length && LOST.test(pending)) said.push(`${pardon(before)} (AGAIN)`);
+      else if (!said.length && DOOR.test(pending)) said.push(`${throughDoor(pending, before, true)} (${pending.trim()})`);
       else if (!enough()) say(pending);
       const written = seconds(asked);
       await queue;

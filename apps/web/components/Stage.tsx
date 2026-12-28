@@ -1,5 +1,5 @@
 'use client';
-import { addressOf, ALL_PROJECTS, answerIdOf, askedBack, feelingOf, inviteFor, moodOf, orderIn, placeFor, projects, sayAgain, sectionAsked, walks, wantsToGo, wishIn, type Place } from '@portfolio/profile';
+import { addressOf, ALL_PROJECTS, answerIdOf, askedBack, feelingOf, inviteFor, moodOf, orderIn, placeFor, projects, sayAgain, sectionAsked, stepsIn, walkFor, walks, wantsToGo, wishIn, type Place } from '@portfolio/profile';
 import { face } from '@/lib/face';
 import { player } from '@/lib/player';
 import { cardInFront, lately, pointedAt } from '@/lib/at-hand';
@@ -57,6 +57,9 @@ function showPart(part: string, tries = 25) {
   if (!element.getClientRects().length) document.querySelector<HTMLElement>('.layer.project[data-open=true] .tabs button')?.click(); // a phone shows the model instead
   setTimeout(() => (part === 'about' ? glideTo(() => 0, page) : glideToElement(element, page)), 60);
 }
+
+/** How a visitor would ask for each part of the home page. */
+const PARTS: Record<string, string> = { work: 'show me your work', experience: 'show me your experience', skills: 'show me your skills', education: 'show me your education', contact: 'show me your contact details' };
 
 /** Everything that outlives a page: the conversation, the call, and the popups. */
 export function StageProvider({ children }: { children: ReactNode }) {
@@ -222,6 +225,11 @@ export function StageProvider({ children }: { children: ReactNode }) {
   const callRef = useRef<ReturnType<typeof useCall>>(null);
   const obey = useCallback(
     (text: string): boolean | string => {
+      const steps = stepsIn(text);
+      if (steps) {
+        setTimeout(() => obeyRef.current?.(steps[1]), 1500); // once it is open
+        return obeyRef.current?.(steps[0]) ?? false;
+      }
       const order = orderIn(text);
       const live = !!callRef.current?.live;
       const walk = agenda.current;
@@ -334,7 +342,22 @@ export function StageProvider({ children }: { children: ReactNode }) {
           if (path === ALL_PROJECTS) window.history.replaceState(null, '', path);
           else show({ label: '', all: true });
           return talkingTo;
+        case 'section': {
+          if (path !== '/' || query.has('project')) return false;
+          const parts = [...document.querySelectorAll<HTMLElement>('main section[id]')];
+          const at = parts.findLastIndex((part) => part.getBoundingClientRect().top < window.innerHeight * 0.45);
+          const to = parts[at + command.way];
+          if (!to) glideTo(command.way > 0 ? pageEnd : () => 0);
+          else {
+            const wish = PARTS[to.id];
+            show(placeFor(sectionAsked(wish))!);
+            return live ? wish : true; // on a call he says where they have arrived
+          }
+          break;
+        }
         case 'open': {
+          const offered = command.counted && walkFor(answerIdOf(lastSaid ?? ''));
+          if (offered && offered !== 'walk-work') return false; // the second skill, not the second project
           const front = path === '/' ? cardInFront() : undefined;
           const id = command.project ?? query.get('project') ?? front ?? lately.project;
           if (!id) return false; // which one? He asks.
@@ -409,6 +432,10 @@ export function StageProvider({ children }: { children: ReactNode }) {
     },
     [endTour, go, reset, restStop, visit, walkOn],
   );
+  const obeyRef = useRef<typeof obey>(null);
+  useEffect(() => {
+    obeyRef.current = obey;
+  }, [obey]);
   const popupOpen = useRef(false);
   useEffect(() => {
     popupOpen.current = popup.name !== null;
