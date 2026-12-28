@@ -169,10 +169,11 @@ test('visitors are counted with what they opened, and the owner is not', async (
 for (const width of [360, 390, 768, 1440]) {
   test(`nothing overlaps or sticks out at ${width} wide`, async () => {
     await owner.setViewportSize({ width, height: width < 700 ? 844 : 900 });
-    for (const path of ['/admin', '/admin/portfolio', '/admin/visitors', '/admin/security']) {
+    for (const path of ['/admin', '/admin/portfolio', '/admin/visitors', '/admin/office', '/admin/security']) {
       await owner.goto(path);
       await expect(owner.getByRole('heading', { level: 1 })).toBeVisible();
       await owner.waitForLoadState('networkidle');
+      if (path === '/admin/office') await owner.getByRole('button', { name: 'Mars' }).click();
       const wrong = await owner.evaluate(() => {
         const faults: string[] = [];
         if (document.documentElement.scrollWidth > innerWidth) faults.push(`page is ${document.documentElement.scrollWidth} wide`);
@@ -193,6 +194,49 @@ for (const width of [360, 390, 768, 1440]) {
     }
   });
 }
+
+test('the office: a bot answers, asks for a yes, and only then does it', async () => {
+  await owner.setViewportSize({ width: 1440, height: 1000 });
+  await owner.goto('/admin/office');
+  await expect(owner.getByRole('heading', { level: 1 })).toHaveText('Nothing waits for you');
+  await expect(owner.getByText('What they do')).toBeVisible();
+  await expect(owner.locator('.jobs li')).toHaveCount(9);
+  await owner.getByRole('button', { name: 'Venus' }).click();
+  const chat = owner.getByRole('region', { name: 'Talk to Venus' });
+  await expect(chat).toContainText('Work floor, first floor');
+  await chat.getByLabel('Write to Venus').fill('do you like flowers');
+  await chat.getByRole('button', { name: 'Send' }).click();
+  await expect(chat.locator('.log')).toContainText('Of course I look good.');
+
+  // A bot in the picture can be tapped as well: this is where the vault is.
+  await chat.getByRole('button', { name: 'Close' }).click();
+  await owner.waitForTimeout(1500);
+  const box = (await owner.locator('.building canvas').boundingBox())!;
+  await owner.locator('.building canvas').click({ position: { x: (825 / 2000) * box.width, y: (1110 / 1190) * box.height } });
+  const guard = owner.getByRole('region', { name: 'Talk to Uranus' });
+  await guard.getByLabel('Write to Uranus').fill('sign everybody else out');
+  await guard.getByRole('button', { name: 'Send' }).click();
+  await expect(owner.getByRole('heading', { level: 1 })).toHaveText('One thing needs your yes');
+  await owner.getByRole('button', { name: 'Yes, do it' }).click();
+  await expect(owner.getByRole('heading', { level: 1 })).toHaveText('Nothing waits for you');
+  await expect(owner.getByText('Done, just now. Uranus asked.')).toBeVisible();
+  await guard.getByRole('button', { name: 'Close' }).click();
+  await owner.getByLabel('Go to a room').selectOption('Kitchen');
+  await owner.getByRole('button', { name: 'Coffee break' }).click();
+  await expect(owner.getByText('Coffee break. Ten minutes, says Ziva.')).toBeVisible();
+});
+
+test('the office asks for the place only on the admin side, and uses the weather there', async () => {
+  const site = await owner.request.get('/');
+  expect(site.headers()['permissions-policy']).toContain('geolocation=()');
+  await owner.context().grantPermissions(['geolocation']);
+  await owner.context().setGeolocation({ latitude: 39.1234, longitude: -94.5678 });
+  const asked = owner.waitForRequest(/office\/weather/);
+  const page = await owner.goto('/admin/office');
+  expect(page!.headers()['permissions-policy']).toContain('geolocation=(self)');
+  expect((await asked).url()).toContain('?lat=39.1&lon=-94.6');
+  await expect(owner.getByText('11°C outside.')).toBeVisible();
+});
 
 /** A microphone that hears what the test puts into it. */
 const hears = () => {

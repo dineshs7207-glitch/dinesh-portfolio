@@ -4,8 +4,8 @@ import type { NextRequest } from 'next/server';
 const MOST = 6 * 1024 * 1024;
 const ID = '[\\w-]{1,1400}';
 const ALLOWED: Record<string, RegExp> = {
-  GET: new RegExp(`^(state|content|security|ziva|visits(/[0-9a-f-]{36})?)$`),
-  POST: /^(setup|sign-in|sign-out|sign-out-others|passcode|passkey|passkey\/options|passkeys|passkeys\/options|content\/restore|media|ziva\/(wake|say|speak))$/,
+  GET: new RegExp(`^(state|content|security|ziva|office|office/weather|visits(/[0-9a-f-]{36})?)$`),
+  POST: /^(setup|sign-in|sign-out|sign-out-others|passcode|passkey|passkey\/options|passkeys|passkeys\/options|content\/restore|media|ziva\/(wake|say|speak)|office\/ask|office\/needs\/\d{1,18})$/,
   PUT: /^(content\/[a-z]+|ziva)$/,
   DELETE: new RegExp(`^(content/[a-z]+|passkeys/${ID}|ziva/messages|ziva/notes/\\d{1,18})$`),
 };

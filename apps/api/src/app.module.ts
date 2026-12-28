@@ -15,13 +15,16 @@ import { RedisService } from './infra/redis.service';
 import { InterviewsController } from './interviews/interviews.controller';
 import { InterviewsRepository } from './interviews/interviews.repository';
 import { InterviewsService } from './interviews/interviews.service';
+import { OfficeController } from './office/office.controller';
+import { OfficeService } from './office/office.service';
+import { WeatherService } from './office/weather.service';
 import { VisitsController } from './visits/visits.controller';
 import { VisitsService } from './visits/visits.service';
 import { ZivaController } from './ziva/ziva.controller';
 import { ZivaService } from './ziva/ziva.service';
 
 @Module({
-  controllers: [InterviewsController, HealthController, ContentController, VisitsController, SignInController, AdminController, ZivaController],
+  controllers: [InterviewsController, HealthController, ContentController, VisitsController, SignInController, AdminController, ZivaController, OfficeController],
   providers: [
     AppConfig,
     DatabaseService,
@@ -34,6 +37,8 @@ import { ZivaService } from './ziva/ziva.service';
     InterviewsService,
     SpeechService,
     ZivaService,
+    OfficeService,
+    WeatherService,
     AzureOpenAiProvider,
     OllamaProvider,
     {

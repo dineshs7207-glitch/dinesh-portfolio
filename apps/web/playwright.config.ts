@@ -5,6 +5,7 @@ const azure = {
   AZURE_OPENAI_API_KEY: 'test-key',
   AZURE_OPENAI_DEPLOYMENT: 'test-model',
   QUESTIONS_PER_10_MIN: '10000',
+  WEATHER_URL: 'http://localhost:4100/weather',
 };
 
 const ADMIN = /admin\.spec/;

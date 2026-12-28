@@ -12,7 +12,7 @@ import { AdminService, type Caller } from './admin.service';
 
 const callerOf = (request: Request): Caller => ({ address: String(request.headers['x-visitor'] ?? 'direct'), agent: String(request.headers['user-agent'] ?? '') });
 
-const isZone = (zone: string) => {
+export const isZone = (zone: string) => {
   try {
     return /^[A-Za-z]+(\/[\w+-]+)*$/.test(zone) && !!new Intl.DateTimeFormat('en', { timeZone: zone });
   } catch {

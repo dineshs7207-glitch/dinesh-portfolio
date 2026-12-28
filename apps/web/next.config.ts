@@ -18,6 +18,8 @@ const config: NextConfig = {
     ];
     /** The admin talks to nobody but this site, and is in no search engine and no cache. */
     const closed = [
+      // The office asks for the owner's weather. Visitors are never asked where they are.
+      { key: 'Permissions-Policy', value: 'microphone=(self), camera=(), geolocation=(self)' },
       { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '') + "; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" },
       { key: 'Cache-Control', value: 'no-store' },
       { key: 'X-Robots-Tag', value: 'noindex, nofollow' },

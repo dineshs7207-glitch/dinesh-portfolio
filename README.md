@@ -56,6 +56,14 @@ The owner's assistant, on every admin page and in a room of her own (`/admin/ziv
 - **Orders** (open a page, who came by, what to call the owner, remember, change language, sleep) are found by fixed rules in `apps/api/src/ziva/understand.ts` and work at once, without a model. To teach her a new one, add it there with a test.
 - **Conversation** goes to the same model as the visitors' bot, with her own instructions (`ziva.service.ts`). Nothing the model says is ever carried out. After 45 quiet seconds the model reads the visitors' instructions again; until then they get prepared answers.
 - **Her voice** is `deploy/ziva_voice.py`, reached through `ZIVA_VOICE_URL`. Without it the browser's voice speaks. There is no real Telugu voice in the model, so a device's own Telugu voice goes first.
+
+### The office
+
+`/admin/office` is the building where Ziva and nine little bots work.
+
+- **What is true** (visits, questions, speed, wrong tries) comes from `apps/api/src/office/office.service.ts`. A bot without a source says that nothing is connected. What they think and chat about in `apps/web/lib/office/scene.ts` is only play, so never put facts there.
+- **Yes or no:** a bot can only ask for the jobs listed in `bots.ts` there. They are kept in the table `approvals` and happen after the owner's yes. Nothing the model says is carried out.
+- **Weather** comes from [Open-Meteo](https://open-meteo.com/) through the server, for a spot rounded to about eleven kilometers. The place is not stored. Only the admin may ask the browser for it. `WEATHER_URL` changes the source.
 - **Hearing** is the browser's speech recognition, one language at a time. It only listens after a tap, and stops by itself after a few silences.
 
 ## Run it on your computer
@@ -126,6 +134,7 @@ A portfolio you can talk to. Visitors read about Dinesh's work, or call an AI ve
 | `apps/web` | The website. `lib/use-call.ts` runs a call, `lib/recognition.ts` the microphone, `lib/lips.ts` the mouth, `components/` what you see |
 | `apps/api/src/admin`, `content`, `visits` | Signing in, saved edits and pictures, and counting visits |
 | `apps/api/src/ziva` | The owner's assistant: orders, conversation and memory |
+| `apps/api/src/office` | The office: what the bots know, what needs a yes, the weather |
 | `apps/web/components/admin` | The admin's pages. The forms are made from `sections` in `packages/profile/src/content.ts` |
 | `deploy` | The free model and the voice for a server |
 | `apps/api/test`, `apps/web/e2e` | The tests |

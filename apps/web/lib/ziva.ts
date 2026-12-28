@@ -3,9 +3,9 @@ import { ask, problem } from './admin';
 import { BLOCKED, closeMic, createRecognition, hearingWent, NO_SPEECH, openMic, startHearing, type Recognition } from './recognition';
 
 export type Language = 'en' | 'te' | 'hi' | 'es';
-export type Page = 'overview' | 'portfolio' | 'visitors' | 'security' | 'ziva' | 'site';
+export type Page = 'overview' | 'portfolio' | 'visitors' | 'security' | 'office' | 'ziva' | 'site';
 export const languages: [Language, string, string][] = [['en', 'English', 'en'], ['te', 'తెలుగు', 'te-IN'], ['hi', 'हिन्दी', 'hi-IN'], ['es', 'Español', 'es']];
-export const addresses: Record<Page, string> = { overview: '/admin', portfolio: '/admin/portfolio', visitors: '/admin/visitors', security: '/admin/security', ziva: '/admin/ziva', site: '/' };
+export const addresses: Record<Page, string> = { overview: '/admin', portfolio: '/admin/portfolio', visitors: '/admin/visitors', security: '/admin/security', office: '/admin/office', ziva: '/admin/ziva', site: '/' };
 /** What she turns into while she shows a page. */
 const shapes: Partial<Record<Page, Shape>> = { portfolio: '</>', visitors: 'globe', security: 'padlock', overview: 'Hi' };
 
