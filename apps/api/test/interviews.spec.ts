@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { notesToSelf, stepsIn, throughDoor, answerIdOf, answerText, commandOf, interruption, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows, thinking, thinkingFor, sentencesIn, guidedAnswer, notesFor, projects, stopsNow, walks, lineKey, lineOf, mend, bestHeard, openingsUsed, fitToSay, saidBefore, asksTooMuch, mayAsk, settledAnswer } from '@portfolio/profile';
+import { notesToSelf, stepsIn, throughDoor, answerIdOf, answerText, commandOf, interruption, wentOnAfter, respect, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows, thinking, thinkingFor, sentencesIn, guidedAnswer, notesFor, projects, stopsNow, walks, lineKey, lineOf, mend, bestHeard, openingsUsed, fitToSay, saidBefore, asksTooMuch, mayAsk, settledAnswer } from '@portfolio/profile';
 import request from 'supertest';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -160,10 +160,10 @@ describe('interviews', () => {
   });
 
   it('lets a free model use its own words, sentence by sentence, without the ones it made up', async () => {
-    Object.assign(ai, { talksFreely: true, words: ['(laughs) We cut the manual ', 'work by 70 percent. I ', 'want $180,000 a year. We saved ', '45 percent more. People still approve ', 'the hard cases. It never ', 'gets easier, trust me. That was the fourth one. ', 'And this is one too many.'] });
+    Object.assign(ai, { talksFreely: true, words: ['(laughs) We cut the manual ', 'work by 70 percent. I ', 'want $180,000 a year. We saved ', '45 percent more. People still approve ', 'the hard cases. It never ', 'gets easier, trust me. That was the fourth one. ', 'Then came a fifth thing. And a sixth thing too. And this is one too many.'] });
     const id = await start();
     const answer = await ask(id, 'So how did Vialto go?', { spoken: true });
-    expect(answer).toMatchObject({ text: 'We cut the manual work by 70 percent. People still approve the hard cases. It never gets easier, trust me. That was the fourth one.', last: { source: 'ai' } });
+    expect(answer).toMatchObject({ text: 'We cut the manual work by 70 percent. People still approve the hard cases. It never gets easier, trust me. That was the fourth one. Then came a fifth thing. And a sixth thing too.', last: { source: 'ai' } });
     // Money, and running something on the page, are never left to it.
     ai.calls = [];
     expect((await ask(id, 'What salary do you want?', { spoken: true })).text).toBe(answerText('private'));
@@ -210,6 +210,8 @@ describe('interviews', () => {
     expect(goes('what else have you built')).toEqual({ do: 'projects-all' });
     expect(goes('bring me back to where I was')).toEqual({ do: 'back' });
     expect(goes('what is the second one about')).toBeUndefined();
+    expect(goes('And another')).toBeUndefined();
+    expect(goes('show me something else')).toEqual({ do: 'next' });
     expect(stepsIn('open the café and scroll down')).toEqual(['open the café', 'scroll down']);
     expect(stepsIn('close this and open the fitness app')).toBeUndefined();
     const says = (text: string) => answerIdOf(guidedAnswer(text, { spoken: true, voiced: true, said: [] })!);
@@ -310,6 +312,35 @@ describe('talking with him', () => {
     expect(interruption('at betterment i kept portfolio data in reddis so the dash boards', saying)).toBe('');
     expect(interruption('at betterment i kept portfolio wait what about healthcare', saying)).toBe('wait what about healthcare');
     expect(interruption('stop', saying)).toBe('stop');
+  });
+
+  it('does not take his own thinking aloud for the visitor', () => {
+    const asked = 'what do you know about role based access control';
+    // The microphone hears "Umm, let me think." come out of the speakers, right or wrong.
+    for (const echo of ['umm let me think', 'am late meeting', 'home let me sink', 'a lemon tea']) expect([echo, wentOnAfter(asked, `${asked} ${echo}`, ' Umm, let me think.')]).toEqual([echo, '']);
+    // The visitor really going on, before he mumbles and after.
+    expect(wentOnAfter(asked, `${asked} in your healthcare project`, '')).toBe('in your healthcare project');
+    expect(wentOnAfter(asked, `${asked} and how did you use it in healthcare`, ' Umm, let me think.')).toContain('healthcare');
+    expect(wentOnAfter(asked, `${asked} wait`, ' Umm, let me think.')).toBe('wait');
+    expect(wentOnAfter(asked, asked, '')).toBe('');
+  });
+
+  it('stays quiet for five seconds after a question, and follows an order at once', () => {
+    expect(respect('what do you know about role based access control')).toBe(5000);
+    expect(respect('yes please')).toBeLessThan(5000);
+    expect(respect('go to the next project')).toBe(0);
+  });
+
+  it('puts no tool at a company where he did not use it, and tells no incident that never was', () => {
+    for (const wrong of ['I used Kafka for events at Betterment.', 'I used hooks a lot for the dashboards at State of NY.', 'We looked into GraphQL at Vialto Partners.', 'I remember when a service got stuck.', 'We had a situation where payments stopped.']) expect([wrong, fitToSay(wrong)]).toEqual([wrong, '']);
+    expect(fitToSay('I used it for transaction updates across Betterment.', 'Why did you use Kafka?')).toBe('');
+    for (const right of ['At Vialto we used Kafka for messages.', 'At Betterment it was Azure Service Bus.', 'I did not use Kafka at Betterment.', 'At Vialto Partners we used RBAC with Azure AD.', 'The café site is built with React.', 'Kafka is like a log that many services read.']) expect(fitToSay(right)).toBe(right);
+    expect(notesFor('How does Kafka work and why did you use it?')).toContain('Vialto Partners. Name no other');
+    expect(notesFor('Tell me about a time you handled a production issue')).toContain('Grafana');
+  });
+
+  it('knows access control by all its names, also without the free model', () => {
+    for (const question of ['What do you know about the role-based control?', 'what do you know about role based access control', 'do you know RBAC', 'how does JWT authentication work', 'how do you handle user permissions', 'explain role based access']) expect([question, answerIdOf(preparedAnswer(question, { spoken: true }))]).toEqual([question, 'security']);
   });
 
   it('knows an instruction from a question', () => {

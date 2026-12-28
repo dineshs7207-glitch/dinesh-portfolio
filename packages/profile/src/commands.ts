@@ -27,7 +27,7 @@ type Name = Exclude<Command['do'], 'volume' | 'press' | 'amount' | 'scroll' | 'o
 
 const commands: [RegExp, Name][] = [
   [/^((go|take me|come|move) )?back( (one|a) (step|page))?$|^((go|take me|come|move) )?(back )?to (the |my )?(previous|last|earlier) (page|screen|place)$|^(close|exit|leave)( (it|this|that|(the|this) [\w ]+))?$|^((go|take me|come) )?back to (all )?(the |your )?(projects|list)$|^(go|take me|bring me|get me) back (to )?where (i|we) (was|were)( before)?$|^(undo|undo that|reverse)$/, 'back'],
-  [/^((go|take me|move|jump|skip) (on |ahead )?to |move on to |show me |show |open |see |view )?(the )?(next|skip)( one| project| skill| page| card| step| job| certificate| screen ?shot| picture| photo| image)?( one)?$|^skip (it|this|that)( (one|project))?$|^move on$|^((go|take me|move) (on )?to |show me |show |open |see |view )?(another|a different|the other|something else)( one| project)?$/, 'next'],
+  [/^((go|take me|move|jump|skip) (on |ahead )?to |move on to |show me |show |open |see |view )?(the )?(next|skip)( one| project| skill| page| card| step| job| certificate| screen ?shot| picture| photo| image)?( one)?$|^skip (it|this|that)( (one|project))?$|^move on$|^((go|take me|move) (on )?to |show me |show |open |see |view )?(another|a different|the other)( one| project)$|^(show me|show|open|see|view) (another|something else)$/, 'next'],
   [/^(play|start|open|show|see|view|watch|put on)( me)? (the |its |this |your )?(promo |product |launch |app |project )?(ads?|advert|advertisement|commercial|trailer|promo|promo video|video ad|preview video|video|film)( (of|for|from) (this|it|this project|this app|the app))?$/, 'ad'],
   [/^((open|show|see|view|go to|take me to)( me)? )?(the |its |some |all the )?(screen ?shots?|pictures|photos|images)( (of|from) (this|it|this project|the app))?$/, 'shots'],
   [/^((go|take me|move) (back )?to |show me |show |open )?(the )?(previous|last|earlier)( one| project| skill| page| card| step| job| screen ?shot| picture| photo| image)$|^((go|take me|move) (back )?to |show me |show |open )?the (one|project) before( (this|that|it)( one)?)?$/, 'previous'],
@@ -61,7 +61,7 @@ const COUNT = ['first|1st|number one|number 1|1', 'second|2nd|number two|number 
 function countedOf(plain: string): Command | undefined {
   const [, before, after] = plain.match(/^(?:(?:go to|take me to|move to|jump to|open|show me|show|see|view|visit|select|choose|pick|click on|click) )?(?:the |your )?(?:([a-z0-9 ]+?) (?:one|project|card)|project ([a-z0-9 ]+?))$/) ?? [];
   const at = COUNT.findIndex((ways) => ways.split('|').includes(before ?? after));
-  if (at >= 0) return { do: 'open', project: projects[at].id, counted: !/project/.test(plain) || undefined };
+  if (projects[at]) return { do: 'open', project: projects[at].id, counted: !/project/.test(plain) || undefined };
   if (/^(?:very last|final)$/.test(before ?? '')) return { do: 'open', project: projects.at(-1)!.id };
 }
 

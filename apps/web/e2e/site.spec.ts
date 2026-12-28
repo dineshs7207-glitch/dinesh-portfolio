@@ -142,15 +142,56 @@ test('a call goes back and forth until the visitor hangs up', async ({ page }) =
   await expect(page.locator('.log .q')).toHaveCount(2);
 });
 
-test('told to open one project and then another, he says so with his mouth moving, and each opens like magic', async ({ page, isMobile }) => {
-  test.slow();
-  // Four seconds that rise and fall like speech.
+/** Four seconds that rise and fall like speech. */
+function likeSpeech() {
   const rate = 12_000;
   const sound = Buffer.alloc(44 + rate * 4 * 2);
   sound.write('RIFF', 0, 'latin1'); sound.writeUInt32LE(sound.length - 8, 4); sound.write('WAVEfmt ', 8, 'latin1');
   [[16, 4], [1, 2], [1, 2], [rate, 4], [rate * 2, 4], [2, 2], [16, 2]].reduce((at, [value, size]) => sound.writeUIntLE(value, at, size), 16);
   sound.write('data', 36, 'latin1'); sound.writeUInt32LE(rate * 8, 40);
   for (let i = 0; i < rate * 4; i++) sound.writeInt16LE(Math.round(9000 * Math.sin(i / 9) * Math.max(0, Math.sin(i / 1500)) + 3000 * Math.sin(i / 2.3)), 44 + i * 2);
+  return sound;
+}
+
+test('asked an interview question, he lets the visitor finish, then answers in full with his mouth moving', async ({ page, isMobile }) => {
+  test.slow();
+  const sound = likeSpeech();
+  await page.route('**/api/interviews/speech/**', (route) => route.fulfill({ contentType: 'audio/wav', body: sound }));
+  await page.route('**/api/interviews/speech/thinking', (route) => route.fulfill({ json: [{ text: 'Umm, let me think.', say: 'umm' }] }));
+  let asked = 0;
+  await page.route('**/api/interviews/*/questions', (route) => {
+    asked = Date.now();
+    const lines = ['It decides who can do what.', ' Every user gets a role, like clerk or manager.', ' The role holds the permissions, not the person.'];
+    return route.fulfill({ contentType: 'application/x-ndjson', body: `${lines.map((text, i) => JSON.stringify({ type: 'delta', text, say: `line${i}`, about: 'security' })).join('\n')}\n{"type":"done","source":"ai"}\n` });
+  });
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.faces = [];
+    const play = HTMLAudioElement.prototype.play;
+    HTMLAudioElement.prototype.play = function (this: HTMLAudioElement) { if (this.src.startsWith('blob:')) { w.voice = this; w.began ??= Date.now(); } return play.call(this); };
+    setInterval(() => {
+      const film = document.querySelector<HTMLVideoElement>('.film [data-on]');
+      if (w.voice && !w.voice.paused && w.voice.currentTime > 0.5 && w.voice.currentTime < 3.6) w.faces.push({ talks: !!film?.src.startsWith('blob:') && !film.paused, muted: film?.muted });
+    }, 60);
+  });
+  await page.goto('/talk');
+  await willHear(page, 'what do you know about role based access control');
+  await startCall(page);
+  await skipGreeting(page);
+  await expect(page.locator('.caption')).toContainText('It decides who can do what.', { timeout: 30_000 });
+  // The answer was asked for early, and kept until the visitor had been quiet for a while. A phone waits before it asks.
+  const waited = (await page.evaluate(() => (window as any).began as number)) - asked;
+  if (!isMobile) expect(waited).toBeGreaterThan(2000);
+  await expect(page.locator('.caption')).toContainText('The role holds the permissions', { timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => (window as any).faces.length), { timeout: 20_000 }).toBeGreaterThan(100);
+  const faces = await page.evaluate(() => (window as any).faces as { talks: boolean; muted: boolean }[]);
+  expect(faces.every(({ muted }) => muted)).toBe(true);
+  expect(faces.filter(({ talks }) => talks).length / faces.length).toBeGreaterThan(0.85);
+});
+
+test('told to open one project and then another, he says so with his mouth moving, and each opens like magic', async ({ page, isMobile }) => {
+  test.slow();
+  const sound = likeSpeech();
   await page.route('**/api/interviews/speech/**', (route) => route.fulfill({ contentType: 'audio/wav', body: sound }));
   await page.route('**/api/interviews/speech/thinking', (route) => route.fulfill({ json: [] }));
   await page.addInitScript(() => {
@@ -291,8 +332,20 @@ test('a blocked microphone ends the call with a reason', async ({ page }) => {
   await expect(box(page)).toBeVisible();
 });
 
-/** Any browser but Chrome and Edge: our own server finds the words. The test browser's microphone beeps, and `words` is what that means. */
+/** Any browser but Chrome and Edge: our own server finds the words. `words` is what the visitor says. */
 async function ownEars(page: Page, words: string[]) {
+  // Somebody who speaks for a second, and is quiet for three.
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const context = new AudioContext();
+      const [tone, gate, out] = [context.createOscillator(), context.createGain(), context.createMediaStreamDestination()];
+      gate.gain.value = 0;
+      for (let i = 0; i < 40; i++) gate.gain.setValueAtTime(0.3, i * 4 + 1).setValueAtTime(0, i * 4 + 2);
+      tone.connect(gate).connect(out);
+      tone.start();
+      return out.stream;
+    };
+  });
   const sizes: number[] = [];
   await page.route('**/api/interviews/hearing', async (route) => {
     if (route.request().method() === 'GET') return route.fulfill({ json: { ready: true } });
@@ -303,16 +356,25 @@ async function ownEars(page: Page, words: string[]) {
   return sizes;
 }
 
+/** Until it is the visitor's turn. A phone has no button to cut him short. */
+async function letHimSpeak(page: Page) {
+  const skip = page.locator('#call').getByRole('button', { name: 'Jump in' });
+  await expect(page.locator('#call .state')).toContainText(/Speaking|Listening/, { timeout: 20_000 });
+  if (await skip.isVisible()) await skip.click();
+  await expect(page.locator('#call .state')).toContainText('Listening', { timeout: 40_000 });
+}
+
 test('where the browser is deaf after his first words, as Safari is, he still hears the visitor', async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as any;
     w.used = 0;
     w.webkitSpeechRecognition = w.SpeechRecognition = class { start() { w.used++; } abort() {} }; // starts, and never says a word
   });
+  test.setTimeout(90_000);
   const sizes = await ownEars(page, ['Open the café project.']);
   await page.goto('/');
   await page.getByRole('button', { name: 'Call me now' }).click();
-  await skipGreeting(page);
+  await letHimSpeak(page);
   await expect(page).toHaveURL(/project=betwen-us/, { timeout: 20_000 });
   expect(sizes[0]).toBeGreaterThan(3000);
   expect(sizes[0] % 2).toBe(0);
@@ -329,17 +391,21 @@ test('without any speech recognition the microphone still types', async ({ page 
 });
 
 test('by voice he goes from part to part of the page, and does two things at once', async ({ page }) => {
+  test.setTimeout(150_000);
   await page.goto('/');
   await page.getByRole('button', { name: 'Call me now' }).click();
-  await skipGreeting(page);
   const inView = (id: string) => expect.poll(() => page.locator(`#${id}`).evaluate((part) => Math.abs(part.getBoundingClientRect().top) < window.innerHeight * 0.4), { timeout: 15_000 }).toBe(true);
-  await willHear(page, 'go to your experience');
+  /** Each time once he has answered the last one. */
+  const say = async (words: string) => {
+    await letHimSpeak(page);
+    await willHear(page, words);
+    await expect(page.locator('#call .caption')).toContainText(words);
+  };
+  await say('go to your experience');
   await inView('experience');
-  await page.waitForTimeout(600);
-  await willHear(page, 'next section');
+  await say('next section');
   await inView('skills');
-  await willHear(page, 'open the second one');
-  await willHear(page, 'open project number two and scroll down');
+  await say('open project number two and scroll down');
   await expect(page).toHaveURL(new RegExp(`project=${projects[1].id}`), { timeout: 20_000 });
   await expect.poll(() => page.evaluate(() => document.querySelector('.layer[data-open=true] .readme')?.scrollTop ?? 0), { timeout: 15_000 }).toBeGreaterThan(40);
 });

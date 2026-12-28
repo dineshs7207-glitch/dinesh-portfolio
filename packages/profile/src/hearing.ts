@@ -49,6 +49,32 @@ export function interruption(heard: string, saying: string): string {
   return fresh.length >= 2 && fresh.length >= rest.length * 0.4 ? spoken.slice(start).join(' ') : '';
 }
 
+/**
+ * What the visitor added after he had begun to think, or '' when nothing was added. While he thinks he mumbles "umm, let me
+ * think", and the microphone hears that too, often as quite different words. So once he has mumbled, only more words than he
+ * said himself are somebody else, or a clear "wait".
+ */
+export function wentOnAfter(given: string, heard: string, mumbled: string): string {
+  const before = split(given).length;
+  const added = split(heard).slice(before);
+  // The browser also tidies up what it had: only new words count.
+  if (!added.length || heard.length <= given.length + 1) return '';
+  const rest = interruption(added.join(' '), mumbled);
+  if (!rest) return '';
+  const clear = added.length <= 3 && added.some((word) => /^(stop|wait|hold)$/.test(plain(word)));
+  return clear || !mumbled.trim() || split(rest).length > split(mumbled).length + 1 ? rest : '';
+}
+
+/**
+ * How long he stays quiet after the visitor's last word, in ms. He works out his answer meanwhile, and drops it when they
+ * go on. A greeting, a "yes" and an order are complete at once and need no such respect.
+ */
+export function respect(heard: string): number {
+  const order = orderIn(heard)?.command;
+  if (order && order.do !== 'nod') return 0;
+  return split(heard).length <= 3 ? 2500 : 5000;
+}
+
 /** "Oh, stop here", also at the end of something longer. The page has to stand still before the sentence is over. */
 export const stopsNow = (heard: string) => orderIn(heard)?.command.do === 'stop';
 

@@ -8,7 +8,8 @@ export interface Recognition {
   interimResults: boolean;
   maxAlternatives: number;
   continuous: boolean;
-  start(): void;
+  /** Newer browsers can listen to a microphone they are given; older ones ignore it and open their own. */
+  start(track?: MediaStreamTrack): void;
   stop(): void;
   abort(): void;
   onresult: ((event: { results: Results }) => void) | null;
@@ -49,6 +50,55 @@ export async function prepareToListen(): Promise<boolean> {
   return ours || !!builtIn();
 }
 
+/**
+ * The microphone during a call, with his own voice from the speakers and the noise of the room taken out. Left to
+ * itself, speech recognition hears those as well, and takes them for the visitor.
+ */
+let mic: MediaStreamTrack | undefined;
+let wanted = 0;
+/** It has been understood through this microphone, so it works. */
+let proven = false;
+let silences = 0;
+export async function openMic() {
+  if (ours) {
+    microphone.kept = true;
+    await microphone.open();
+    return microphone.rest(false);
+  }
+  const mine = ++wanted;
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  const [track] = stream.getAudioTracks();
+  if (mine !== wanted) return track?.stop(); // hung up or muted meanwhile
+  mic?.stop();
+  mic = track;
+  proven = false;
+  silences = 0;
+}
+/** `resting`: only for a while. Our own ears keep the microphone then, because Safari may ask again before it opens another. */
+export function closeMic(resting = false) {
+  if (resting && ours) return microphone.rest(true);
+  microphone.close();
+  wanted++;
+  mic?.stop();
+  mic = undefined;
+}
+/** Starts listening, through the clean microphone if there is one. */
+export function startHearing(recognition: Recognition) {
+  if (mic?.readyState !== 'live') return recognition.start();
+  try {
+    recognition.start(mic);
+  } catch {
+    closeMic();
+    recognition.start();
+  }
+}
+/** Something was understood, or went wrong. When the clean microphone does not work here, the browser opens its own next time. */
+export function hearingWent(how: string) {
+  if (!mic || how === 'aborted') return;
+  if (how === 'well') proven = true;
+  else if (how !== 'no-speech' || (!proven && ++silences > 1)) closeMic();
+}
+
 /** Null when this browser cannot turn speech into text. */
 export function createRecognition(continuous: boolean): Recognition | null {
   if (ours) return Object.assign(new ServerRecognition(), { continuous });
@@ -70,15 +120,12 @@ export const transcript = (results: Results) =>
 export const settled = (results: Results) => results.length > 0 && !!results[results.length - 1].isFinal;
 export const joined = (...pieces: string[]) => pieces.filter(Boolean).join(' ');
 
-/** Listening failed, and not because of the visitor. True when somebody else can take over. */
-export async function changeEars(): Promise<boolean> {
-  if (ours) {
-    ours = false;
-    microphone.close();
-    return !!builtIn();
-  }
-  gaveUp = true;
-  return prepareToListen().then(() => ours);
+/** Listening failed, and not because of the visitor: somebody else takes over, if there is anybody. */
+export async function changeEars(): Promise<void> {
+  if (!ours) {
+    gaveUp = true;
+    await prepareToListen();
+  } else if (builtIn()) ours = false;
 }
 
 export const NO_SPEECH = 'I cannot hear you in this browser right now. Try again in a minute, or type instead.';

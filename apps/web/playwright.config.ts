@@ -11,6 +11,8 @@ const azure = {
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
+  timeout: 60_000,
+  expect: { timeout: 15_000 }, // on a call he waits five seconds before he answers
   use: {
     baseURL: 'http://localhost:3000',
     launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
