@@ -66,7 +66,7 @@ test('the owner sets a passcode with the code from the server log', async () => 
 test('Face ID opens it the next time', async () => {
   const devtools = await owner.context().newCDPSession(owner);
   await devtools.send('WebAuthn.enable');
-  await devtools.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+  await devtools.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, hasPrf: true, isUserVerified: true, automaticPresenceSimulation: true } });
   await owner.getByRole('link', { name: 'Set it up' }).click();
   await owner.getByRole('button', { name: 'Add this device' }).click();
   await expect(owner.getByText('Added. Next time, sign in with it.')).toBeVisible();
@@ -166,34 +166,115 @@ test('visitors are counted with what they opened, and the owner is not', async (
   await page.context().close();
 });
 
+/** What covers something else, sticks out of the page or is too small for a finger. Runs in the page. */
+const crowded = () => {
+  const faults: string[] = [];
+  if (document.documentElement.scrollWidth > innerWidth) faults.push(`page is ${document.documentElement.scrollWidth} wide`);
+  const seen = [...document.querySelectorAll<HTMLElement>('main :is(button,a.btn,input,textarea,select,h1,h2,p,b)')].filter((item) => item.checkVisibility() && !item.closest('.savebar,.pick-list') && getComputedStyle(item).opacity !== '0');
+  const boxes = seen.map((item) => ({ item, box: item.getBoundingClientRect() })).filter(({ box }) => box.width > 1 && box.height > 1);
+  for (const [i, { item, box }] of boxes.entries()) {
+    const name = `${item.tagName} "${item.textContent?.slice(0, 30)}"`;
+    if (box.left < -1 || box.right > innerWidth + 1) faults.push(`${name} sticks out`);
+    if (item.tagName === 'BUTTON' && box.height < 43) faults.push(`${name} is only ${box.height} high`);
+    for (const { item: other, box: b } of boxes.slice(i + 1)) {
+      if (item.contains(other) || other.contains(item)) continue;
+      if (Math.min(box.right, b.right) - Math.max(box.left, b.left) > 2 && Math.min(box.bottom, b.bottom) - Math.max(box.top, b.top) > 2) faults.push(`${name} covers ${other.tagName} "${other.textContent?.slice(0, 30)}"`);
+    }
+  }
+  return faults;
+};
+
 for (const width of [360, 390, 768, 1440]) {
   test(`nothing overlaps or sticks out at ${width} wide`, async () => {
     await owner.setViewportSize({ width, height: width < 700 ? 844 : 900 });
-    for (const path of ['/admin', '/admin/portfolio', '/admin/visitors', '/admin/office', '/admin/security']) {
+    for (const path of ['/admin', '/admin/portfolio', '/admin/visitors', '/admin/office', '/admin/vault', '/admin/security']) {
       await owner.goto(path);
       await expect(owner.getByRole('heading', { level: 1 })).toBeVisible();
       await owner.waitForLoadState('networkidle');
       if (path === '/admin/office') await owner.getByRole('button', { name: 'Mars' }).click();
-      const wrong = await owner.evaluate(() => {
-        const faults: string[] = [];
-        if (document.documentElement.scrollWidth > innerWidth) faults.push(`page is ${document.documentElement.scrollWidth} wide`);
-        const seen = [...document.querySelectorAll<HTMLElement>('main :is(button,a.btn,input,textarea,select,h1,h2,p,b)')].filter((item) => item.checkVisibility() && !item.closest('.savebar,.pick-list') && getComputedStyle(item).opacity !== '0');
-        const boxes = seen.map((item) => ({ item, box: item.getBoundingClientRect() })).filter(({ box }) => box.width > 1 && box.height > 1);
-        for (const [i, { item, box }] of boxes.entries()) {
-          const name = `${item.tagName} "${item.textContent?.slice(0, 30)}"`;
-          if (box.left < -1 || box.right > innerWidth + 1) faults.push(`${name} sticks out`);
-          if (item.tagName === 'BUTTON' && box.height < 43) faults.push(`${name} is only ${box.height} high`);
-          for (const { item: other, box: b } of boxes.slice(i + 1)) {
-            if (item.contains(other) || other.contains(item)) continue;
-            if (Math.min(box.right, b.right) - Math.max(box.left, b.left) > 2 && Math.min(box.bottom, b.bottom) - Math.max(box.top, b.top) > 2) faults.push(`${name} covers ${other.tagName} "${other.textContent?.slice(0, 30)}"`);
-          }
-        }
-        return faults;
-      });
+      const wrong = await owner.evaluate(crowded);
       expect(wrong, path).toEqual([]);
     }
   });
 }
+
+test('the vault: encrypted here, opened by passcode or Face ID, and locked again', async () => {
+  await owner.setViewportSize({ width: 1440, height: 1000 });
+  const sent: string[] = [];
+  owner.on('request', (request) => request.url().includes('/api/admin/vault') && sent.push(request.postData() ?? ''));
+  await owner.goto('/admin/vault');
+  await owner.getByLabel('Vault passcode').fill('a much longer secret');
+  await owner.getByLabel('The same passcode again').fill('a much longer secret');
+  await owner.getByRole('button', { name: 'Make my vault' }).click();
+  await expect(owner.getByRole('heading', { level: 1 })).toHaveText('Your vault is open');
+
+  await owner.getByRole('button', { name: 'Add a password' }).click();
+  await owner.getByLabel('Name', { exact: true }).fill('Netflix');
+  await owner.getByLabel('Website').fill('netflix.com');
+  await owner.getByLabel('Username or email').fill('film-fan');
+  await owner.getByRole('button', { name: 'Make a strong one' }).click();
+  expect((await owner.getByLabel('Password', { exact: true }).inputValue()).length).toBe(20);
+  await owner.getByLabel('Password', { exact: true }).fill('popcorn-4-ever');
+  await owner.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(owner.getByText('Netflix is saved.')).toBeVisible();
+
+  await owner.getByLabel('Choose the file with your passwords').setInputFiles({ name: 'passwords.csv', mimeType: 'text/csv', buffer: Buffer.from('name,url,username,password,note\r\nBank,https://bank.example/login,me,"a ""quoted"", one","two\nlines"\r\n,https://www.shop.example,you,shop-pass,\r\n') });
+  await expect(owner.getByText('2 passwords came in')).toBeVisible();
+  await owner.getByRole('button', { name: 'Show Bank' }).click();
+  await expect(owner.locator('.logins code')).toHaveText('a "quoted", one');
+  await expect(owner.locator('.logins')).toContainText('shop.example');
+  await owner.getByRole('button', { name: 'Use Face ID on this device' }).click();
+  await expect(owner.getByText('This device can open the vault now.')).toBeVisible();
+
+  // Loading the page again closes it, and being signed in does not open it.
+  await owner.reload();
+  await expect(owner.getByRole('heading', { level: 1 })).toHaveText('Prove it’s you');
+  await owner.getByLabel('Vault passcode').fill('wrong');
+  await owner.getByRole('button', { name: 'Unlock', exact: true }).click();
+  await expect(owner.getByText('That is not the passcode of your vault.')).toBeVisible();
+  await owner.getByRole('button', { name: 'Unlock with Face ID' }).click();
+  await expect(owner.getByRole('heading', { level: 1 })).toHaveText('3 passwords');
+  await owner.getByLabel('New passcode').fill('another long secret');
+  await owner.getByLabel('The new one again').fill('another long secret');
+  await owner.getByRole('button', { name: 'Change it' }).click();
+  await expect(owner.getByText('The vault has a new passcode.')).toBeVisible();
+  await owner.getByRole('button', { name: 'Lock it now' }).click();
+  await owner.getByLabel('Vault passcode').fill('another long secret');
+  await owner.getByRole('button', { name: 'Unlock', exact: true }).click();
+  await expect(owner.getByRole('heading', { level: 1 })).toHaveText('3 passwords');
+  await owner.getByLabel('Find a password').fill('film');
+  await expect(owner.locator('.logins li')).toHaveCount(1);
+  await owner.getByRole('button', { name: 'Delete Netflix' }).click();
+  await owner.getByRole('button', { name: 'Yes, delete' }).click();
+  await expect(owner.getByText('Netflix is deleted.')).toBeVisible();
+
+  // Nothing readable ever left the browser: no password, no name, no passcode.
+  expect(sent.join('\n')).not.toMatch(/popcorn|Netflix|film-fan|shop-pass|quoted|long secret|longer secret|"prf"/);
+});
+
+for (const width of [360, 1440]) {
+  test(`nothing overlaps in the open vault at ${width} wide`, async () => {
+    await owner.setViewportSize({ width, height: 844 });
+    await owner.goto('/admin/vault');
+    await owner.getByRole('button', { name: 'Unlock with Face ID' }).click();
+    await expect(owner.getByRole('heading', { level: 1 })).toHaveText('2 passwords');
+    await owner.getByRole('button', { name: 'Show Bank' }).click();
+    await owner.getByRole('button', { name: 'Add a password' }).click();
+    expect(await owner.evaluate(crowded)).toEqual([]);
+  });
+}
+
+test('the owner connects a mailbox for warnings', async () => {
+  await owner.goto('/admin/security');
+  await owner.getByLabel('The Gmail address that sends').fill('alerts@example.com');
+  await owner.getByLabel('Its app password').fill('wrong wrong wrong');
+  await owner.getByRole('button', { name: 'Connect and send a test' }).click();
+  await expect(owner.getByText('Gmail did not accept that.')).toBeVisible();
+  await owner.getByLabel('Its app password').fill('abcd efgh ijkl mnop');
+  await owner.getByRole('button', { name: 'Connect and send a test' }).click();
+  await expect(owner.getByText('A test email is on its way to alerts@example.com.')).toBeVisible();
+  await expect(owner.getByText('From alerts@example.com to alerts@example.com.')).toBeVisible();
+});
 
 test('the office: a bot answers, asks for a yes, and only then does it', async () => {
   await owner.setViewportSize({ width: 1440, height: 1000 });

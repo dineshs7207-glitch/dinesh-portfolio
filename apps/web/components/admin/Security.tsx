@@ -2,8 +2,9 @@
 import { browserSupportsWebAuthn, startRegistration, type PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ask, problem, when, type Security as Seen } from '@/lib/admin';
+import { Alerts } from './Alerts';
 
-const WAYS: Record<string, string> = { passcode: 'the passcode', passkey: 'Face ID or fingerprint', setup: 'the setup code' };
+const WAYS: Record<string, string> = { passcode: 'the passcode', passkey: 'Face ID or fingerprint', setup: 'the setup code', vault: 'the vault passcode', 'vault-key': 'Face ID, for the vault' };
 
 export function Security() {
   const [seen, setSeen] = useState<Seen>();
@@ -64,6 +65,7 @@ export function Security() {
         </section>
       </div>
       <div className="cols">
+        {seen && <Alerts mailer={seen.mailer} busy={busy} work={work} />}
         <form className="panel" onSubmit={(event) => void change(event)}>
           <div className="head"><h2>Change the passcode</h2></div>
           <input type="text" name="username" defaultValue="owner" autoComplete="username" readOnly hidden />
@@ -73,8 +75,8 @@ export function Security() {
           <button type="submit" disabled={busy}>Change it</button>
         </form>
         <section className="panel">
-          <div className="head"><h2>Last tries to sign in</h2></div>
-          <ul className="list">{seen?.signIns.map(({ id, ok, way, device, place, at }) => <li key={id} data-wrong={!ok}><b>{ok ? 'Signed in' : 'Wrong try'} with {WAYS[way]}</b><span>{device}, {place}, {when(at)}</span></li>)}</ul>
+          <div className="head"><h2>Last tries to get in</h2></div>
+          <ul className="list">{seen?.signIns.map(({ id, ok, way, device, place, at }) => <li key={id} data-wrong={!ok}><b>{ok ? (way.startsWith('vault') ? 'Opened the vault' : 'Signed in') : 'Wrong try'} with {WAYS[way]}</b><span>{device}, {place}, {when(at)}</span></li>)}</ul>
         </section>
       </div>
     </>

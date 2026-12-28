@@ -100,12 +100,19 @@ input[hidden]{display:none}
 .jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:0 26px}.jobs>li{align-content:start}.chat [data-icon=mic]{margin:0}
 .wear{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}.wear button{display:grid;justify-items:center;gap:2px;padding:8px 6px 12px}.wear canvas{width:90px;height:90px}
 
+/* Vault */
+.vault-door{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:30px;min-height:62dvh}.vault-door .orb{width:min(440px,100%);aspect-ratio:1;justify-self:center;cursor:default}.vault-door>div:last-child,.vault-door form,.fields{display:grid;gap:14px;justify-items:start}.vault-door form,.fields,.vault-door label,.fields label{width:100%}.vault-door>div:last-child{max-width:480px}
+.plain{border-color:transparent;background:none;padding:8px 0;color:var(--mute);text-decoration:underline}.secret{display:grid;gap:8px;justify-items:start}.secret label{width:100%}
+h1:focus{outline:none}.logins>li>div:first-child{display:grid;gap:3px;min-width:0}.logins span,.logins p{color:var(--mute);font-size:16px}.logins code{font:500 18px/1.4 ui-monospace,monospace;color:var(--gold);user-select:all;overflow-wrap:anywhere}
+@media (min-width:1001px){.logins>li{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:20px}.logins>li>.row{margin:0}}
+
 @media (max-width:1000px){
  .top .wide{display:none}.menu{display:block}.menu summary{list-style:none;display:flex;align-items:center;gap:14px;min-height:46px;padding:0 16px;border:1px solid #5b98ab;border-radius:3px 14px 3px 14px;font-size:17px;font-weight:600;cursor:pointer}.menu summary::-webkit-details-marker{display:none}
  .menu summary i{width:18px;height:12px;border-block:2px solid;position:relative}.menu summary i::after{content:"";position:absolute;inset:3px 0 auto;border-top:2px solid}
  .menu nav{position:absolute;right:0;top:54px;z-index:8;flex-direction:column;align-items:stretch;width:min(270px,calc(100vw - 32px));padding:10px;border:1px solid var(--edge);border-radius:var(--cut);background:#08222c;box-shadow:0 20px 50px rgba(0,0,0,.6)}.menu nav :is(a,button){min-height:50px}
 }
 @media (max-width:760px){
+ .vault-door{grid-template-columns:minmax(0,1fr);gap:10px;min-height:0}.vault-door .orb{width:min(260px,70vw)}
  .building>canvas{height:min(430px,58dvh);aspect-ratio:auto}.chat{position:static;width:auto;margin-top:12px}.chat .log{max-height:40dvh}.office-top .row>button{flex:1 1 auto}
  main:has(.building)>:is(.office-top,.building,.find){order:-1}.building{grid-row:2}.find .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.find .tabs button{padding:8px 4px}.find select{width:100%}
  .wear{grid-template-columns:repeat(3,minmax(0,1fr))}.wear button{font-size:14px}.wear canvas{width:72px;height:72px}.building>.chat{padding:16px}

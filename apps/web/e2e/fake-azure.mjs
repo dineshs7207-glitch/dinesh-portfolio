@@ -1,5 +1,6 @@
 // Speaks the Azure OpenAI streaming protocol, so tests cover the real client code without a key or a bill.
 import { createServer } from 'node:http';
+import { fakeMail } from './fake-mail.mjs';
 
 createServer((req, res) => {
   let body = '';
@@ -29,3 +30,5 @@ createServer((req, res) => {
     res.end('data: [DONE]\n\n');
   });
 }).listen(4100);
+
+await fakeMail(4125);

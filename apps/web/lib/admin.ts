@@ -10,11 +10,12 @@ export async function ask<T>(path: string, method: 'GET' | 'POST' | 'PUT' | 'DEL
   } catch {
     throw new Error('No connection. Check your internet and try again.');
   }
-  if (response.status === 401 && location.pathname !== '/adminlogin' && path !== 'passcode') {
+  const answer = (await response.json().catch(() => ({}))) as T & { message?: string | string[] };
+  // From the guard: the session is over. Any other 401 is a wrong passcode, and that is said on the page.
+  if (response.status === 401 && answer.message === 'Please sign in again.' && location.pathname !== '/adminlogin') {
     location.assign('/adminlogin');
     return new Promise<T>(() => undefined);
   }
-  const answer = (await response.json().catch(() => ({}))) as T & { message?: string | string[] };
   if (!response.ok) throw new Error([answer.message].flat()[0] ?? 'That did not work. Please try again.');
   return answer;
 }
@@ -31,6 +32,7 @@ export interface Report {
   places: { place: string; lat: number; lon: number; visits: number; here: boolean }[];
 }
 export interface Security {
+  mailer: { address: string; to: string } | null;
   sessions: { device: string; place: string; since: string; seen: string; here: boolean }[];
   passkeys: { id: string; device: string; since: string; used: string | null }[];
   signIns: { id: number; ok: boolean; way: string; device: string; place: string; at: string }[];

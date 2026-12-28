@@ -1,4 +1,4 @@
-import { IsDefined, IsInt, IsObject, IsString, Length, MaxLength, Min } from 'class-validator';
+import { IsDefined, IsEmail, IsInt, IsObject, IsOptional, IsString, Length, MaxLength, Min } from 'class-validator';
 
 export class SetUpDto {
   @IsString() @MaxLength(40)
@@ -42,4 +42,18 @@ export class RestoreDto {
 
   @IsInt() @Min(0)
   version: number;
+}
+
+export class MailerDto {
+  @IsEmail({}, { message: 'That is not an email address.' }) @MaxLength(200)
+  address: string;
+
+  @IsString() @Length(8, 100, { message: 'That is not an app password. It has 16 letters.' })
+  secret: string;
+
+  @IsEmail({}, { message: 'That is not an email address.' }) @MaxLength(200)
+  to: string;
+
+  @IsOptional() @IsString() @MaxLength(60)
+  zone?: string;
 }

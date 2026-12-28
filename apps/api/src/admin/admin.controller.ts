@@ -6,11 +6,12 @@ import type { Request, Response } from 'express';
 import { AppConfig } from '../config';
 import { ContentService } from '../content/content.service';
 import { VisitsService } from '../visits/visits.service';
-import { ChangePasscodeDto, KeyDto, RestoreDto, SaveDto, SetUpDto, SignInDto } from './admin.dto';
+import { ChangePasscodeDto, KeyDto, MailerDto, RestoreDto, SaveDto, SetUpDto, SignInDto } from './admin.dto';
+import { AlertService } from './alert.service';
 import { AdminGuard, COOKIE, tokenOf } from './admin.guard';
 import { AdminService, type Caller } from './admin.service';
 
-const callerOf = (request: Request): Caller => ({ address: String(request.headers['x-visitor'] ?? 'direct'), agent: String(request.headers['user-agent'] ?? '') });
+export const callerOf = (request: Request): Caller => ({ address: String(request.headers['x-visitor'] ?? 'direct'), agent: String(request.headers['user-agent'] ?? '') });
 
 export const isZone = (zone: string) => {
   try {
@@ -75,7 +76,19 @@ export class AdminController {
     private readonly admin: AdminService,
     private readonly content: ContentService,
     private readonly visits: VisitsService,
+    private readonly alerts: AlertService,
   ) {}
+
+  @Put('mailer')
+  async connect(@Body() { address, secret, to, zone }: MailerDto, @Req() request: Request) {
+    await this.alerts.connect(address, secret, to, zone && isZone(zone) ? zone : 'UTC');
+    return this.admin.security(tokenOf(request)!);
+  }
+  @Delete('mailer')
+  async disconnect(@Req() request: Request) {
+    await this.alerts.disconnect();
+    return this.admin.security(tokenOf(request)!);
+  }
 
   @Get('content')
   async read() {

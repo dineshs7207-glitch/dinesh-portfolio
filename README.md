@@ -57,6 +57,14 @@ The owner's assistant, on every admin page and in a room of her own (`/admin/ziv
 - **Conversation** goes to the same model as the visitors' bot, with her own instructions (`ziva.service.ts`). Nothing the model says is ever carried out. After 45 quiet seconds the model reads the visitors' instructions again; until then they get prepared answers.
 - **Her voice** is `deploy/ziva_voice.py`, reached through `ZIVA_VOICE_URL`. Without it the browser's voice speaks. There is no real Telugu voice in the model, so a device's own Telugu voice goes first.
 
+### The vault
+
+`/admin/vault` keeps passwords that only the owner can read.
+
+- **Encrypted in the browser** (`apps/web/lib/vault.ts`): one random key seals every entry with AES-256-GCM. That key is sealed with the vault's passcode (PBKDF2, 600,000 rounds) and once for each Face ID (the passkey's PRF secret). The server gets sealed boxes and a proof that the passcode was right, never the passcode or a key.
+- **A forgotten passcode can't be reset.** Without it and without Face ID, all that is left is to start over with an empty vault.
+- **Warnings:** after the fourth wrong passcode, for the vault or the admin, `apps/api/src/admin/alert.service.ts` sends an email, at most one in half an hour for each. The owner connects a mailbox on the Security page. Its app password is stored in the database as it is, because the server has to use it, so it should be a mailbox for nothing else. `MAIL_SERVER` changes the server (`smtp.gmail.com:465`).
+
 ### The office
 
 `/admin/office` is the building where Ziva and nine little bots work.
@@ -134,6 +142,7 @@ A portfolio you can talk to. Visitors read about Dinesh's work, or call an AI ve
 | `apps/web` | The website. `lib/use-call.ts` runs a call, `lib/recognition.ts` the microphone, `lib/lips.ts` the mouth, `components/` what you see |
 | `apps/api/src/admin`, `content`, `visits` | Signing in, saved edits and pictures, and counting visits |
 | `apps/api/src/ziva` | The owner's assistant: orders, conversation and memory |
+| `apps/api/src/vault` | The vault: keeps the sealed passwords, counts wrong tries |
 | `apps/api/src/office` | The office: what the bots know, what needs a yes, the weather |
 | `apps/web/components/admin` | The admin's pages. The forms are made from `sections` in `packages/profile/src/content.ts` |
 | `deploy` | The free model and the voice for a server |

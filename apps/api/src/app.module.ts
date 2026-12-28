@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AdminController, SignInController } from './admin/admin.controller';
 import { AdminService } from './admin/admin.service';
+import { AlertService } from './admin/alert.service';
 import { AnswerProvider } from './ai/answer-provider';
 import { AzureOpenAiProvider } from './ai/azure-openai.provider';
 import { OllamaProvider } from './ai/ollama.provider';
@@ -20,11 +21,13 @@ import { OfficeService } from './office/office.service';
 import { WeatherService } from './office/weather.service';
 import { VisitsController } from './visits/visits.controller';
 import { VisitsService } from './visits/visits.service';
+import { VaultController } from './vault/vault.controller';
+import { VaultService } from './vault/vault.service';
 import { ZivaController } from './ziva/ziva.controller';
 import { ZivaService } from './ziva/ziva.service';
 
 @Module({
-  controllers: [InterviewsController, HealthController, ContentController, VisitsController, SignInController, AdminController, ZivaController, OfficeController],
+  controllers: [InterviewsController, HealthController, ContentController, VisitsController, SignInController, AdminController, ZivaController, OfficeController, VaultController],
   providers: [
     AppConfig,
     DatabaseService,
@@ -32,7 +35,9 @@ import { ZivaService } from './ziva/ziva.service';
     GeoService,
     ContentService,
     VisitsService,
+    AlertService,
     AdminService,
+    VaultService,
     InterviewsRepository,
     InterviewsService,
     SpeechService,
