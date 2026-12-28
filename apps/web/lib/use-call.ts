@@ -7,7 +7,8 @@ import { fresh, inTurn } from './fresh';
 import { player } from './player';
 import { brake, isGliding } from './scroller';
 import { voiceOf } from './voice';
-import { BLOCKED, createRecognition, joined, NO_SPEECH, settled, transcript, type Recognition } from './recognition';
+import { microphone } from './microphone';
+import { BLOCKED, changeEars, createRecognition, hearsItself, joined, NO_SPEECH, prepareToListen, settled, transcript, type Recognition } from './recognition';
 
 export type CallStatus = 'idle' | 'calling' | 'listening' | 'thinking' | 'speaking' | 'paused' | 'ended';
 
@@ -96,18 +97,23 @@ async function readFor(ms: number, held: () => boolean) {
 const QUIET = { first: 6, second: 13, pause: 20 };
 /** Long enough to read a line he can't be heard saying. */
 const reading = (text: string) => 1500 + text.length * 45;
-/** Only a computer can listen while it plays his voice: phones give the sound to one or the other. */
-const canOverhear = () => matchMedia('(pointer: fine)').matches;
+/** By themselves, only computers listen while they play his voice: phones give the sound to one or the other. Our own ears can do both. */
+const canOverhear = () => hearsItself() || matchMedia('(pointer: fine)').matches;
 
 /** An advert is playing. */
 const watching = () => document.querySelector<HTMLVideoElement>('.gallery video')?.paused === false;
 
 class CallProblem extends Error {}
 
-/** Shows the browser's permission question while it rings, then lets go of the microphone again. */
+/** Shows the browser's permission question while it rings. Only our own ears keep the microphone open. */
 async function allowMicrophone() {
+  if (!(await prepareToListen())) throw new CallProblem(NO_SPEECH);
   if (!navigator.mediaDevices?.getUserMedia) return;
   try {
+    if (hearsItself()) {
+      microphone.kept = true;
+      return await microphone.open();
+    }
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     stream.getTracks().forEach((track) => track.stop());
   } catch (error) {
@@ -152,6 +158,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
     player.release();
     ear.current?.abort();
     ear.current = null;
+    microphone.close();
     cut.current?.();
     if (next === 'ended') setLasted(since.current ? Math.round((Date.now() - since.current) / 1000) : 0);
     since.current = 0;
@@ -255,6 +262,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
     setHeld(true);
     player.hold();
     deaf();
+    microphone.rest(true);
     face.clear();
   }, [deaf]);
   const resume = useCallback(() => {
@@ -295,7 +303,6 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
 
   const start = useCallback(async () => {
     setProblem('');
-    if (!createRecognition(false)) return setProblem(NO_SPEECH);
     hangUp('idle');
     interrupt();
     const id = run.current;
@@ -494,7 +501,10 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
           question ||= await listen();
           failures = 0;
         } catch (error) {
-          if (error instanceof CallProblem || ++failures === 3) throw error;
+          if (error instanceof CallProblem) throw error;
+          // Whoever was listening can't: the other one may.
+          if (++failures === 3 || (/network|service|language|capture/.test((error as Error).message) && !(await changeEars()))) throw error;
+          if (hearsItself()) microphone.kept = true;
         }
         if (!live()) return;
         if (!question) {
@@ -551,8 +561,10 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
   const toggleMute = useCallback(() => {
     mute.current = !mute.current;
     setMuted(mute.current);
-    if (mute.current) deaf();
-    else overhearing.current?.();
+    if (mute.current) {
+      deaf();
+      microphone.rest(true);
+    } else overhearing.current?.();
   }, [deaf]);
 
   /** He has something to say himself. If the visitor hasn't begun to speak, he takes his turn. */

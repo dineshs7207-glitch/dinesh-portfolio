@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AnswerProvider } from './ai/answer-provider';
 import { AzureOpenAiProvider } from './ai/azure-openai.provider';
 import { OllamaProvider } from './ai/ollama.provider';
+import { HearingService } from './ai/hearing.service';
 import { SpeechService } from './ai/speech.service';
 import { AppConfig } from './config';
 import { HealthController } from './health.controller';
@@ -20,6 +21,7 @@ import { InterviewsService } from './interviews/interviews.service';
     InterviewsRepository,
     InterviewsService,
     SpeechService,
+    HearingService,
     AzureOpenAiProvider,
     OllamaProvider,
     {

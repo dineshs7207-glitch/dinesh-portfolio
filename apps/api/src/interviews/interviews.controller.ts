@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Headers, Logger, NotFoundException, Param, ParseUUIDPipe, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Logger, NotFoundException, HttpCode, Param, ParseUUIDPipe, Post, Req, Res } from '@nestjs/common';
 import { ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
+import { HearingService } from '../ai/hearing.service';
 import { SpeechService } from '../ai/speech.service';
 import { AskQuestionDto } from './interviews.dto';
 import { InterviewsService } from './interviews.service';
@@ -13,12 +14,26 @@ export class InterviewsController {
   constructor(
     private readonly interviews: InterviewsService,
     private readonly speech: SpeechService,
+    private readonly hearing: HearingService,
   ) {}
 
   @Post()
   @ApiOperation({ summary: 'Start an interview' })
   async create(@Headers('x-visitor') visitor = 'direct') {
     return { id: await this.interviews.create(visitor) };
+  }
+
+  @Get('hearing')
+  @ApiOperation({ summary: 'Whether the server can turn speech into words' })
+  async canHear() {
+    return { ready: await this.hearing.ready() };
+  }
+
+  @Post('hearing')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'The words in a piece of sound: 16-bit mono at 16 kHz' })
+  async words(@Req() sound: Request, @Headers('x-visitor') visitor = 'direct') {
+    return { text: await this.hearing.hear(sound, visitor) };
   }
 
   @Get(':id')

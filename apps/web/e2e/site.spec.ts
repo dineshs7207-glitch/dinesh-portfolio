@@ -291,6 +291,59 @@ test('a blocked microphone ends the call with a reason', async ({ page }) => {
   await expect(box(page)).toBeVisible();
 });
 
+/** Any browser but Chrome and Edge: our own server finds the words. The test browser's microphone beeps, and `words` is what that means. */
+async function ownEars(page: Page, words: string[]) {
+  const sizes: number[] = [];
+  await page.route('**/api/interviews/hearing', async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { ready: true } });
+    sizes.push(route.request().postDataBuffer()?.length ?? 0);
+    const listening = await page.locator('.state, .mic').first().textContent().catch(() => '');
+    await route.fulfill({ json: { text: listening?.includes('Speaking') ? '' : (words.shift() ?? '') } });
+  });
+  return sizes;
+}
+
+test('where the browser is deaf after his first words, as Safari is, he still hears the visitor', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.used = 0;
+    w.webkitSpeechRecognition = w.SpeechRecognition = class { start() { w.used++; } abort() {} }; // starts, and never says a word
+  });
+  const sizes = await ownEars(page, ['Open the café project.']);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Call me now' }).click();
+  await skipGreeting(page);
+  await expect(page).toHaveURL(/project=betwen-us/, { timeout: 20_000 });
+  expect(sizes[0]).toBeGreaterThan(3000);
+  expect(sizes[0] % 2).toBe(0);
+  expect(await page.evaluate(() => (window as any).used)).toBe(0);
+  await page.getByRole('button', { name: 'End call' }).first().click();
+});
+
+test('without any speech recognition the microphone still types', async ({ page }) => {
+  await page.addInitScript(() => { const w = window as any; w.webkitSpeechRecognition = w.SpeechRecognition = undefined; });
+  await ownEars(page, ['What do you work on?']);
+  await page.goto('/talk');
+  await page.getByRole('button', { name: 'Speak instead of typing' }).click();
+  await expect(box(page)).toHaveValue(/What do you work on\?/, { timeout: 15_000 });
+});
+
+test('by voice he goes from part to part of the page, and does two things at once', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Call me now' }).click();
+  await skipGreeting(page);
+  const inView = (id: string) => expect.poll(() => page.locator(`#${id}`).evaluate((part) => Math.abs(part.getBoundingClientRect().top) < window.innerHeight * 0.4), { timeout: 15_000 }).toBe(true);
+  await willHear(page, 'go to your experience');
+  await inView('experience');
+  await page.waitForTimeout(600);
+  await willHear(page, 'next section');
+  await inView('skills');
+  await willHear(page, 'open the second one');
+  await willHear(page, 'open project number two and scroll down');
+  await expect(page).toHaveURL(new RegExp(`project=${projects[1].id}`), { timeout: 20_000 });
+  await expect.poll(() => page.evaluate(() => document.querySelector('.layer[data-open=true] .readme')?.scrollTop ?? 0), { timeout: 15_000 }).toBeGreaterThan(40);
+});
+
 test('the call follows the visitor into the portfolio, and can be moved, resized and answered again', async ({ page }) => {
   await page.goto('/talk');
   await startCall(page);
