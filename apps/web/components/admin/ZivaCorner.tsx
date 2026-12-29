@@ -1,8 +1,11 @@
 'use client';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react';
-import { addresses, ziva, type Page } from '@/lib/ziva';
+import { addresses, nameOf, ziva, type Page, type Ziva } from '@/lib/ziva';
 import { Holo } from './Holo';
+
+export const Face = dynamic(() => import('./Face'), { ssr: false });
 
 const start = ziva.read();
 export const useZiva = () => useSyncExternalStore(ziva.subscribe, ziva.read, () => start);
@@ -14,11 +17,13 @@ const HOME: Place = { right: 18, bottom: 18, size: 0 };
 /** Pages with a big Ziva. Scrolled away from her, the small one takes over. */
 const STAGES = [addresses.overview, addresses.ziva];
 const NAMES: Record<string, string> = { asleep: 'Wake Ziva', quiet: 'Talk to Ziva', listening: 'Stop listening', thinking: 'Stop Ziva', talking: 'Stop Ziva' };
+/** Who hears what is said now. */
+export const listener = ({ partner, meeting }: Ziva) => (partner ? `${nameOf(partner)} is listening.` : meeting !== undefined ? 'The whole team is listening.' : 'I am listening.');
 export const tapName = (doing: string) => NAMES[doing];
 
 /** Ziva on every page: small, movable, in three sizes. While she shows a page she comes forward to the middle. */
 export function ZivaCorner() {
-  const { doing, mood, saying, hearing, problem, guiding, shape, link, beat, stage, browse } = useZiva();
+  const { doing, mood, saying, hearing, problem, guiding, shape, link, beat, stage, browse, partner, speaker, near } = useZiva();
   const path = usePathname();
   const router = useRouter();
   const [place, setPlace] = useState<Place>();
@@ -79,7 +84,8 @@ export function ZivaCorner() {
     event.preventDefault();
     keep({ ...place, ...inside({ ...place, right: spot.right + step[0], bottom: spot.bottom + step[1] }) });
   };
-  const words = problem || saying || (doing === 'listening' ? hearing || 'I am listening.' : doing === 'thinking' ? 'Hmm, let me think.' : '');
+  const words = problem || saying || (doing === 'listening' ? hearing || listener(ziva.read()) : doing === 'thinking' ? 'Hmm, let me think.' : '');
+  const bot = saying ? speaker : problem ? undefined : partner;
   /** What she says and her buttons go where there is room. */
   const left = spot.right + size / 2 < view.wide / 2;
   const below = spot.bottom + size > view.high * 0.62;
@@ -88,9 +94,10 @@ export function ZivaCorner() {
   const from = Math.max(12, Math.min(view.wide - width - 12, guiding ? (view.wide - width) / 2 : left ? edge + size - width : edge));
 
   return (
-    <aside className="ziva" aria-label="Ziva" data-doing={doing} data-guiding={guiding} data-side={left ? 'left' : 'right'} data-below={below} style={{ right: spot.right, bottom: spot.bottom, width: size, height: size }}>
+    <aside className="ziva" aria-label="Ziva" data-doing={doing} data-guiding={guiding} data-near={near} data-side={left ? 'left' : 'right'} data-below={below} style={{ right: spot.right, bottom: spot.bottom, width: size, height: size }}>
       {(words || link) && (
         <div className="bubble" data-wrong={!!problem} style={{ left: from - edge, width }}>
+          {bot && words && <Face bot={bot} />}
           <p role="status">{words}</p>
           {link && <a className="btn" href={link} target="_blank" rel="noreferrer">Open my site</a>}
         </div>

@@ -23,6 +23,7 @@ import { InterviewsService } from './interviews/interviews.service';
 import { OfficeController } from './office/office.controller';
 import { OfficeService } from './office/office.service';
 import { WeatherService } from './office/weather.service';
+import { TeamService } from './team/team.service';
 import { VisitsController } from './visits/visits.controller';
 import { VisitsService } from './visits/visits.service';
 import { VaultController } from './vault/vault.controller';
@@ -49,6 +50,7 @@ import { ZivaService } from './ziva/ziva.service';
     SpeechService,
     ZivaService,
     OfficeService,
+    TeamService,
     WeatherService,
     HearingService,
     AzureOpenAiProvider,

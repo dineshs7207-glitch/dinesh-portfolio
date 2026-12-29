@@ -30,8 +30,9 @@ export class OfficeController {
   }
 
   @Post('ask') @HttpCode(200)
-  ask(@Body() { bot, text, zone }: AskDto) {
-    return this.office.ask(bot, text.trim(), zoneOf(zone));
+  async ask(@Body() { bot, text, zone }: AskDto) {
+    const { say, asked } = await this.office.ask(bot, text.trim(), zoneOf(zone));
+    return { say, asked };
   }
 
   @Post('needs/:id') @HttpCode(200)

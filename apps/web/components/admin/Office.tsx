@@ -4,8 +4,10 @@ import { ask, plural, problem, when } from '@/lib/admin';
 import { Office as Building, people, rooms, type BotState, type Note } from '@/lib/office/scene';
 import type { Weather } from '@/lib/office/sky';
 import { BLOCKED, createRecognition, NO_SPEECH, settled, transcript, type Recognition } from '@/lib/recognition';
-import { ziva } from '@/lib/ziva';
+import { nameOf, ziva } from '@/lib/ziva';
 import { Dress, loadWear } from './Dress';
+import { Team } from './Team';
+import { listener, useZiva } from './ZivaCorner';
 
 interface Need { id: string; bot: string; what: string; why: string; state: string; at: string }
 interface Seen { bots: BotState[]; needs: Need[]; decided: Need[] }
@@ -24,6 +26,10 @@ const spot = () => new Promise<string>((resolve) => {
 });
 
 export function Office() {
+  const now = useZiva();
+  const { doing, saying, speaker, hearing: heard, messages, meeting } = now;
+  const inMeeting = meeting !== undefined;
+  const [order, setOrder] = useState('');
   const [seen, setSeen] = useState<Seen>();
   const [wrong, setWrong] = useState('');
   const [news, setNews] = useState('Everybody is waking up.');
@@ -94,6 +100,32 @@ export function Office() {
       mic.current?.abort();
     };
   }, [enter, look, pick]);
+  useEffect(() => {
+    if (inMeeting) {
+      enter('Meeting room');
+      building.current?.assemble();
+      const cover = () => {
+        const panel = canvas.current!.parentElement!.querySelector<HTMLElement>('.meeting');
+        if (building.current) building.current.covered = panel && getComputedStyle(panel).position === 'absolute' ? panel.offsetWidth + 14 : 0;
+      };
+      cover();
+      canvas.current!.parentElement!.scrollIntoView({ block: 'start' });
+      window.addEventListener('resize', cover);
+      return () => {
+        window.removeEventListener('resize', cover);
+        if (building.current) building.current.covered = 0;
+        building.current?.dismiss();
+        building.current?.look('all');
+        setRoom('');
+      };
+    }
+  }, [inMeeting, enter]);
+  useEffect(() => {
+    if (saying) building.current?.speaks(speaker ?? 'ziva', saying);
+  }, [saying, speaker]);
+  useEffect(() => {
+    if (inMeeting) log.current?.scrollTo({ top: log.current.scrollHeight });
+  }, [inMeeting, messages, heard]);
   const talk = bot === undefined ? [] : (talks[bot] ?? []);
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight }); // newer browsers return a promise here
@@ -121,6 +153,7 @@ export function Office() {
     const ears = createRecognition(false);
     if (!ears) return setWrong(NO_SPEECH);
     if (ziva.read().doing === 'listening') ziva.tap(); // one at a time
+    ziva.hush(true);
     mic.current = ears;
     let heard = '';
     ears.onresult = ({ results }) => {
@@ -132,6 +165,7 @@ export function Office() {
     ears.onend = () => {
       mic.current = null;
       setHearing(false);
+      ziva.hush(false);
       if (heard) void tell(heard);
     };
     setHearing(true);
@@ -159,7 +193,7 @@ export function Office() {
           <p className="lead" role="status" data-wrong={!!wrong}>{wrong || news}</p></div>
         <div className="row">
           <button type="button" onClick={() => building.current?.round()}>Ziva, check on everyone</button>
-          <button type="button" onClick={() => building.current?.meeting()}>Call a meeting</button>
+          <button type="button" className={inMeeting ? '' : 'gold'} onClick={() => void ziva.tell(inMeeting ? 'End the meeting' : 'Call a meeting', !inMeeting)}>{inMeeting ? 'End the meeting' : 'Call a meeting'}</button>
           <button type="button" onClick={() => building.current?.coffee()}>Coffee break</button>
         </div>
       </div>
@@ -172,11 +206,26 @@ export function Office() {
         </select>
       </div>
 
-      <div className="building" data-talking={!!picked}>
+      <div className="building" data-talking={!!picked || inMeeting}>
         <canvas ref={canvas} role="img" aria-label="The office, with Ziva and the nine bots at work. The buttons above find each of them."
           onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); building.current?.down(event.clientX, event.clientY); }}
           onPointerMove={(event) => building.current?.move(event.clientX, event.clientY)}
           onPointerUp={(event) => building.current?.up(event.clientX, event.clientY)} onPointerCancel={() => building.current?.up()} />
+        {inMeeting && !picked && (
+          <section className="panel chat meeting" aria-label="The meeting">
+            <div className="head"><h2>Team meeting</h2><button type="button" onClick={() => void ziva.tell('End the meeting')}>End</button></div>
+            <ol className="log" ref={log} tabIndex={0} aria-label="What was said in the meeting">
+              {messages.slice(meeting).map(({ role, content, who }, i) => <li key={i} data-who={role}><span className="who" style={{ color: people.find(({ name }) => name.toLowerCase() === who)?.color }}>{role === 'user' ? 'You' : nameOf(who ?? 'ziva')}</span>{content}</li>)}
+              {heard && <li data-who="user" data-now="true"><span className="who">You</span>{heard}</li>}
+            </ol>
+            <p className="quiet" role="status">{now.problem || (doing === 'listening' ? listener(now) : doing === 'thinking' ? 'They are thinking…' : doing === 'talking' ? `${nameOf(speaker ?? 'ziva')} is talking.` : 'Ask them something, or give them work.')}</p>
+            <form className="ask" onSubmit={(event: FormEvent) => { event.preventDefault(); void ziva.tell(order); setOrder(''); }}>
+              <button type="button" className="small" aria-label={doing === 'listening' ? 'Stop listening' : doing === 'quiet' ? 'Speak to the team' : 'Stop them'} aria-pressed={doing === 'listening'} onClick={() => ziva.tap()}><i data-icon="mic" /></button>
+              <input aria-label="Write to the team" placeholder="Say something to all" value={order} maxLength={1000} autoComplete="off" onChange={(event) => setOrder(event.target.value)} />
+              <button className="gold" disabled={!order.trim()}>Send</button>
+            </form>
+          </section>
+        )}
         {picked && (
           <section className="panel chat" aria-label={`Talk to ${picked.name}`}>
             <div className="head"><h2 style={{ color: picked.color }}>{picked.name}</h2><button type="button" className="small" aria-label="Close" onClick={() => enter('')}><i data-icon="close" /></button></div>
@@ -216,6 +265,7 @@ export function Office() {
         <div className="head"><h2>What they do</h2><span>{plural(seen?.bots.filter(({ connected }) => connected).length ?? 0, 'bot')} connected</span></div>
         <ul className="list jobs">{seen?.bots.map(({ name, job, short }) => <li key={name}><b>{NAMES[name]}</b><span>{job}</span>{short}</li>)}</ul>
       </section>
+      <Team />
       <Dress key={bot ?? 0} bot={bot ?? 0} />
     </>
   );

@@ -4,6 +4,7 @@ import type { Request, Response } from 'express';
 import { callerOf } from '../admin/admin.controller';
 import { AdminGuard, tokenOf } from '../admin/admin.guard';
 import { ChangeDto, SayDto, SpeakDto, WakeDto } from './ziva.dto';
+import { TeamService } from '../team/team.service';
 import { ZivaService, type Step } from './ziva.service';
 
 /** The owner's assistant. Nobody else can reach her. */
@@ -12,7 +13,10 @@ import { ZivaService, type Step } from './ziva.service';
 @UseGuards(AdminGuard)
 export class ZivaController {
   private readonly logger = new Logger(ZivaController.name);
-  constructor(private readonly ziva: ZivaService) {}
+  constructor(
+    private readonly ziva: ZivaService,
+    private readonly team: TeamService,
+  ) {}
 
   @Get()
   state() {
@@ -44,9 +48,19 @@ export class ZivaController {
     return this.stream(res, (signal) => this.ziva.answer(text, { ...around, signal, session: tokenOf(request)!, address: callerOf(request).address }));
   }
 
+  /** What the bots are working on. */
+  @Get('jobs')
+  jobs() {
+    return this.team.jobs();
+  }
+  @Post('report') @HttpCode(200)
+  report(@Res() res: Response) {
+    return this.stream(res, () => this.ziva.report());
+  }
+
   @Post('speak') @HttpCode(200) @Header('content-type', 'audio/wav')
-  async speak(@Body() { text, language }: SpeakDto) {
-    return new StreamableFile(await this.ziva.sound(text, language), { type: 'audio/wav' });
+  async speak(@Body() { text, language, speed }: SpeakDto) {
+    return new StreamableFile(await this.ziva.sound(text, language, speed), { type: 'audio/wav' });
   }
 
   /** One step per line, as soon as she takes it. */
