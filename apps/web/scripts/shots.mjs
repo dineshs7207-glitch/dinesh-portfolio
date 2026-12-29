@@ -1,7 +1,7 @@
 /**
  * Takes the screenshots shown with each project. Start the site first, then:
  *   node scripts/shots.mjs [project ...]
- * CAFE_URL can point to a local copy of the café site.
+ * CAFE_URL can point to a local copy of the café site, and SAMPLES_URL to one of the sample websites.
  */
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const SITE = process.env.SITE_URL ?? 'http://localhost:3000';
 const CAFE = process.env.CAFE_URL ?? 'https://betweenus.dineshrevanths.tech/';
+const SAMPLES = process.env.SAMPLES_URL ?? 'https://samples.dineshrevanths.tech';
 const OUT = fileURLToPath(new URL('../public/shots/', import.meta.url));
 const only = process.argv.slice(2);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -69,6 +70,26 @@ const jobs = {
     await wait(3000);
     await save(page, 'betwen-us-5', true);
     await page.close();
+  },
+  async dentist() {
+    const to = async (page, where) => {
+      await page.evaluate((at) => {
+        const part = document.querySelector(typeof at === 'string' ? at : '#stage');
+        scrollTo({ top: part.getBoundingClientRect().top + scrollY + (typeof at === 'string' ? -90 : at * (part.offsetHeight - innerHeight)), behavior: 'instant' });
+      }, where);
+      await wait(3000);
+    };
+    for (const phone of [false, true]) {
+      const page = await open(`${SAMPLES}/dentist/`, phone);
+      await wait(5000); // the teeth come up one by one
+      await save(page, `dentist-${phone ? 4 : 1}`, phone);
+      if (!phone) await sharp(`${OUT}dentist-1.webp`).toFile(fileURLToPath(new URL('../public/projects/dentist.webp', import.meta.url)));
+      if (!phone) await to(page, 0.55);
+      if (!phone) await save(page, 'dentist-2');
+      await to(page, '#prices');
+      await save(page, `dentist-${phone ? 5 : 3}`, phone);
+      await page.close();
+    }
   },
   vialto: () => model('vialto', 'Mobility cases', [
     async (page) => push(page, 'case-0'),

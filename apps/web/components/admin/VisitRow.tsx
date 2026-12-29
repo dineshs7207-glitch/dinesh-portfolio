@@ -1,9 +1,9 @@
 'use client';
-import { certifications, education, jobs, projects, skills } from '@portfolio/profile';
+import { certifications, education, jobs, projects, skills, websites } from '@portfolio/profile';
 import { useState } from 'react';
 import { ask, nameOf, problem, stay, when, type Visitor } from '@/lib/admin';
 
-export const projectName = (id: string) => projects.find((project) => project.id === id)?.company ?? nameOf(id);
+export const projectName = (id: string) => [...projects, ...websites].find((project) => project.id === id)?.company ?? nameOf(id);
 const thing = (id: string) => skills.find((item) => item.id === id)?.name ?? [...education, ...certifications].find((item) => item.id === id)?.title ?? jobs.find(({ logo }) => id === `at-${logo}`)?.company ?? nameOf(id);
 const did = (kind: string, name: string) => {
   switch (kind) {

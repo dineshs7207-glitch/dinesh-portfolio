@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import script from '../../../packages/profile/src/answers.json';
-import { projects } from '@portfolio/profile';
+import { projects, websites } from '@portfolio/profile';
 
 /** Stand-ins for the browser's speech features, which need a real microphone and speaker. `hear` is what the visitor says next, `interrupt` what they say over him. */
 async function fakeSpeech(page: Page) {
@@ -405,6 +405,10 @@ test('by voice he goes from part to part of the page, and does two things at onc
   await inView('experience');
   await say('next section');
   await inView('skills');
+  await say('go to your work');
+  await inView('work');
+  await say('next section');
+  await inView('websites');
   await say('open project number two and scroll down');
   await expect(page).toHaveURL(new RegExp(`project=${projects[1].id}`), { timeout: 20_000 });
   await expect.poll(() => page.evaluate(() => document.querySelector('.layer[data-open=true] .readme')?.scrollTop ?? 0), { timeout: 15_000 }).toBeGreaterThan(40);
@@ -547,12 +551,12 @@ test('the public route only forwards the calls it knows', async ({ request }) =>
   expect((await request.post('/api/interviews/anything')).status()).toBe(404);
 });
 
-const card = (page: Page) => page.locator('.deck li[data-active=true] h3');
+const card = (page: Page) => page.locator('#work .deck li[data-active=true] h3');
 
 test('the projects turn like cards, by arrow, dot, key and drag', async ({ page, isMobile }) => {
   await page.goto('/');
   await page.locator('#work').scrollIntoViewIfNeeded();
-  const centred = () => expect.poll(() => page.locator('.deck li[data-active=true]').evaluate((li) => {
+  const centred = () => expect.poll(() => page.locator('#work .deck li[data-active=true]').evaluate((li) => {
     const box = li.getBoundingClientRect();
     return Math.abs(box.left + box.width / 2 - document.documentElement.clientWidth / 2);
   })).toBeLessThan(3);
@@ -568,7 +572,7 @@ test('the projects turn like cards, by arrow, dot, key and drag', async ({ page,
   await expect(card(page)).toContainText('Trade validation');
   await centred();
   if (isMobile) return;
-  const at = (await page.locator('.deck li[data-active=true]').boundingBox())!;
+  const at = (await page.locator('#work .deck li[data-active=true]').boundingBox())!;
   await page.mouse.move(at.x + 300, at.y + 60);
   await page.mouse.down();
   await page.mouse.move(at.x + 700, at.y + 60, { steps: 8 });
@@ -670,7 +674,7 @@ test('the phone button in the header starts a call on the spot', async ({ page }
 test('scrolling over the projects never holds the page', async ({ page, isMobile }) => {
   test.skip(isMobile, 'there is no wheel');
   await page.goto('/');
-  await page.locator('.deck').evaluate((deck) => deck.scrollIntoView({ block: 'end' }));
+  await page.locator('#work .deck').evaluate((deck) => deck.scrollIntoView({ block: 'end' }));
   await page.waitForTimeout(300);
   await page.mouse.move(720, 400);
   for (let i = 0; i < 4; i++) {
@@ -1180,6 +1184,22 @@ const channelRead = async (page: Page) => expect(async () => {
   await page.goto('/videos');
   await expect(page.locator('.tube-tabs')).toContainText('10', { timeout: 1000 });
 }).toPass();
+
+test('a sample website opens like a project, and a client can ask for one like it', async ({ page, request, isMobile }) => {
+  await page.route('https://samples.dineshrevanths.tech/**', (route) => route.fulfill({ contentType: 'text/html', body: '<h1>A sample</h1>' }));
+  const [first] = websites;
+  await page.goto('/');
+  await page.locator('#websites').getByRole('button', { name: `Open website: ${first.title}` }).click();
+  await expect(page).toHaveURL(`/?website=${first.id}`);
+  const sheet = page.getByRole('dialog', { name: first.title });
+  await expect(sheet.getByRole('link', { name: 'I want one like this' })).toHaveAttribute('href', /^mailto:.+subject=I%20want%20a%20website%20like/);
+  if (isMobile) await sheet.getByRole('button', { name: 'Try it' }).click();
+  await expect(sheet.frameLocator('iframe').getByRole('heading', { name: 'A sample' })).toBeVisible();
+  await page.getByLabel('Close project').click();
+  await expect(page).toHaveURL('/');
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  for (const { shots, try: it } of websites) for (const src of [...shots.map((shot) => shot.src), ...('image' in it ? [it.image] : [])]) expect((await request.get(src)).status(), src).toBe(200);
+});
 
 test('his videos and shorts come from his channel, in pages, and play without leaving the site', async ({ page }) => {
   await noTube(page);

@@ -122,13 +122,13 @@ export function Deck({ label, names, children }: { label: string; names: string[
           <li key={names[i]} data-active={i === active} onFocus={() => i !== active && !drag.current && goTo(i)}>{child}</li>
         ))}
       </ul>
-      <div className="deck-nav">
+      {names.length > 1 && <div className="deck-nav">
         <button type="button" className="round" aria-label="Previous card" disabled={active === 0} onClick={() => goTo(active - 1)}><LeftIcon /></button>
         <div className="dots-nav">
           {names.map((name, i) => <button type="button" key={name} aria-label={`Card ${i + 1} of ${names.length}: ${name}`} aria-current={i === active} onClick={() => goTo(i)} />)}
         </div>
         <button type="button" className="round" aria-label="Next card" disabled={active === names.length - 1} onClick={() => goTo(active + 1)}><RightIcon /></button>
-      </div>
+      </div>}
     </div>
   );
 }

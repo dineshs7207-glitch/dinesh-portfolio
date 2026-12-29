@@ -2,6 +2,7 @@ import { answerIdOf } from './films';
 import { answerText, sayAgain, subjectOf, type Context } from './answers';
 import { derive, refill } from './derive';
 import { certifications, education, jobs, person, projects, skills, type Project } from './facts';
+import { websites } from './websites';
 import { mend } from './mend';
 import type { AnswerId } from './lines';
 import { projectMeant } from './names';
@@ -58,7 +59,8 @@ Projects:
 ${projects.map((p) => `- ${p.company}: ${p.summary} Results: ${p.stats.map((stat) => stat.join(' ')).join(', ')}. Built with ${p.stack.slice(0, 4).join(', ')}.`).join('\n')}
 ${projects.filter(({ own }) => own).map(({ company }) => company.split(',')[0]).join(', ')} are your own projects.
 You also have a YouTube channel with short videos about AI engineering and full-stack work. They can be watched on this website.
-Tools: ${skills.map((skill) => skill.tools.slice(0, 3).map(([tool]) => tool).join(', ')).join(', ')}.
+${websites.length ? `Under "Websites" on the home page are sample websites you made, for clients who want one like it: ${websites.map(({ company }) => company).join('; ')}. The businesses are made up, so never call them clients.
+` : ''}Tools: ${skills.map((skill) => skill.tools.slice(0, 3).map(([tool]) => tool).join(', ')).join(', ')}.
 Studies: ${education.map((e) => `${e.title}, ${e.where}, ${e.years}`).join('; ')}.
 Certificates: ${certifications.map((c) => `${c.title} (${c.issuer})`).join('; ')}.`));
 

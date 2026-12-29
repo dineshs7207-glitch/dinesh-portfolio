@@ -154,6 +154,7 @@ Object.assign(storyLines, {
   'went-contact': arriving('my contact details', "they're open", ['Is there anything else you want to know first?', 'Write to me any time.', 'Anything else I can show you?']),
   'went-videos': arriving('my videos', "they're open", ['Say "play the latest" and I will put it on.', 'Pick one, or say "play the latest".', 'Which one would you like to watch?']),
   'here-videos': ['And these are my videos. Say "play the latest" if you want to watch one.', "Here are my videos. Want me to play the latest one?"],
+  'here-websites': ['These are sample websites, by type of business. If you like one, I can make one like it for you.', 'Here are my sample websites. Open one, and tell me if you want the same for your business.'],
   'did-play': ['Okay, here it is. Tap the speaker on it if you want the sound.', "Sure, putting it on. It's silent while we talk, so tap the speaker to hear it.", 'There you go. The sound is off so I can still hear you.'],
   'did-channel': ['Here you go. Tap the red button and it opens my channel on YouTube.', "Sure, it's the red button at the top. It opens my YouTube channel in a new tab."],
   'walk-certificates': ['Sure, all three of them.', 'Happy to.', 'Okay, here they are.'],
