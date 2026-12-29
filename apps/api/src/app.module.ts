@@ -7,6 +7,8 @@ import { AzureOpenAiProvider } from './ai/azure-openai.provider';
 import { OllamaProvider } from './ai/ollama.provider';
 import { HearingService } from './ai/hearing.service';
 import { SpeechService } from './ai/speech.service';
+import { BookingController, BookingSettingsController } from './booking/booking.controller';
+import { BookingService } from './booking/booking.service';
 import { BrowserService } from './computers/browser.service';
 import { ComputersController, LaptopController } from './computers/computers.controller';
 import { LaptopService } from './computers/laptop.service';
@@ -31,7 +33,7 @@ import { ZivaController } from './ziva/ziva.controller';
 import { ZivaService } from './ziva/ziva.service';
 
 @Module({
-  controllers: [InterviewsController, HealthController, ContentController, VisitsController, SignInController, AdminController, ZivaController, OfficeController, VaultController, ComputersController, LaptopController],
+  controllers: [InterviewsController, HealthController, ContentController, VisitsController, SignInController, AdminController, ZivaController, OfficeController, VaultController, ComputersController, LaptopController, BookingController, BookingSettingsController],
   providers: [
     AppConfig,
     DatabaseService,
@@ -50,6 +52,7 @@ import { ZivaService } from './ziva/ziva.service';
     ZivaService,
     OfficeService,
     WeatherService,
+    BookingService,
     HearingService,
     AzureOpenAiProvider,
     OllamaProvider,

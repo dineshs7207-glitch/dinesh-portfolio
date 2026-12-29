@@ -128,6 +128,43 @@ test('a booking link gives visitors a button, and without one there is none', as
   await expect(dialog).toHaveCount(0);
   await expect(book(page)).toBeFocused();
 
+  // The owner connects the calendar, and from then on visitors book in the site's own design.
+  const panel = owner.getByRole('region', { name: 'Booking on your site' });
+  await expect(panel.getByRole('button', { name: 'Copy the script' })).toBeVisible();
+  await panel.getByLabel('Web app address').fill('http://localhost:4100/macros/s/test/nothing');
+  await panel.getByRole('button', { name: 'Connect my calendar' }).click();
+  await expect(panel.getByRole('status')).toContainText('not the address of a web app');
+  await panel.getByLabel('Web app address').fill('http://localhost:4100/macros/s/test/exec');
+  for (const day of ['Sunday', 'Saturday']) await panel.getByLabel(day).check();
+  for (const width of [360, 1440]) {
+    await owner.setViewportSize({ width, height: 900 });
+    expect(await owner.evaluate(crowded)).toEqual([]);
+  }
+  await panel.getByRole('button', { name: 'Connect my calendar' }).click();
+  await expect(panel.getByRole('status')).toContainText('Visitors can now book on your site.');
+
+  // Only a few bookings for each visitor and each email address, so that the test can run again and again.
+  const email = `ana-${Date.now()}@example.com`;
+  await page.setExtraHTTPHeaders({ 'x-forwarded-for': email });
+  await book(page).click();
+  await dialog.locator('.hours button').first().click();
+  await dialog.getByLabel('Your name').fill('Too Late');
+  await dialog.getByLabel('Your email').fill(email);
+  await dialog.getByRole('button', { name: 'Book this time' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Somebody just took that time');
+  await dialog.locator('.days button:enabled').nth(2).click();
+  await dialog.locator('.hours button').nth(1).click();
+  await expect(dialog.getByLabel('Your email')).toHaveValue(email);
+  await dialog.getByLabel('Your name').fill('Ana Gomez');
+  await dialog.getByRole('button', { name: 'Book this time' }).click();
+  await expect(dialog.getByRole('heading', { name: "You're booked, Ana" })).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'Video link' })).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij');
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect((await page.request.post('/api/booking', { data: {}, headers: { origin: 'https://evil.example' } })).status()).toBe(403);
+  await panel.getByRole('button', { name: 'Turn off' }).click();
+  await expect(panel.getByRole('button', { name: 'Copy the script' })).toBeVisible();
+
   await owner.getByLabel('Booking link').fill('');
   await save();
   await page.reload();
