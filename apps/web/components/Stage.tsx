@@ -13,6 +13,7 @@ import { heard, useConversation } from '@/lib/use-conversation';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { AskPopup } from './AskPopup';
+import { BookingDialog } from './BookingDialog';
 import { CallWindow } from './CallWindow';
 import { ResumeDialog } from './ResumeDialog';
 import { Telling } from './Telling';
@@ -42,6 +43,7 @@ interface Stage {
   endTour(): void;
   openAsk(from: Point, question?: string): void;
   openResume(from: Point): void;
+  openBooking(from: Point): void;
 }
 
 const StageContext = createContext<Stage | null>(null);
@@ -67,7 +69,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
   const path = usePathname();
   const conversation = useConversation();
   const { ask, interrupt, reset } = conversation;
-  const [popup, setPopup] = useState<{ name: 'ask' | 'resume' | null; from?: Point }>({ name: null });
+  const [popup, setPopup] = useState<{ name: 'ask' | 'resume' | 'booking' | null; from?: Point }>({ name: null });
   const [heading, setHeading] = useState<string | null>(null);
   const arrived = useRef<(() => void) | null>(null);
   const [showing, setShowing] = useState<{ text: string; at: number; of: number } | null>(null);
@@ -537,14 +539,16 @@ export function StageProvider({ children }: { children: ReactNode }) {
     if (question) type(question);
   };
   const openResume = (from: Point) => setPopup({ name: 'resume', from });
+  const openBooking = (from: Point) => setPopup({ name: 'booking', from });
   const close = () => setPopup((now) => ({ ...now, name: null }));
 
   const away = path !== '/talk' || (heading !== null && heading !== '/talk');
   return (
-    <StageContext value={{ conversation, call, type, go, visit, tour, startTour, endTour, openAsk, openResume }}>
+    <StageContext value={{ conversation, call, type, go, visit, tour, startTour, endTour, openAsk, openResume, openBooking }}>
       <div id="page">{children}</div>
       <AskPopup open={popup.name === 'ask'} from={popup.from} onClose={close} />
       <ResumeDialog open={popup.name === 'resume'} from={popup.from} onClose={close} />
+      <BookingDialog open={popup.name === 'booking'} from={popup.from} onClose={close} />
       {showing && !call.live && <Telling text={showing.text} at={showing.at} of={showing.of} onNext={walkOn} onEnd={restStop} />}
       {away && call.status !== 'idle' && <CallWindow />}
     </StageContext>
