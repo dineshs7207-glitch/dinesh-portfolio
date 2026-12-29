@@ -96,6 +96,32 @@ test('an edit is on the site at once', async ({ browser }) => {
   await page.context().close();
 });
 
+test('a booking link gives visitors a button, and without one there is none', async ({ browser }) => {
+  const link = 'https://example.com/book';
+  const book = (page: Page) => page.getByRole('link', { name: 'Book a meeting' });
+  const page = await visitor(browser, '/');
+  await expect(page.locator('#contact')).toContainText('Email me, or ask');
+  await expect(book(page)).toHaveCount(0);
+
+  await owner.getByRole('button', { name: 'Intro' }).click();
+  await owner.getByLabel('Booking link').fill(link);
+  await save();
+  await page.reload();
+  await expect(book(page)).toHaveAttribute('href', link);
+  await expect(page.locator('#contact')).toContainText('pick a time to meet');
+  await page.context().route(link, (route) => route.fulfill({ body: 'Pick a time' }));
+  const told = page.waitForRequest((request) => request.url().endsWith('/beat') && !!request.postData()?.includes('"booking"'));
+  await book(page).click();
+  await told;
+
+  await owner.getByLabel('Booking link').fill('');
+  await save();
+  await page.reload();
+  await expect(page.locator('#contact')).toContainText('Email me, or ask');
+  await expect(book(page)).toHaveCount(0);
+  await page.context().close();
+});
+
 test('a new project gets a card, a page and an address', async ({ browser }) => {
   await owner.getByRole('button', { name: 'Projects' }).click();
   await owner.getByRole('button', { name: 'Add new' }).click();

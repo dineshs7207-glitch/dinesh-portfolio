@@ -14,11 +14,12 @@ const did = (kind: string, name: string) => {
     case 'chat': return 'Wrote to your visitor bot';
     case 'resume': return 'Opened your resume';
     case 'email': return 'Tapped your email address';
+    case 'booking': return 'Opened your booking page';
     case 'video': return 'Watched one of your videos';
     default: return `Went to your ${({ linkedin: 'LinkedIn', x: 'X', github: 'GitHub', youtube: 'YouTube channel', instagram: 'Instagram' } as Record<string, string>)[kind] ?? kind}`;
   }
 };
-export const reachedName = (kind: string) => ({ call: 'Called your visitor bot', chat: 'Wrote to your visitor bot', resume: 'Opened your resume', email: 'Tapped your email address', linkedin: 'Went to your LinkedIn', x: 'Went to your X', github: 'Went to GitHub', youtube: 'Went to your YouTube channel', instagram: 'Went to your Instagram', video: 'Watched a video' })[kind] ?? kind;
+export const reachedName = (kind: string) => ({ call: 'Called your visitor bot', chat: 'Wrote to your visitor bot', resume: 'Opened your resume', email: 'Tapped your email address', booking: 'Opened your booking page', linkedin: 'Went to your LinkedIn', x: 'Went to your X', github: 'Went to GitHub', youtube: 'Went to your YouTube channel', instagram: 'Went to your Instagram', video: 'Watched a video' })[kind] ?? kind;
 
 /** One visit. Pressed, it tells what they did, step by step. */
 export function VisitRow({ visit }: { visit: Visitor }) {

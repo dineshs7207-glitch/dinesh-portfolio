@@ -62,7 +62,7 @@ export class OfficeService {
     const place = (seen.latest[0] as { place?: string } | undefined)?.place;
     const top = projects.find(({ id }) => id === (seen.projects[0] as { name: string } | undefined)?.name)?.company;
     const from = seen.sources as { name: string; visits: number }[];
-    const reached = (seen.reached as { name: string; visits: number }[]).filter(({ name }) => ['resume', 'email', 'linkedin', 'github', 'x', 'youtube', 'instagram'].includes(name));
+    const reached = (seen.reached as { name: string; visits: number }[]).filter(({ name }) => ['resume', 'email', 'booking', 'linkedin', 'github', 'x', 'youtube', 'instagram'].includes(name));
     const megabytes = Math.max(1, Math.round(Number(room.bytes) / 1_048_576));
     const latest = talk.latest?.replace(/\s+/g, ' ').trim();
     return [

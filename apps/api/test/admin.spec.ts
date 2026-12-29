@@ -156,6 +156,7 @@ describe('admin', () => {
     await wrong('certifications', [{ ...originalOf('certifications')[0], link: 'http://example.com' }], /https/);
     await wrong('skills', [{ ...originalOf('skills')[0], tools: [['Java', 400]] }], /0 to 100/);
     await wrong('intro', { ...originalOf('intro'), email: 'not an email' }, /not an email/);
+    await wrong('intro', { ...originalOf('intro'), booking: 'http://example.com' }, /https/);
     await wrong('nothing', [], /no such section/i);
     await owner('put', 'admin/content/projects').send({ value: list }).expect(400);
     // The form can't change what it doesn't show.

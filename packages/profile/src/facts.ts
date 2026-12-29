@@ -104,6 +104,8 @@ export const person = {
   github: 'https://github.com/dineshs7207-glitch',
   youtube: 'https://www.youtube.com/@rdinesh89',
   instagram: 'https://www.instagram.com/rdinesh_89/',
+  /** The page where people pick a time to meet him, filled in in the admin. Without it the site shows no button for it. */
+  booking: undefined as string | undefined,
   headline: 'I build finance platforms and the AI that runs their paperwork.',
   intro:
     'Senior full-stack engineer with 5+ years across fintech, wealth management, public-sector finance and healthcare. React and Angular in front, Node.js and NestJS behind, on Azure, AWS and GCP.',

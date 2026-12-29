@@ -1,4 +1,5 @@
 'use client';
+import { person } from '@portfolio/profile';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { useStage } from './Stage';
@@ -47,7 +48,7 @@ export function Visit() {
     const onHide = () => document.visibilityState === 'hidden' && void tell();
     const onClick = ({ target }: MouseEvent) => {
       const link = (target as Element).closest?.('a[href]')?.getAttribute('href') ?? '';
-      const kind = link.startsWith('mailto:') ? 'email' : /linkedin\.com/.test(link) ? 'linkedin' : /^https:\/\/(x|twitter)\.com/.test(link) ? 'x' : /github\.com/.test(link) ? 'github' : /youtube\.com|youtu\.be/.test(link) ? 'youtube' : /instagram\.com/.test(link) ? 'instagram' : link.startsWith('/resume.pdf') ? 'resume' : undefined;
+      const kind = link && link === person.booking ? 'booking' : link.startsWith('mailto:') ? 'email' : /linkedin\.com/.test(link) ? 'linkedin' : /^https:\/\/(x|twitter)\.com/.test(link) ? 'x' : /github\.com/.test(link) ? 'github' : /youtube\.com|youtu\.be/.test(link) ? 'youtube' : /instagram\.com/.test(link) ? 'instagram' : link.startsWith('/resume.pdf') ? 'resume' : undefined;
       if (kind) void tell(kind, 'open');
     };
     document.addEventListener('visibilitychange', onHide);
