@@ -72,7 +72,7 @@ export function sectionAsked(text: string): AnswerId | undefined {
   if (/\b(education|degrees)\b/i.test(text)) return 'go-education';
   if (SKILLS.test(text)) return 'go-skills';
   if (/\bcertif/i.test(text)) return 'certificates';
-  if (/\b(contact|email|linked ?in|git ?hub|reach you)\b/i.test(text)) return 'go-contact';
+  if (/\b(contact|e-?mail|mail|linked ?in|git ?hub|reach you)\b/i.test(text)) return 'go-contact';
   if (/\b(work|projects?)\b/i.test(text)) return 'projects';
 }
 

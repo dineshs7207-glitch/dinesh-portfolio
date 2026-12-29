@@ -3,7 +3,7 @@
  * Build packages/profile first. OLLAMA_URL and VOICE_URL say where they run: node scripts/talk-check.mjs gemma4:e2b@3 llama3.2:3b@2 (@ sets the threads)
  */
 import { createRequire } from 'node:module';
-const { mend, notesToSelf, settledAnswer, asksTooMuch, saidBefore, pardon, LOST, DOOR, throughDoor, talkPrompt, fitToSay, sentencesIn, MOST_SENTENCES } = createRequire(import.meta.url)('../packages/profile');
+const { mend, notesToSelf, settledAnswer, asksTooMuch, saidBefore, pardon, LOST, DOOR, NAMED_DOOR, throughDoor, talkPrompt, fitToSay, sentencesIn, MOST_SENTENCES } = createRequire(import.meta.url)('../packages/profile');
 const OLLAMA = process.env.OLLAMA_URL ?? 'http://localhost:11434';
 const VOICE = process.env.VOICE_URL;
 /** Each talk: the project that is open, then what the visitor says, mistakes of the speech recognition included. */
@@ -49,7 +49,7 @@ for (const choice of process.argv.slice(2)) {
       const asked = Date.now();
       const response = await fetch(`${OLLAMA}/api/chat`, {
         method: 'POST',
-        body: JSON.stringify({ model, messages, stream: true, think: false, keep_alive: '5m', options: { num_ctx: 4096, num_predict: 110, temperature: 0.5, repeat_penalty: 1.1, num_thread: Number(threads) || undefined } }),
+        body: JSON.stringify({ model, messages, stream: true, think: false, keep_alive: -1, options: { num_ctx: 4096, num_predict: 110, temperature: 0.5, repeat_penalty: 1.1, num_thread: Number(threads) || undefined } }),
       });
       const said = [];
       const dropped = [];
@@ -68,7 +68,7 @@ for (const choice of process.argv.slice(2)) {
       const decoder = new TextDecoder();
       const enough = () => (said.join(' ').match(/[.!?](\s|$)/g)?.length ?? 0) >= MOST_SENTENCES;
       for await (const chunk of response.body) {
-        if (enough()) break;
+        if (enough()) continue; // breaking it off can lock Ollama up
         buffer += decoder.decode(chunk, { stream: true });
         const lines = buffer.split('\n');
         buffer = lines.pop();
@@ -76,6 +76,7 @@ for (const choice of process.argv.slice(2)) {
           const event = JSON.parse(line);
           if (event.done) end = event;
           pending += event.message?.content ?? '';
+          if (NAMED_DOOR.test(pending)) heard ||= seconds(asked);
           if (!said.length && (LOST.test(pending) || DOOR.test(pending))) continue;
           const { whole, rest } = sentencesIn(pending, !said.length);
           pending = rest;

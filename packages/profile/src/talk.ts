@@ -227,6 +227,11 @@ const ASKS = /^\W*((and|so|but|ok(ay)?|well|dinesh)\W+)*(what|why|how|when|who|d
 export const mayWantToGo = (question: string) => SEEKS.test(question) && !ASKS.test(question) && question.split(/\s+/).length <= 16;
 const doorNote = `[Do they want you to open a part of this website? Then reply with only OPEN and one of these words: ${Object.keys(DOORS).join(', ')}. If it is a place that is not among them, reply OPEN nothing. If they only want to talk, answer as always.]`;
 export const DOOR = /^\W*OPEN\b/;
+/** The place is known, so there is nothing more to wait for. */
+export const NAMED_DOOR = /^\W*OPEN\W+[a-z]+[^a-z]/i;
+/** "Open the bathroom" is nothing but a place. When the model starts to chat about it instead, there is no such place. */
+const PLACE = /^\W*((ok(ay)?|now|please|can you|could you|and)\W+)*(open|go to|take me to|bring me to|switch to|move to|jump to|navigate to) (the|that|your)( [a-z]+){1,2}( please)?\W*$/i;
+export const isNoPlace = (question: string, reply: string) => PLACE.test(question) && reply.trim().length > 6 && !DOOR.test(reply) && !LOST.test(reply);
 /** What he says when the model has chosen a place. The page follows his words. */
 export function throughDoor(reply: string, said: string[] = [], spoken = false): string {
   const door = DOORS[reply.match(/^\W*OPEN\W+([a-z]+)/i)?.[1].toLowerCase() ?? ''];

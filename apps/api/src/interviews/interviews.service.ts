@@ -1,5 +1,5 @@
 import { HttpException, Injectable, Logger, NotFoundException, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
-import { chooserPrompt, guidedAnswer, lineOf, preparedAnswer, sayAgain, pardon, LOST, DOOR, throughDoor, systemPrompt, answerText, asksTooMuch, fitToSay, sentencesIn, settledAnswer, answerIdOf, partsOf, saidBefore, subjectOf, MOST_SENTENCES } from '@portfolio/profile';
+import { chooserPrompt, guidedAnswer, lineOf, preparedAnswer, sayAgain, pardon, LOST, DOOR, NAMED_DOOR, isNoPlace, throughDoor, systemPrompt, answerText, asksTooMuch, fitToSay, sentencesIn, settledAnswer, answerIdOf, partsOf, saidBefore, subjectOf, MOST_SENTENCES } from '@portfolio/profile';
 import { createHash } from 'node:crypto';
 import { AnswerProvider, Asked, ChatMessage } from '../ai/answer-provider';
 import { SpeechService } from '../ai/speech.service';
@@ -149,13 +149,16 @@ export class InterviewsService implements OnApplicationBootstrap, OnApplicationS
       for await (const delta of this.ai.stream(context, signal, asked)) {
         pending += delta;
         if (!text && LOST.test(pending)) break;
-        if (!text && DOOR.test(pending)) continue; // it is only a few words
+        if (!text && NAMED_DOOR.test(pending)) break;
+        if (!text && DOOR.test(pending)) continue;
+        if (!text && isNoPlace(question, pending)) pending = 'OPEN nothing.';
+        if (!text && NAMED_DOOR.test(pending)) break;
         const { whole, rest } = sentencesIn(pending, spoken && !text);
         pending = rest;
         yield* ready(whole);
         if ((text.match(/[.!?](\s|$)/g)?.length ?? 0) >= MOST_SENTENCES) {
           pending = '';
-          break; // which also stops the model
+          break;
         }
       }
       if (!text && LOST.test(pending)) {

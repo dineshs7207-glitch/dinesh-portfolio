@@ -27,11 +27,11 @@ export const projectNamed = (text: string) => projectNames.find(([name]) => name
 
 /** What a project is about. Only means the project together with a word like "project" or "app". */
 const kinds: [kind: string, id: string][] = [
-  ['coffee|restaurant|food', 'betwen-us'],
+  ['coffee|restaurants?|food', 'betwen-us'],
   ['ai|a\\.i|workflow|work flow|immigration|visa|relocation|tax(?:es)?|global mobility|mobility|paperwork|documents?', 'vialto'],
   ['trad(?:e|es|ing)|invest(?:ment|ments|ing)?|wealth|stocks?|settlement|investors?|bank(?:ing)?|advis[oe]rs?|financ(?:e|ial)', 'betterment'],
   ['payments?|government|state|treasury', 'state-of-ny'],
-  ['medical|hospital|insurance|claims?|patients?|health', 'healthcare'],
+  ['medical|hospitals?|doctors?|insurance|claims?|patients?|health', 'healthcare'],
   ['sales?|customers?|deals?|leads|invoic(?:e|es|ing)', 'nexora'],
   ['gym|exercises?|training|health and fitness', 'balam'],
 ];

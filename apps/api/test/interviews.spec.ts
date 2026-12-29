@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { notesToSelf, stepsIn, throughDoor, answerIdOf, answerText, commandOf, interruption, wentOnAfter, respect, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows, thinking, thinkingFor, sentencesIn, guidedAnswer, notesFor, projects, stopsNow, walks, lineKey, lineOf, mend, bestHeard, openingsUsed, fitToSay, saidBefore, asksTooMuch, mayAsk, settledAnswer } from '@portfolio/profile';
+import { NAMED_DOOR, isNoPlace, sectionAsked, projectMeant, notesToSelf, stepsIn, throughDoor, answerIdOf, answerText, commandOf, interruption, wentOnAfter, respect, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows, thinking, thinkingFor, sentencesIn, guidedAnswer, notesFor, projects, stopsNow, walks, lineKey, lineOf, mend, bestHeard, openingsUsed, fitToSay, saidBefore, asksTooMuch, mayAsk, settledAnswer } from '@portfolio/profile';
 import request from 'supertest';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -175,6 +175,15 @@ describe('interviews', () => {
     expect(ai.calls).toHaveLength(0);
     ai.failAfter = 0;
     expect((await ask(id, 'Do you know Angular?', { spoken: true })).last.source).toBe('prepared');
+  });
+
+  it('opens the place the model names at once, and says so when there is none', async () => {
+    Object.assign(ai, { talksFreely: true, words: ['OP', 'EN fit', 'ness. ', 'That app was fun. '] });
+    const id = await start();
+    const opened = await ask(id, 'I would love to see the thing you made for people who sweat', { spoken: true });
+    expect(answerIdOf(opened.text)).toBe('open-balam');
+    ai.words = ['That part involved ', 'a lot of water. '];
+    expect(answerIdOf((await ask(id, 'Open the bathroom', { spoken: true })).text)).toBe('which-place');
   });
 
   it('asks to hear it again when the model can make nothing of it, and never says the code word', async () => {
@@ -459,6 +468,14 @@ describe('talking with him', () => {
     expect(answerIdOf(throughDoor('OPEN nothing', []))).toBe('which-place');
     expect(answerIdOf(throughDoor('OPEN cafe', [], true))).toBe('open-betwen-us');
     expect(answerIdOf(throughDoor('OPEN skills', [], true))).toBe('went-skills');
+    expect(NAMED_DOOR.test('OPEN')).toBe(false);
+    expect(NAMED_DOOR.test('OPEN caf')).toBe(false); // there may be more to come
+    expect(NAMED_DOOR.test('OPEN cafe. That')).toBe(true);
+    expect(isNoPlace('Open the bathroom.', 'That part involved')).toBe(true);
+    expect(isNoPlace('open the kitchen', 'OPEN cafe.')).toBe(false);
+    expect(isNoPlace('open the discussion about how you test things', 'We tested')).toBe(false);
+    expect(sectionAsked('move to where i can find your mail')).toBe('go-contact');
+    expect(projectMeant('let me look at the one for hospitals')).toBe('healthcare');
     expect(asked('open something interesting')).toBeUndefined();
     for (const made of ['The owners really loved how it felt.', 'They usually say I keep things clean.']) expect(fitToSay(made)).toBe('');
     for (const true_ of ['People still approve the hard cases.', 'I like how it turned out.', 'People can order in two taps.']) expect(fitToSay(true_)).toBe(true_);
