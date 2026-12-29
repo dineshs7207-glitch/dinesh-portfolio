@@ -1,5 +1,5 @@
 'use client';
-import { featured, projects, type Project } from '@portfolio/profile';
+import { mixed, projects, type Project } from '@portfolio/profile';
 import Image from 'next/image';
 import { GoLink } from './actions';
 import { Deck } from './Deck';
@@ -37,10 +37,14 @@ export function JobCard({ project, open, kind = 'project' }: { project: Project;
   );
 }
 
-/** Three projects as cards, and a last one that leads to all of them. */
-export function Work() {
+/** How many cards there are on the home page. The rest are behind "View all". */
+export const CARDS = 3;
+
+/** Three projects as cards, others on every visit, and a last one that leads to all of them. */
+export function Work({ seed }: { seed: number }) {
   const { project: shown, open, close, step } = useProjects();
-  const rest = projects.slice(featured.length);
+  const order = mixed(projects, seed);
+  const [featured, rest] = [order.slice(0, CARDS), order.slice(CARDS)];
   return (
     <>
       <div className="work-head">

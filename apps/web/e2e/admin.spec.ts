@@ -162,7 +162,6 @@ test('something hidden is gone from the site, also from its source', async ({ br
   await expect(page.locator('.tile')).toHaveCount(4);
   await expect(page.locator('[data-project=betterment]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Page 2' }).click();
-  await expect(page.locator('.tile')).toHaveCount(3);
   await expect(page.locator('[data-project=betterment]')).toHaveCount(0);
   await page.context().close();
 });

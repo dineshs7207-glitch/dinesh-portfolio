@@ -121,7 +121,7 @@ export function Editor() {
                 </li>
               ))}
             </ul>
-            {section === 'projects' && <p className="quiet">The first three are the cards on your home page.</p>}
+            {section === 'projects' && <p className="quiet">Your home page shows three of these, others on every visit.</p>}
           </section>
         )}
         {item && (

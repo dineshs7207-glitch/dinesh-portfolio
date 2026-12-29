@@ -396,10 +396,6 @@ export const projects: Project[] = [
   },
 ];
 
-/** On the home page. The rest are behind "View all projects". */
-export let featured: Project[];
-derive(() => (featured = projects.slice(0, 3)));
-
 export const jobs: Job[] = [
   {
     dates: 'Jan 2026 to now',

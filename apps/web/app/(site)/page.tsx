@@ -15,8 +15,9 @@ import { Strip } from '@/components/Strip';
 import { Videos } from '@/components/Videos';
 import { Websites } from '@/components/Websites';
 import { Work } from '@/components/Work';
-import { certifications, education, headlineNumbers, jobs, person, skills, websites } from '@portfolio/profile';
+import { certifications, education, jobs, mixed, numbersToShow, person, skills, websites } from '@portfolio/profile';
 import { loadContent } from '@/lib/content';
+import { newSeed } from '@/lib/seed';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
@@ -27,6 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Portfolio() {
   await loadContent();
+  const seed = newSeed();
   return (
     <div id="site">
       <div className="wrap">
@@ -54,23 +56,23 @@ export default async function Portfolio() {
             </div>
             <Hologram />
             <div className="shot glass">
-              <div className="frame"><Billboard /></div>
+              <div className="frame"><Billboard seed={seed} /></div>
             </div>
           </div>
 
           <ul className="nums glass">
-            {headlineNumbers.map(([value, label]) => (
+            {mixed(numbersToShow, seed).slice(0, 4).map(([value, label]) => (
               <li key={label}><b>{value}</b>{label}</li>
             ))}
           </ul>
 
           <section id="work">
-            <Suspense><Work /></Suspense>
+            <Suspense><Work seed={seed} /></Suspense>
           </section>
 
           {websites.length > 0 && (
             <section id="websites">
-              <Suspense><Websites /></Suspense>
+              <Suspense><Websites seed={seed} /></Suspense>
             </section>
           )}
 
@@ -131,7 +133,7 @@ export default async function Portfolio() {
 
           {/* On a phone the banners come last: at the top they would push him off the first screen. */}
           <div className="shot glass low">
-            <div className="frame"><Billboard /></div>
+            <div className="frame"><Billboard seed={seed} /></div>
           </div>
 
           <section id="contact">

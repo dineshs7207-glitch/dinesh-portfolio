@@ -385,6 +385,12 @@ export function StageProvider({ children }: { children: ReactNode }) {
           const offered = command.counted && walkFor(answerIdOf(lastSaid ?? ''));
           if (offered && offered !== 'walk-work') return false; // the second skill, not the second project
           const front = path === '/' ? cardInFront() : undefined;
+          // By number: the cards that are on the page, in the order they have on this visit.
+          const card = path === '/' && command.at !== undefined ? document.querySelectorAll<HTMLElement>('#work .deck [data-project]')[command.at]?.dataset.project : undefined;
+          if (card && card !== 'all' && card !== command.project) {
+            show({ label: '', project: card });
+            return live ? 'open this project' : true;
+          }
           const id = command.project ?? query.get('project') ?? front ?? lately.project;
           if (!id) return false; // which one? He asks.
           if (id === 'all') show({ label: '', all: true });
