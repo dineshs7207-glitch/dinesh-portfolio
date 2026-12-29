@@ -30,6 +30,6 @@ export default defineConfig({
   webServer: [
     { command: 'node e2e/fake-azure.mjs', port: 4100 },
     { command: 'node e2e/api.mjs', url: 'http://localhost:4000/api/v1/health', env: azure },
-    { command: 'npx next start', port: 3000, env: { YOUTUBE_URL: 'http://localhost:4100' } },
+    { command: 'npx next start', port: 3000, env: { YOUTUBE_URL: 'http://localhost:4100', KEEP_ORDER: '1' } },
   ],
 });

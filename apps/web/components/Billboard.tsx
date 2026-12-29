@@ -1,29 +1,27 @@
 'use client';
-import { billboard, certifications, jobs, projects, skills, type Banner } from '@portfolio/profile';
-import Image from 'next/image';
+import { billboard, certifications, jobs, skills, type Banner } from '@portfolio/profile';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { Badge } from './Badge';
 import { RightIcon } from './icons';
 import { Logo } from './Logo';
 import { origin } from './SeeCard';
 import { centre, useStage } from './Stage';
-import { pictureOf } from './Work';
+import { Showcase, showcaseMs } from './Showcase';
 
 const SHOW_MS = 6000;
 const nth = (i: number) => ({ '--i': i }) as CSSProperties;
-const FIRST = ['betwen-us', 'nexora', 'balam'];
-/** Three projects with a picture, his own first. */
-const screens = () => [...projects].sort((a, b) => Number(FIRST.includes(b.id)) - Number(FIRST.includes(a.id))).flatMap((project) => ({ id: project.id, src: pictureOf(project) })).filter(({ src }) => src).slice(0, 3);
+/** The projects stay until all of them were there. */
+const timeFor = (id: Banner['id']) => (id === 'projects' ? showcaseMs() : SHOW_MS);
 /** The strongest tools of every area, in rows that drift past. */
 const rows = () => {
   const tools = skills.flatMap(({ tools }) => [...tools].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tool]) => tool));
   return [0, 1, 2, 3].map((row) => tools.filter((_, i) => i % 4 === row));
 };
 
-function Art({ id }: { id: Banner['id'] }) {
+function Art({ id, seed, running }: { id: Banner['id']; seed: number; running: boolean }) {
   switch (id) {
     case 'projects':
-      return screens().map(({ id: project, src }, i) => <span key={project} className="screen" data-project={project} style={nth(i)}><Image src={src!} alt="" fill sizes="340px" /></span>);
+      return <Showcase seed={seed} running={running} />;
     case 'results':
       return <><span className="hand"><i />By hand, before</span><span className="hand less"><i />By hand, now</span></>;
     case 'experience':
@@ -46,7 +44,7 @@ function Art({ id }: { id: Banner['id'] }) {
 }
 
 /** The electric billboard on the home page: his work, skills and certificates, one banner after the other. */
-export function Billboard() {
+export function Billboard({ seed }: { seed: number }) {
   const { go, visit } = useStage();
   const box = useRef<HTMLDivElement>(null);
   const [{ at, before }, setAt] = useState({ at: 0, before: -1 });
@@ -75,7 +73,7 @@ export function Billboard() {
   }, [seen]);
   useEffect(() => {
     if (!running) return;
-    const timer = setTimeout(() => turnTo((at + 1) % billboard.length), SHOW_MS);
+    const timer = setTimeout(() => turnTo((at + 1) % billboard.length), timeFor(billboard[at].id));
     return () => clearTimeout(timer);
   }, [at, running]);
 
@@ -92,13 +90,13 @@ export function Billboard() {
       onFocus={(event) => event.target.matches(':focus-visible') && setHeld(true)} onBlur={() => setHeld(false)}>
       {billboard.map((banner, i) => (
         <button type="button" className="banner" key={banner.id} data-kind={banner.id} data-on={i === at} data-before={i === before} inert={i !== at} onClick={(event) => follow(event, banner)}>
-          <span className="art" aria-hidden="true"><Art id={banner.id} /></span>
+          <span className="art" aria-hidden="true"><Art id={banner.id} seed={seed} running={running && i === at} /></span>
           <span className="words"><b>{banner.big}</b><span>{banner.line}</span><em>{banner.action} <RightIcon /></em></span>
         </button>
       ))}
       <div className="ad-dots" role="group" aria-label="Banners">
         {billboard.map((banner, i) => (
-          <button type="button" key={banner.id} aria-label={banner.big} aria-current={i === at} data-running={i === at && running} style={{ animationDuration: `${SHOW_MS}ms` }} onClick={() => turnTo(i)}><i /></button>
+          <button type="button" key={banner.id} aria-label={banner.big} aria-current={i === at} data-running={i === at && running} style={{ animationDuration: `${timeFor(banner.id)}ms` }} onClick={() => turnTo(i)}><i /></button>
         ))}
       </div>
     </div>

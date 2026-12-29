@@ -1,5 +1,6 @@
 import { derive, refill } from './derive';
 import { certifications, education, jobs, projects, skills } from './facts';
+import { websites } from './websites';
 
 /** One banner in the big frame on the home page. It advertises one thing about him, and pressing it goes there. */
 export interface Banner {
@@ -17,7 +18,7 @@ const count = (n: number) => ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'
 const has = (project: string) => projects.some(({ id }) => id === project);
 export const billboard: Banner[] = [];
 derive(() => refill(billboard, [
-  { id: 'projects', big: `${count(projects.length)} projects, all here to try`, line: 'A café site, a sales app, a workout app and the finance systems.', action: 'View all projects', to: { all: true } },
+  { id: 'projects', big: `${count(projects.length)} projects, all here to try`, line: websites.length ? 'A café site, a sales app, the finance systems, and sample websites for your business.' : 'A café site, a sales app, a workout app and the finance systems.', action: 'View all projects', to: { all: true } },
   has('vialto') && { id: 'results', big: '70% less manual work', line: 'AI reads the forms at Vialto Partners. A person approves.', action: 'See how it works', to: { project: 'vialto' } },
   { id: 'experience', big: `5+ years, ${count(jobs.length).toLowerCase()} teams`, line: 'Fintech, wealth, public finance and healthcare.', action: 'See my experience', to: { section: 'experience' } },
   { id: 'skills', big: 'Front end to cloud', line: `${count(skills.length)} skill areas, each with my own rating.`, action: 'See my skills', to: { section: 'skills' } },

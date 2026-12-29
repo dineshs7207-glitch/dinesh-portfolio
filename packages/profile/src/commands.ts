@@ -16,8 +16,8 @@ export type Command =
   | { do: 'scroll'; by: number | 'on'; way?: 1 | -1; pace?: 'slow' | 'fast'; inside?: boolean; bare?: boolean }
   /** How loud he is: a step, or a share of the loudest. */
   | { do: 'volume'; by?: number; to?: number }
-  /** One project, or the one in front of the visitor. `counted`: "the second one", which could also be one of something else. */
-  | { do: 'open'; project?: string; counted?: boolean }
+  /** One project, or the one in front of the visitor. `counted`: "the second one", which could also be one of something else. `at`: which one it was by number, as the cards on the home page have an order of their own. */
+  | { do: 'open'; project?: string; counted?: boolean; at?: number }
   /** The next part of the page, or the one before. */
   | { do: 'section'; way: 1 | -1 }
   | { do: 'press'; what: string }
@@ -64,7 +64,7 @@ const COUNT = ['first|1st|number one|number 1|1', 'second|2nd|number two|number 
 function countedOf(plain: string): Command | undefined {
   const [, before, after] = plain.match(/^(?:(?:go to|take me to|move to|jump to|open|show me|show|see|view|visit|select|choose|pick|click on|click) )?(?:the |your )?(?:([a-z0-9 ]+?) (?:one|project|card)|project ([a-z0-9 ]+?))$/) ?? [];
   const at = COUNT.findIndex((ways) => ways.split('|').includes(before ?? after));
-  if (projects[at]) return { do: 'open', project: projects[at].id, counted: !/project/.test(plain) || undefined };
+  if (projects[at]) return { do: 'open', project: projects[at].id, counted: !/project/.test(plain) || undefined, at };
   if (/^(?:very last|final)$/.test(before ?? '')) return { do: 'open', project: projects.at(-1)!.id };
 }
 

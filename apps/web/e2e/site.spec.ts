@@ -877,7 +877,7 @@ test('the voice runs the whole portfolio, and the call goes on from page to page
   await expect(page).toHaveURL('/projects', { timeout: 15_000 });
   await expect(page.locator('.tile')).toHaveCount(4);
   await say('next page');
-  await expect(page.locator('.tile')).toHaveCount(3);
+  await expect(page.locator('.tile').first()).toHaveAttribute('data-project', projects[4].id);
   await expect(page.locator('.buddy')).toBeVisible();
   await say('open the workout app');
   await expect(page).toHaveURL('/projects?project=balam', { timeout: 15_000 });
@@ -929,8 +929,9 @@ test('all projects open in the same tab, can be filtered, and lead back', async 
   await expect(tiles).toHaveCount(4);
   const first = await tiles.first().getAttribute('data-project');
   await page.getByRole('button', { name: 'Next page' }).click();
-  await expect(tiles).toHaveCount(3);
-  expect(await tiles.first().getAttribute('data-project')).not.toBe(first);
+  await expect(tiles.first()).not.toHaveAttribute('data-project', first!);
+  await page.getByRole('button', { name: 'Page 3' }).click();
+  await expect(tiles).toHaveCount((projects.length + websites.length) % 4 || 4);
   await expect(page.getByRole('button', { name: 'Next page' })).toBeDisabled();
   // Another filter starts at its first page.
   await page.getByRole('button', { name: /^My own/ }).click();
@@ -938,6 +939,31 @@ test('all projects open in the same tab, can be filtered, and lead back', async 
   await expect(page.getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
   await page.getByRole('link', { name: 'Back to portfolio' }).click();
   await expect(page).toHaveURL(/:3000\/(#work)?$/);
+});
+
+test('the sample websites are a group on the page with everything', async ({ page }) => {
+  await page.route('https://samples.dineshrevanths.tech/**', (route) => route.fulfill({ contentType: 'text/html', body: '<h1>A sample</h1>' }));
+  await page.goto('/');
+  await page.getByRole('link', { name: 'View all websites' }).click();
+  await expect(page).toHaveURL('/projects?show=websites');
+  await expect(page.getByRole('button', { name: 'Websites', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.tile')).toHaveCount(websites.length);
+  await page.getByRole('button', { name: `Open website: ${websites[0].title}` }).click();
+  await expect(page).toHaveURL(`/projects?website=${websites[0].id}`);
+  await expect(page.getByRole('dialog').getByRole('link', { name: 'I want one like this' })).toBeAttached();
+  await page.getByLabel('Close project').click();
+  await expect(page.locator('.tile')).toHaveCount(websites.length);
+});
+
+test('the billboard shows every project and sample website, three at a time', async ({ page }) => {
+  await page.goto('/');
+  const sign = page.locator('.billboard:visible');
+  await sign.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const seen = new Set<string>();
+  await expect.poll(async () => {
+    for (const id of await sign.locator('.screen[data-turn=now]').evaluateAll((all) => all.map((one) => (one as HTMLElement).dataset.id!))) seen.add(id);
+    return seen.size;
+  }, { timeout: 20_000, intervals: [500] }).toBe(projects.length + websites.length);
 });
 
 test('his own apps run inside the page, and he can show them', async ({ page, isMobile }) => {
@@ -962,7 +988,7 @@ test('the billboard turns by itself and by its dots, and every banner leads some
   const settle = () => sign.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await settle();
   await expect(banner).toContainText('Seven projects');
-  await expect(banner).toContainText('70% less manual work', { timeout: 12_000 });
+  await expect(banner).toContainText('70% less manual work', { timeout: 20_000 });
   for (const [name, address] of [['Certified on three clouds', /see=azure/], ['5+ years, four teams', /:3000\/(#experience)?$/], ['Zero downtime', /project=state-of-ny/], ['Seven projects, all here to try', /\/projects$/]] as const) {
     await settle();
     await page.getByRole('group', { name: 'Banners' }).getByRole('button', { name }).click();
