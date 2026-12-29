@@ -7,7 +7,7 @@ import { fresh, inTurn } from './fresh';
 import { player } from './player';
 import { brake, isGliding } from './scroller';
 import { voiceOf } from './voice';
-import { BLOCKED, closeMic, createRecognition, hearingWent, joined, NO_SPEECH, openMic, settled, startHearing, transcript, type Recognition } from './recognition';
+import { BLOCKED, changeEars, closeMic, createRecognition, hearingWent, hearsItself, joined, NO_SPEECH, openMic, prepareToListen, settled, startHearing, transcript, type Recognition } from './recognition';
 
 export type CallStatus = 'idle' | 'calling' | 'listening' | 'thinking' | 'speaking' | 'paused' | 'ended';
 
@@ -98,8 +98,8 @@ async function readFor(ms: number, held: () => boolean) {
 const QUIET = { first: 6, second: 13, pause: 20 };
 /** Long enough to read a line he can't be heard saying. */
 const reading = (text: string) => 1500 + text.length * 45;
-/** Only a computer can listen while it plays his voice: phones give the sound to one or the other. */
-const canOverhear = () => matchMedia('(pointer: fine)').matches;
+/** By themselves, only computers listen while they play his voice: phones give the sound to one or the other. Our own ears can do both. */
+const canOverhear = () => hearsItself() || matchMedia('(pointer: fine)').matches;
 
 /** An advert is playing. */
 const watching = () => document.querySelector<HTMLVideoElement>('.gallery video')?.paused === false;
@@ -108,6 +108,7 @@ class CallProblem extends Error {}
 
 /** Shows the browser's permission question while it rings. A phone then lets go of the microphone again, or his voice would sound thin. */
 async function allowMicrophone() {
+  if (!(await prepareToListen())) throw new CallProblem(NO_SPEECH);
   if (!navigator.mediaDevices?.getUserMedia) return;
   try {
     if (canOverhear()) return await openMic();
@@ -266,7 +267,7 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
     const recognition = ear.current;
     ear.current = null; // drops anything half said
     recognition?.abort();
-    closeMic();
+    closeMic(true);
   }, []);
   /** Pauses the call: he stops where he is, and the microphone is off. */
   const hold = useCallback(() => {
@@ -317,7 +318,6 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
 
   const start = useCallback(async () => {
     setProblem('');
-    if (!createRecognition(false)) return setProblem(NO_SPEECH);
     hangUp('idle');
     interrupt();
     const id = run.current;
@@ -518,7 +518,13 @@ export function useCall(ask: Ask, interrupt: () => void, guide: Guide, obey: (te
           question ||= await listen();
           failures = 0;
         } catch (error) {
-          if (error instanceof CallProblem || ++failures === 3) throw error;
+          if (error instanceof CallProblem) throw error;
+          if (++failures === 3) throw error;
+          // Whoever was listening can't: the other one may.
+          if (/network|service|language|capture/.test((error as Error).message)) {
+            await changeEars();
+            if (canOverhear()) await openMic().catch(() => undefined);
+          }
         }
         if (!live()) return;
         if (!question) {

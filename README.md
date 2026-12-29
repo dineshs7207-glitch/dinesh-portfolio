@@ -7,6 +7,15 @@ The home page is his portfolio. His picture beside his name leads to a room (`/t
 - **Expressions:** a funny, tough or unrelated question turns him into his comic self for a moment before he answers. The words that trigger each one are in `packages/profile/src/moods.ts`, the drawings in `apps/web/public/comic`.
 - **The billboard:** the big frame on the home page advertises his projects, results, experience, skills, certificates and degrees, one banner at a time (`packages/profile/src/billboard.ts`).
 - **Projects:** three are on the home page, and "View all projects" opens `/projects` with all of them, in the same tab. Each opens as a write-up beside something to use: Betwēn Us is the live website, Nexora and Balam run inside the page (`apps/web/public/apps`), and the employer projects are small demos with made-up data. Ask him to show one working and he runs it himself, explaining each step (`packages/profile/src/tours.ts`).
+- **Another selection on every visit:** the home page mixes the project cards, the sample websites, the screens in the billboard and the big numbers (`packages/profile/src/mixed.ts`). `KEEP_ORDER=1` keeps them in order, for the tests.
+- **Websites:** sample sites by type of business, for clients who want one in the same format. They look and open like the projects, but are kept apart from them (`packages/profile/src/websites.ts`), because the businesses are made up. They are also a group on the page with all projects. Add more in the admin under Websites. The sites themselves are at samples.dineshrevanths.tech, and must allow being shown inside this one.
+- **Videos:** the newest are on the home page, and `/videos` has all videos and shorts of his YouTube channel, laid out like YouTube. They play on the page. The list comes from the channel's public feed, read again at most every 10 minutes (`apps/web/lib/videos.ts`), so a new video appears by itself. No key is needed. The channel and the list used when YouTube is away are in `packages/profile/src/videos.ts`.
+- **Pages:** `/projects` and `/videos` are split into numbered pages (`Pager.tsx`), with more on each page as the list grows.
+- **Business card:** at the end of the home page. It can be dragged, thrown and turned over, and the code beside it opens his LinkedIn.
+- **Ways to reach him:** email, LinkedIn, X, GitHub, YouTube and Instagram. The addresses are in `packages/profile/src/facts.ts`, and can be changed in the admin.
+- **Booking a meeting:** put the address of a booking page, such as a Google Calendar appointment schedule, under Portfolio, Intro, Booking link in the admin. A "Book a meeting" button then appears in the contact section. A Google Calendar page opens over the site, and the booking lands in that calendar. Any other page opens in a new tab (`lib/booking.ts`). Without an address there is no button.
+- **Hologram:** his photo in points of light, with a clear band across his eyes and his projects drifting past (`Hologram.tsx`, picture `public/channel/me.webp`). It follows the banners, the mouse, a finger and the scrolling.
+- **From page to page:** a dial counts to 100 and the visitor flies through it (`apps/web/lib/travel.ts`). It takes about a second, waits for a slow page, and is left out for people who asked their device for less motion.
 - **Ads and screenshots:** every project has a row of screenshots like an app store, with its ad playing first if it has one. Files are in `apps/web/public/ads` and `apps/web/public/shots`. With the site running, `node scripts/shots.mjs` in `apps/web` takes the screenshots again.
 - **The robot:** drag it anywhere, press it, then Start. It has nearly forty moves, mixed differently every time (`apps/web/lib/puppet.ts`), and reacts to his answers. It plays hide and seek behind the cards until Stop (`apps/web/components/Buddy.tsx`).
 - **The end is the beginning:** scroll past the end and the page starts again.
@@ -42,7 +51,7 @@ browser -> Next.js (web) -> NestJS (api) -> Ollama and the voice, or Azure OpenA
 At `/adminlogin`, for the owner only. It has its own look and shares no styles with the portfolio.
 
 - **First time:** the API writes a setup code to its log while nobody owns the admin. Type it in once and choose a passcode. Then add Face ID or a fingerprint under Security.
-- **Portfolio:** intro, projects, experience, education, certificates and skills. "Put it live" changes the site, the visitor bot and its spoken lines at once. Every save is a version to go back to. Filmed answers and the resume file don't change.
+- **Portfolio:** intro, projects, websites, experience, education, certificates and skills. "Put it live" changes the site, the visitor bot and its spoken lines at once. Every save is a version to go back to. Filmed answers and the resume file don't change.
 - **Visitors:** who is here now, where from, for how long, what they opened, and personal links (`/?to=acme-recruiter`). No cookies, and no addresses are stored. Robots and the signed-in owner aren't counted.
 - **Guarding it:** the passcode is kept as a scrypt hash and sessions as hashes. Five wrong tries lock an address out for 15 minutes. Changes are only accepted from the site itself.
 - **Passcode forgotten:** delete the row in the `owner` table and restart the API. It writes a new setup code to its log.
@@ -139,11 +148,12 @@ npm run build && npm run test:e2e
 - **Free AI on our own server:** `deploy/ai.yml` runs an open model (Ollama) and his own voice (`deploy/voice.py`) beside the site. Without an Azure key he uses them, says each sentence as soon as it is ready, and leaves out any number or amount that is not in his facts. `scripts/talk-check.mjs` compares models.
 - **Cost guards:** 20 requests per visitor per 10 minutes, and 500 AI answers a day. After that, or if Azure or Redis fails, visitors get prepared answers.
 - **Privacy:** questions and answers are stored without names or addresses, and deleted after 30 days (`RETENTION_DAYS`). Visits are kept for 400 days (`VISIT_DAYS`), with a rough place but no address.
+- **Listening in every browser:** Chrome and Edge turn speech into words themselves. Safari goes deaf once the page has played a sound, and Firefox can't do it at all, so there the page records the microphone (`apps/web/lib/microphone.ts`) and our own server finds the words (`deploy/voice.py`; model: [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) by NVIDIA, CC BY 4.0). The sound is not kept and goes nowhere else.
 - **Proxy:** in production, put one HTTPS proxy in front of `web` that sets `X-Forwarded-For`. Browsers only allow the microphone on HTTPS.
 - **His voice** comes from the films in `apps/web/public/films`, named after the entries in `packages/profile/src/answers.json`. Some answers reuse a sentence cut out of a film (`packages/profile/src/lines.ts`). On a call, an answer that was never filmed is said in a voice our own server learnt from the sound of his films (`deploy/voice.py`; model: [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai, CC BY 4.0), with his mouth moving to it: `lib/lips.ts` finds the pieces of `films/talking.mp4` where his mouth opens and closes the way those sounds need. `scripts/voice-check.py` measures how much the voice is like him.
 - **His films** play at 48 frames a second. Give a new 24-frame film its extra frames with `scripts/smooth-film.sh` before adding it.
 - **A project opens** in a ring of light and sparks that grows out of his picture on a call, or from where you tapped (`lib/conjure.ts`).
-- **Dictation and listening on a call** use the visitor's browser, best in Chrome and Edge. Some browsers send the sound to their maker to turn it into text. Typing works everywhere.
+- **Dictation and listening on a call** use Chrome's or Edge's own speech recognition, which sends the sound to its maker. Every other browser uses our own server (see above). Typing works everywhere.
 - **`apps/web/public/resume.pdf`** is public. The phone number was left out of it on purpose.
 
 ## Project guide: start here to work on it
@@ -184,10 +194,10 @@ A portfolio you can talk to. Visitors read about Dinesh's work, or call an AI ve
 | Short or missing answers on access control | The subject was only known by some of its names | `answers.ts` knows RBAC, roles, JWT and permissions; explanations run to 4 to 6 sentences |
 | Slow answers | Too many processor threads for a small server | Two threads for the model and two for the voice |
 
-### Where it stands (26 December 2026)
+### Where it stands (29 December 2026)
 
-- **Working:** the site, projects and demos, voice control, live calls with the free model, his own voice and matching lips.
-- **Known limits:** phones cannot listen while he talks. On your own computer he gives prepared answers unless a model is connected. A small model can still get a detail wrong. Speech recognition depends on the visitor's browser.
+- **Working:** the site, projects and demos, voice control, live calls with the free model, his own voice and matching lips, his YouTube videos, the business card, the hologram and the dial between pages.
+- **Known limits:** in Chrome on Android, phones cannot listen while he talks. On your own computer he gives prepared answers unless a model is connected. A small model can still get a detail wrong. Listening in Safari, on iPhones and in Firefox was tested only with a stand-in for those browsers.
 - **Not fixed yet:** on Windows, `scripts/local.mjs` can think port 3000 is free when it isn't. Stop the running copy before starting another.
 - **Still to check by ear:** a call with a real microphone and speakers, and different accents. Automatic tests feed in the words as text.
 

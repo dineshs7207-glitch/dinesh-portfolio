@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BLOCKED, createRecognition, NO_SPEECH, transcript, type Recognition } from './recognition';
+import { BLOCKED, createRecognition, NO_SPEECH, prepareToListen, transcript, type Recognition } from './recognition';
 
 interface Handlers {
   /** Everything heard since the microphone was turned on. */
@@ -17,7 +17,9 @@ export function useDictation(handlers: Handlers) {
     latest.current = handlers;
   });
 
+  const turn = useRef(0);
   const stop = useCallback(() => {
+    turn.current++;
     const recognition = active.current;
     active.current = null;
     setListening(false);
@@ -25,9 +27,16 @@ export function useDictation(handlers: Handlers) {
   }, []);
   useEffect(() => stop, [stop]);
 
-  const start = useCallback(() => {
+  const start = useCallback(async () => {
+    const mine = ++turn.current;
+    setListening(true);
+    await prepareToListen();
+    if (mine !== turn.current) return; // turned off again meanwhile
     const recognition = createRecognition(true);
-    if (!recognition) return latest.current.onProblem(NO_SPEECH);
+    if (!recognition) {
+      setListening(false);
+      return latest.current.onProblem(NO_SPEECH);
+    }
     recognition.onresult = ({ results }) => {
       if (active.current === recognition) latest.current.onText(transcript(results));
     };
@@ -41,7 +50,6 @@ export function useDictation(handlers: Handlers) {
       setListening(false);
     };
     active.current = recognition;
-    setListening(true);
     recognition.start();
   }, []);
 

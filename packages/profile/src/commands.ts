@@ -1,9 +1,10 @@
+import { projects } from './facts';
 import { mend } from './mend';
 import { projectMeant, projectNamed } from './names';
 
 /** Instructions that he carries out himself, by voice or typed. */
 export type Command =
-  | { do: 'back' | 'next' | 'previous' | 'home' | 'top' | 'bottom' | 'talk' | 'resume' | 'continue' | 'stop' | 'projects-all' | 'shots' | 'ad' }
+  | { do: 'back' | 'next' | 'previous' | 'home' | 'top' | 'bottom' | 'talk' | 'resume' | 'continue' | 'stop' | 'projects-all' | 'shots' | 'ad' | 'videos' | 'play-video' | 'channel' }
   | { do: 'call' | 'hang-up' | 'mute' | 'unmute' | 'hold' | 'bigger' | 'smaller' | 'clear' | 'robot' | 'robot-stop' }
   /** To what he has just been talking about. */
   | { do: 'there' }
@@ -15,19 +16,24 @@ export type Command =
   | { do: 'scroll'; by: number | 'on'; way?: 1 | -1; pace?: 'slow' | 'fast'; inside?: boolean; bare?: boolean }
   /** How loud he is: a step, or a share of the loudest. */
   | { do: 'volume'; by?: number; to?: number }
-  /** One project, or the one in front of the visitor. */
-  | { do: 'open'; project?: string }
+  /** One project, or the one in front of the visitor. `counted`: "the second one", which could also be one of something else. `at`: which one it was by number, as the cards on the home page have an order of their own. */
+  | { do: 'open'; project?: string; counted?: boolean; at?: number }
+  /** The next part of the page, or the one before. */
+  | { do: 'section'; way: 1 | -1 }
   | { do: 'press'; what: string }
   | { do: 'amount'; value: number };
 
-type Name = Exclude<Command['do'], 'volume' | 'press' | 'amount' | 'scroll' | 'open'>;
+type Name = Exclude<Command['do'], 'volume' | 'press' | 'amount' | 'scroll' | 'open' | 'section'>;
 
 const commands: [RegExp, Name][] = [
-  [/^((go|take me|come|move) )?back( (one|a) (step|page))?$|^((go|take me|come|move) )?(back )?to (the |my )?(previous|last|earlier) (page|screen|place)$|^(close|exit|leave)( (it|this|that|(the|this) [\w ]+))?$|^((go|take me|come) )?back to (all )?(the |your )?(projects|list)$|^(go|take me) back (to )?where (i|we) (was|were)$/, 'back'],
-  [/^((go|take me|move|jump|skip) (on |ahead )?to |move on to |show me |show |open |see |view )?(the )?(next|skip)( one| project| skill| page| card| step| job| certificate| screen ?shot| picture| photo| image)?( one)?$|^skip (it|this|that)( (one|project))?$|^move on$|^((go|take me|move) (on )?to |show me |show |open |see |view )?(another|a different|the other)( one| project)$/, 'next'],
+  [/^((open|visit|go to|take me to|bring me to|show|see|view)( me)? )?(the |your |his )?(you ?tube )?channel( on you ?tube)?$|^subscribe( (to )?(you|(the |your |his )?(you ?tube )?channel))?$|^(open|go to|take me to) you ?tube$/, 'channel'],
+  [/^((open|show|see|view|watch|browse|go to|take me to|bring me to|move to|visit)( me)? )?(all )?(of )?(the |your |his |my )?((you ?tube )?(videos|shorts)|you ?tube)( (page|section|tab|window))?$/, 'videos'],
+  [/^(play|start|watch|put on|open|show|see)( me)? (the |your |a |an |one of your |any )?((latest|newest|last|first|new|recent|most recent) (you ?tube )?(videos?|shorts?)|(you ?tube|short) videos?|shorts?)$|^(play|start|watch|put on)( me)? (a |any |some |one of your |your )(you ?tube )?videos?$/, 'play-video'],
+  [/^((go|take me|come|move) )?back( (one|a) (step|page))?$|^((go|take me|come|move) )?(back )?to (the |my )?(previous|last|earlier) (page|screen|place)$|^(close|exit|leave)( (it|this|that|(the|this) [\w ]+))?$|^((go|take me|come) )?back to (all )?(the |your )?(projects|list)$|^(go|take me|bring me|get me) back (to )?where (i|we) (was|were)( before)?$|^(undo|undo that|reverse)$/, 'back'],
+  [/^((go|take me|move|jump|skip) (on |ahead )?to |move on to |show me |show |open |see |view )?(the )?(next|skip)( one| project| skill| page| card| step| job| certificate| screen ?shot| picture| photo| image| video| short)?( one)?$|^skip (it|this|that)( (one|project))?$|^move on$|^((go|take me|move) (on )?to |show me |show |open |see |view )?(another|a different|the other)( one| project)$|^(show me|show|open|see|view) (another|something else)$/, 'next'],
   [/^(play|start|open|show|see|view|watch|put on)( me)? (the |its |this |your )?(promo |product |launch |app |project )?(ads?|advert|advertisement|commercial|trailer|promo|promo video|video ad|preview video|video|film)( (of|for|from) (this|it|this project|this app|the app))?$/, 'ad'],
   [/^((open|show|see|view|go to|take me to)( me)? )?(the |its |some |all the )?(screen ?shots?|pictures|photos|images)( (of|from) (this|it|this project|the app))?$/, 'shots'],
-  [/^((go|take me|move) (back )?to |show me |show |open )?(the )?(previous|last|earlier)( one| project| skill| page| card| step| job| screen ?shot| picture| photo| image)$|^((go|take me|move) (back )?to |show me |show |open )?the (one|project) before( (this|that|it)( one)?)?$/, 'previous'],
+  [/^((go|take me|move) (back )?to |show me |show |open )?(the )?(previous|last|earlier)( one| project| skill| page| card| step| job| screen ?shot| picture| photo| image| video| short)$|^((go|take me|move) (back )?to |show me |show |open )?the (one|project) before( (this|that|it)( one)?)?$/, 'previous'],
   [/^((go|scroll|take me|move|jump) )?(all the way )?(down )?(to the )?(very )?(bottom|end)( of (the|this) page)?$|^(go|scroll|take me|move) (all the way|right) down$/, 'bottom'],
   [/^((go|take me|scroll|move|jump) )?(all the way )?(back )?(up )?to the (very )?(start|beginning|top)( of (the|this) page)?$|^(go|scroll|take me|move) (all the way|right|back) up$/, 'top'],
   [/^((go|take me) )?(back )?to the (sofa|room|chat)$|^(open|show|view|see|(go|take me) to)( me)? (the )?(sofa|room|chat)( room| page)?$/, 'talk'],
@@ -51,7 +57,16 @@ const commands: [RegExp, Name][] = [
 ];
 
 const SEE_ALL = /^(?:(?:view|show|see|open|display|browse|list|go to|take me to|bring me to|move to|navigate to|let me see)(?: me)? )?(?:the |your |his )?(?:(?:all|more|other|others|rest|remaining|full list)(?: of)?)(?: (?:the|your|his|these|those))?(?: other| more| remaining)?( projects?)?(?: page| window| list)?$/;
-const PROJECTS_PAGE = /^(?:open|show(?: me)?|go to|take me to) (?:the |your )?(?:projects (?:page|window)|other projects)$/;
+const PROJECTS_PAGE = /^(?:open|show(?: me)?|go to|take me to) (?:the |your )?(?:projects (?:page|window)|other projects)$|^(?:what (?:other|more) (?:projects|things|apps)|what else) (?:have you|did you|do you have|you have)(?: (?:built|build|made|make|done|do|worked on))?$/;
+const SECTION = /^(?:(?:(?:go|take me|bring me|move|jump|scroll|skip|navigate)(?: on| down| up| back| ahead)?(?: to)? |show me |show |open |see |view )?(?:the )?(?:(next|following)|(previous|last|earlier|above)) (?:section|part|block|heading)|(?:go to |show me |see )?(?:the )?(?:section|part) (?:(?:after|below)|(before|above))(?: (?:this|that|it)(?: one)?)?|(?:show me |see )?what(?:'s| is|s) (?:(?:below|after|under|beneath)|(above|before))(?: (?:this|that|it|here|there))?)$/;
+const COUNT = ['first|1st|number one|number 1|1', 'second|2nd|number two|number 2|2', 'third|3rd|number three|number 3|3', 'fourth|4th|number four|number 4|4', 'fifth|5th|number five|number 5|5', 'sixth|6th|number six|number 6|6', 'seventh|7th|number seven|number 7|7'];
+/** "Open the second project", "the third one", "project number two". */
+function countedOf(plain: string): Command | undefined {
+  const [, before, after] = plain.match(/^(?:(?:go to|take me to|move to|jump to|open|show me|show|see|view|visit|select|choose|pick|click on|click) )?(?:the |your )?(?:([a-z0-9 ]+?) (?:one|project|card)|project ([a-z0-9 ]+?))$/) ?? [];
+  const at = COUNT.findIndex((ways) => ways.split('|').includes(before ?? after));
+  if (projects[at]) return { do: 'open', project: projects[at].id, counted: !/project/.test(plain) || undefined, at };
+  if (/^(?:very last|final)$/.test(before ?? '')) return { do: 'open', project: projects.at(-1)!.id };
+}
 
 /** "Oh stop here", "wait wait", "please wait here for a second". Said in every way people say it, and nothing else. */
 const STOP = /^(?:(?:oh|ok|okay|no|hey|just|now|um|uh|yeah|yes|and|so|but|please|dinesh|right|actually)\s+)*(?:stop|wait|hold up|hold|pause|freeze|halt|enough|that's enough|that's it|quiet|be quiet|shut up|stay|hang on|one (?:second|moment|minute|sec)|just a (?:second|moment|minute|sec)|right (?:here|there)|(?:i want to|let me) (?:see|read|look at) (?:this|that))\b(?:\s+(?:stop|wait|hold|pause|stay|the scroll|it|this|that|there|here|right|now|please|on|a|one|for|just|second|sec|minute|moment|bit|while|little|scrolling|moving|the|page|tour|demo|explanation|talking|explaining|with|me|let|see|read|look|at|oh|no|ok|okay|yes|yeah|i|want|to|is|dinesh|thanks))*$/;
@@ -112,6 +127,10 @@ function exactly(text: string): Command | undefined {
   const inside = plain.match(/^scroll (?:the |this |inside the |in the )?(?:app|demo|application)( up| down)?$/);
   if (inside) return { do: 'scroll', by: 0.75, way: inside[1] === ' up' ? -1 : 1, inside: true };
   if (/^(view|show|see)( me)? (all|more)$/.test(plain) || PROJECTS_PAGE.test(plain) || SEE_ALL.exec(plain)?.[1]) return { do: 'projects-all' };
+  const section = plain.match(SECTION);
+  if (section) return { do: 'section', way: section[2] || section[3] || section[4] ? -1 : 1 };
+  const counted = countedOf(plain);
+  if (counted) return counted;
   const name = commands.find(([pattern]) => pattern.test(plain))?.[1];
   if (name && name !== 'nod') return { do: name } as Command;
   const scroll = scrollOf(plain);
@@ -153,7 +172,17 @@ export function orderIn(said: string): { command: Command; words: string } | und
     if (last && last.do !== 'nod') return { command: last, words: end };
   }
   const project = instead && !/\b(don't|do not|never|what|how|why|did|tell|explain)\b/i.test(text) && exactly(`open the ${instead[1].replace(/^the /i, '')}`);
-  if (project && project.do === 'open' && project.project) return { command: project, words: text };
+  if (project && ((project.do === 'open' && project.project) || project.do === 'next')) return { command: project, words: text };
+}
+/**
+ * "Open the café and scroll down": the first thing, and then something to do there. Undefined when only the last part
+ * counts ("close this and open the fitness app"), or when it is one thing.
+ */
+export function stepsIn(said: string): [string, string] | undefined {
+  const [, first, then] = said.match(/^(.+?)[, ]+(?:and then|then|after that|and)[, ]+(.+)$/i) ?? [];
+  if (!first || NOT_AN_ORDER.test(first)) return;
+  const there = commandOf(then)?.do;
+  if (there && /^(scroll|bottom|top|shots|ad)$/.test(there) && /^(open|next|previous|section|home|projects-all)$/.test(commandOf(first)?.do ?? '')) return [first, then];
 }
 export const commandOf = (text: string) => orderIn(text)?.command;
 

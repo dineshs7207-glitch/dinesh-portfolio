@@ -78,7 +78,7 @@ export function Shots({ project, active }: { project: Project; active: boolean }
     const turn = ({ key, target }: KeyboardEvent) => {
       if (target instanceof HTMLVideoElement) return; // the arrows wind the film
       const step = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0;
-      if (step) setOpen(Math.min(count - 1, Math.max(0, open + step)));
+      if (step) go(Math.min(count - 1, Math.max(0, open + step)));
     };
     window.addEventListener('keydown', turn);
     return () => window.removeEventListener('keydown', turn);
@@ -90,8 +90,17 @@ export function Shots({ project, active }: { project: Project; active: boolean }
   };
   // A swipe in the large view moves the count along with it.
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const swiping = useRef(false);
+  const swipes = () => void (swiping.current = true);
+  /** The buttons and arrow keys. A slide that stutters on the way there is no swipe back. */
+  const go = (to: number) => {
+    swiping.current = false;
+    clearTimeout(settle.current);
+    setOpen(to);
+  };
   const onScroll = () => {
     clearTimeout(settle.current);
+    if (!swiping.current) return;
     settle.current = setTimeout(() => {
       const list = large.current;
       if (!list) return;
@@ -132,11 +141,11 @@ export function Shots({ project, active }: { project: Project; active: boolean }
       <Layer open={active && open !== null} onClose={() => setOpen(null)} from={from} label={`Screenshots of ${project.company}`} className="gallery">
         <header>
           <span>{at + 1} of {count}</span>
-          <button type="button" className="round" aria-label="Previous screenshot" disabled={at === 0} onClick={() => setOpen(at - 1)}><LeftIcon /></button>
-          <button type="button" className="round" aria-label="Next screenshot" disabled={at === count - 1} onClick={() => setOpen(at + 1)}><RightIcon /></button>
+          <button type="button" className="round" aria-label="Previous screenshot" disabled={at === 0} onClick={() => go(at - 1)}><LeftIcon /></button>
+          <button type="button" className="round" aria-label="Next screenshot" disabled={at === count - 1} onClick={() => go(at + 1)}><RightIcon /></button>
           <button type="button" className="round" aria-label="Close screenshots" onClick={() => setOpen(null)}><CloseIcon /></button>
         </header>
-        <ul ref={large} data-look={id} onScroll={onScroll}>
+        <ul ref={large} data-look={id} onScroll={onScroll} onPointerDown={swipes} onWheel={swipes}>
           {ad && <li className="ad-film" style={{ '--ratio': ad.width / ad.height } as CSSProperties}><Film ad={ad} on={at === 0 && open !== null} quiet={call.live} /></li>}
           {shots.map((shot) => <li key={shot.src} data-phone={!!shot.phone}><div className="shot-card"><Card shot={shot} sizes="(max-width: 860px) 92vw, 1000px" /></div></li>)}
         </ul>

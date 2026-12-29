@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import script from '../../../packages/profile/src/answers.json';
-import { projects } from '@portfolio/profile';
+import { projects, websites } from '@portfolio/profile';
 
 /** Stand-ins for the browser's speech features, which need a real microphone and speaker. `hear` is what the visitor says next, `interrupt` what they say over him. */
 async function fakeSpeech(page: Page) {
@@ -332,6 +332,88 @@ test('a blocked microphone ends the call with a reason', async ({ page }) => {
   await expect(box(page)).toBeVisible();
 });
 
+/** Any browser but Chrome and Edge: our own server finds the words. `words` is what the visitor says. */
+async function ownEars(page: Page, words: string[]) {
+  // Somebody who speaks for a second, and is quiet for three.
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const context = new AudioContext();
+      const [tone, gate, out] = [context.createOscillator(), context.createGain(), context.createMediaStreamDestination()];
+      gate.gain.value = 0;
+      for (let i = 0; i < 40; i++) gate.gain.setValueAtTime(0.3, i * 4 + 1).setValueAtTime(0, i * 4 + 2);
+      tone.connect(gate).connect(out);
+      tone.start();
+      return out.stream;
+    };
+  });
+  const sizes: number[] = [];
+  await page.route('**/api/interviews/hearing', async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { ready: true } });
+    sizes.push(route.request().postDataBuffer()?.length ?? 0);
+    const listening = await page.locator('.state, .mic').first().textContent().catch(() => '');
+    await route.fulfill({ json: { text: listening?.includes('Speaking') ? '' : (words.shift() ?? '') } });
+  });
+  return sizes;
+}
+
+/** Until it is the visitor's turn. A phone has no button to cut him short. */
+async function letHimSpeak(page: Page) {
+  const skip = page.locator('#call').getByRole('button', { name: 'Jump in' });
+  await expect(page.locator('#call .state')).toContainText(/Speaking|Listening/, { timeout: 20_000 });
+  if (await skip.isVisible()) await skip.click();
+  await expect(page.locator('#call .state')).toContainText('Listening', { timeout: 40_000 });
+}
+
+test('where the browser is deaf after his first words, as Safari is, he still hears the visitor', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.used = 0;
+    w.webkitSpeechRecognition = w.SpeechRecognition = class { start() { w.used++; } abort() {} }; // starts, and never says a word
+  });
+  test.setTimeout(90_000);
+  const sizes = await ownEars(page, ['Open the café project.']);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Call me now' }).click();
+  await letHimSpeak(page);
+  await expect(page).toHaveURL(/project=betwen-us/, { timeout: 20_000 });
+  expect(sizes[0]).toBeGreaterThan(3000);
+  expect(sizes[0] % 2).toBe(0);
+  expect(await page.evaluate(() => (window as any).used)).toBe(0);
+  await page.getByRole('button', { name: 'End call' }).first().click();
+});
+
+test('without any speech recognition the microphone still types', async ({ page }) => {
+  await page.addInitScript(() => { const w = window as any; w.webkitSpeechRecognition = w.SpeechRecognition = undefined; });
+  await ownEars(page, ['What do you work on?']);
+  await page.goto('/talk');
+  await page.getByRole('button', { name: 'Speak instead of typing' }).click();
+  await expect(box(page)).toHaveValue(/What do you work on\?/, { timeout: 15_000 });
+});
+
+test('by voice he goes from part to part of the page, and does two things at once', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Call me now' }).click();
+  const inView = (id: string) => expect.poll(() => page.locator(`#${id}`).evaluate((part) => Math.abs(part.getBoundingClientRect().top) < window.innerHeight * 0.4), { timeout: 15_000 }).toBe(true);
+  /** Each time once he has answered the last one. */
+  const say = async (words: string) => {
+    await letHimSpeak(page);
+    await willHear(page, words);
+    await expect(page.locator('#call .caption')).toContainText(words);
+  };
+  await say('go to your experience');
+  await inView('experience');
+  await say('next section');
+  await inView('skills');
+  await say('go to your work');
+  await inView('work');
+  await say('next section');
+  await inView('websites');
+  await say('open project number two and scroll down');
+  await expect(page).toHaveURL(new RegExp(`project=${projects[1].id}`), { timeout: 20_000 });
+  await expect.poll(() => page.evaluate(() => document.querySelector('.layer[data-open=true] .readme')?.scrollTop ?? 0), { timeout: 15_000 }).toBeGreaterThan(40);
+});
+
 test('the call follows the visitor into the portfolio, and can be moved, resized and answered again', async ({ page }) => {
   await page.goto('/talk');
   await startCall(page);
@@ -344,6 +426,11 @@ test('the call follows the visitor into the portfolio, and can be moved, resized
 
   const size = () => call.evaluate((el) => { const { left, top, width, height } = el.getBoundingClientRect(); return { left, top, width, height }; });
   await page.waitForTimeout(1200); // the window is still on its way to its corner
+  await expect(async () => {
+    const before = await size();
+    await page.waitForTimeout(200);
+    expect(await size()).toEqual(before);
+  }).toPass();
   const start = await size();
   await page.mouse.move(start.left + 40, start.top + 60);
   await page.mouse.down();
@@ -464,28 +551,28 @@ test('the public route only forwards the calls it knows', async ({ request }) =>
   expect((await request.post('/api/interviews/anything')).status()).toBe(404);
 });
 
-const card = (page: Page) => page.locator('.deck li[data-active=true] h3');
+const card = (page: Page) => page.locator('#work .deck li[data-active=true] h3');
 
 test('the projects turn like cards, by arrow, dot, key and drag', async ({ page, isMobile }) => {
   await page.goto('/');
   await page.locator('#work').scrollIntoViewIfNeeded();
-  const centred = () => expect.poll(() => page.locator('.deck li[data-active=true]').evaluate((li) => {
+  const centred = () => expect.poll(() => page.locator('#work .deck li[data-active=true]').evaluate((li) => {
     const box = li.getBoundingClientRect();
     return Math.abs(box.left + box.width / 2 - document.documentElement.clientWidth / 2);
   })).toBeLessThan(3);
   await expect(card(page)).toContainText('café');
-  await page.getByLabel('Next card').click();
+  await page.locator('#work').getByLabel('Next card').click();
   await expect(card(page)).toContainText('AI workflow');
   await centred();
   await page.getByLabel(/^Card 4 of 4/).click();
   await expect(card(page)).toContainText('There is more');
   await centred();
-  await expect(page.getByLabel('Next card')).toBeDisabled();
+  await expect(page.locator('#work').getByLabel('Next card')).toBeDisabled();
   await page.keyboard.press('ArrowLeft');
   await expect(card(page)).toContainText('Trade validation');
   await centred();
   if (isMobile) return;
-  const at = (await page.locator('.deck li[data-active=true]').boundingBox())!;
+  const at = (await page.locator('#work .deck li[data-active=true]').boundingBox())!;
   await page.mouse.move(at.x + 300, at.y + 60);
   await page.mouse.down();
   await page.mouse.move(at.x + 700, at.y + 60, { steps: 8 });
@@ -587,7 +674,7 @@ test('the phone button in the header starts a call on the spot', async ({ page }
 test('scrolling over the projects never holds the page', async ({ page, isMobile }) => {
   test.skip(isMobile, 'there is no wheel');
   await page.goto('/');
-  await page.locator('.deck').evaluate((deck) => deck.scrollIntoView({ block: 'end' }));
+  await page.locator('#work .deck').evaluate((deck) => deck.scrollIntoView({ block: 'end' }));
   await page.waitForTimeout(300);
   await page.mouse.move(720, 400);
   for (let i = 0; i < 4; i++) {
@@ -788,7 +875,9 @@ test('the voice runs the whole portfolio, and the call goes on from page to page
   await expect(page.locator('#skills')).toBeInViewport({ timeout: 10_000 });
   await say('view all the projects');
   await expect(page).toHaveURL('/projects', { timeout: 15_000 });
-  await expect(page.locator('.tile')).toHaveCount(7);
+  await expect(page.locator('.tile')).toHaveCount(4);
+  await say('next page');
+  await expect(page.locator('.tile').first()).toHaveAttribute('data-project', projects[4].id);
   await expect(page.locator('.buddy')).toBeVisible();
   await say('open the workout app');
   await expect(page).toHaveURL('/projects?project=balam', { timeout: 15_000 });
@@ -817,6 +906,7 @@ test('every project shows its screenshots, small in a row and large', async ({ p
   }
   await page.goto('/projects');
   expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await page.getByRole('button', { name: 'Page 2' }).click();
   await page.getByRole('button', { name: /^Open project: One place/ }).click();
   const row = page.locator('.shots>ul');
   await page.locator('.shots').getByLabel('Scroll the screenshots on').click();
@@ -835,11 +925,45 @@ test('all projects open in the same tab, can be filtered, and lead back', async 
   await page.goto('/');
   await page.getByRole('link', { name: /^View all projects/ }).click();
   await expect(page).toHaveURL('/projects');
-  await expect(page.locator('.tile')).toHaveCount(7);
+  const tiles = page.locator('.tile');
+  await expect(tiles).toHaveCount(4);
+  const first = await tiles.first().getAttribute('data-project');
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(tiles.first()).not.toHaveAttribute('data-project', first!);
+  await page.getByRole('button', { name: 'Page 3' }).click();
+  await expect(tiles).toHaveCount((projects.length + websites.length) % 4 || 4);
+  await expect(page.getByRole('button', { name: 'Next page' })).toBeDisabled();
+  // Another filter starts at its first page.
   await page.getByRole('button', { name: /^My own/ }).click();
-  await expect(page.locator('.tile')).toHaveCount(3);
+  await expect(tiles).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
   await page.getByRole('link', { name: 'Back to portfolio' }).click();
   await expect(page).toHaveURL(/:3000\/(#work)?$/);
+});
+
+test('the sample websites are a group on the page with everything', async ({ page }) => {
+  await page.route('https://samples.dineshrevanths.tech/**', (route) => route.fulfill({ contentType: 'text/html', body: '<h1>A sample</h1>' }));
+  await page.goto('/');
+  await page.getByRole('link', { name: 'View all websites' }).click();
+  await expect(page).toHaveURL('/projects?show=websites');
+  await expect(page.getByRole('button', { name: 'Websites', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.tile')).toHaveCount(websites.length);
+  await page.getByRole('button', { name: `Open website: ${websites[0].title}` }).click();
+  await expect(page).toHaveURL(`/projects?website=${websites[0].id}`);
+  await expect(page.getByRole('dialog').getByRole('link', { name: 'I want one like this' })).toBeAttached();
+  await page.getByLabel('Close project').click();
+  await expect(page.locator('.tile')).toHaveCount(websites.length);
+});
+
+test('the billboard shows every project and sample website, three at a time', async ({ page }) => {
+  await page.goto('/');
+  const sign = page.locator('.billboard:visible');
+  await sign.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const seen = new Set<string>();
+  await expect.poll(async () => {
+    for (const id of await sign.locator('.screen[data-turn=now]').evaluateAll((all) => all.map((one) => (one as HTMLElement).dataset.id!))) seen.add(id);
+    return seen.size;
+  }, { timeout: 20_000, intervals: [500] }).toBe(projects.length + websites.length);
 });
 
 test('his own apps run inside the page, and he can show them', async ({ page, isMobile }) => {
@@ -864,7 +988,7 @@ test('the billboard turns by itself and by its dots, and every banner leads some
   const settle = () => sign.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await settle();
   await expect(banner).toContainText('Seven projects');
-  await expect(banner).toContainText('70% less manual work', { timeout: 12_000 });
+  await expect(banner).toContainText('70% less manual work', { timeout: 20_000 });
   for (const [name, address] of [['Certified on three clouds', /see=azure/], ['5+ years, four teams', /:3000\/(#experience)?$/], ['Zero downtime', /project=state-of-ny/], ['Seven projects, all here to try', /\/projects$/]] as const) {
     await settle();
     await page.getByRole('group', { name: 'Banners' }).getByRole('button', { name }).click();
@@ -1000,7 +1124,7 @@ test('the visitor sets how loud he is, pauses him in the middle of a word, and c
   await expect(page.locator('.state')).toContainText(/Speaking|Listening/, { timeout: 12_000 });
 });
 
-test('the cloud of light becomes what the banner beside it is about', async ({ page, isMobile }) => {
+test('the hologram of him takes the words of the banner beside it', async ({ page, isMobile }) => {
   await page.goto('/');
   const cloud = page.locator('.holo').first();
   // A page wider than the screen makes a phone zoom out, and taps land beside what they aim at.
@@ -1015,12 +1139,199 @@ test('the cloud of light becomes what the banner beside it is about', async ({ p
   await expect(cloud).toHaveAttribute('data-shape', 'certificates');
 });
 
+test('the hologram answers the mouse, a finger and the scrolling, and a drag is not a tap', async ({ page, isMobile }) => {
+  await page.goto('/');
+  const holo = page.locator('.holo').first();
+  await holo.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  /** How much of the middle of it is drawn upon: nothing until his picture is there. */
+  const drawn = () => holo.locator('canvas').evaluate((element) => {
+    const { width, height } = element as HTMLCanvasElement;
+    const { data } = (element as HTMLCanvasElement).getContext('2d')!.getImageData(width * 0.3, height * 0.2, width * 0.4, height * 0.6);
+    return data.filter((value, i) => i % 4 === 3 && value > 180).length;
+  });
+  await expect.poll(drawn).toBeGreaterThan(1000);
+  const shape = await holo.getAttribute('data-shape');
+  if (!isMobile) {
+    const box = (await holo.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.up();
+    expect(await holo.getAttribute('data-shape')).toBe(shape); // a drag only turns it
+    await page.mouse.wheel(0, 200);
+  } else {
+    await holo.evaluate((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      const finger = new Touch({ identifier: 1, target: element, clientX: x + width / 3, clientY: y + height / 2 });
+      element.dispatchEvent(new TouchEvent('touchmove', { touches: [finger], bubbles: true }));
+      element.dispatchEvent(new TouchEvent('touchend', { touches: [], bubbles: true }));
+    });
+    await page.evaluate(() => scrollBy(0, 80));
+  }
+  await expect.poll(drawn).toBeGreaterThan(1000);
+});
+
+test('going to another page plays the dial, and it is gone when the page is there', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    const w = window as any;
+    new MutationObserver(() => { if (document.querySelector('.travel')) w.dial = true; }).observe(document.body, { childList: true });
+  });
+  await page.getByRole('link', { name: /^View all projects/ }).click();
+  await expect(page).toHaveURL('/projects');
+  await expect(page.locator('.travel')).toHaveCount(0);
+  await expect(page.locator('.tile').first()).toBeVisible();
+  expect(await page.evaluate(() => (window as any).dial)).toBe(true);
+
+  // Not for somebody who asked for less motion.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => { (window as any).dial = false; });
+  await page.getByRole('link', { name: 'Back to portfolio' }).click();
+  await expect(page).toHaveURL(/:3000\/(#work)?$/);
+  expect(await page.evaluate(() => (window as any).dial)).toBe(false);
+});
+
 test('every way to reach him has its mark', async ({ page }) => {
   await page.goto('/');
   const ways = page.locator('.reach a');
-  await expect(ways).toHaveCount(4);
-  for (const [i, address] of ['mailto:', 'linkedin.com/in/rdinesh89', 'x.com/rdinesh89', 'github.com/dineshs7207-glitch'].entries()) {
+  await expect(ways).toHaveCount(6);
+  for (const [i, address] of ['mailto:', 'linkedin.com/in/rdinesh89', 'x.com/rdinesh89', 'github.com/dineshs7207-glitch', 'youtube.com/@rdinesh89', 'instagram.com/rdinesh_89'].entries()) {
     await expect(ways.nth(i)).toHaveAttribute('href', new RegExp(address));
     await expect(ways.nth(i).locator('svg')).toBeVisible();
   }
+});
+
+/** YouTube is not reached in the tests: its player is a plain page, and its pictures are missing. */
+const noTube = (page: Page) => Promise.all([
+  page.route(/youtube(-nocookie)?\.com/, (route) => route.fulfill({ contentType: 'text/html', body: 'the player' })),
+  page.route('**/_next/image?url=https*', (route) => route.fulfill({ status: 404 })),
+]);
+const channelRead = async (page: Page) => expect(async () => {
+  await page.goto('/videos');
+  await expect(page.locator('.tube-tabs')).toContainText('10', { timeout: 1000 });
+}).toPass();
+
+test('a sample website opens like a project, and a client can ask for one like it', async ({ page, request, isMobile }) => {
+  await page.route('https://samples.dineshrevanths.tech/**', (route) => route.fulfill({ contentType: 'text/html', body: '<h1>A sample</h1>' }));
+  const [first] = websites;
+  await page.goto('/');
+  await page.locator('#websites').getByRole('button', { name: `Open website: ${first.title}` }).click();
+  await expect(page).toHaveURL(`/?website=${first.id}`);
+  const sheet = page.getByRole('dialog', { name: first.title });
+  await expect(sheet.getByRole('link', { name: 'I want one like this' })).toHaveAttribute('href', /^mailto:.+subject=I%20want%20a%20website%20like/);
+  if (isMobile) await sheet.getByRole('button', { name: 'Try it' }).click();
+  await expect(sheet.frameLocator('iframe').getByRole('heading', { name: 'A sample' })).toBeVisible();
+  await page.getByLabel('Close project').click();
+  await expect(page).toHaveURL('/');
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  for (const { shots, try: it } of websites) for (const src of [...shots.map((shot) => shot.src), ...('image' in it ? [it.image] : [])]) expect((await request.get(src)).status(), src).toBe(200);
+});
+
+test('his videos and shorts come from his channel, in pages, and play without leaving the site', async ({ page }) => {
+  await noTube(page);
+  await page.goto('/');
+  await page.getByRole('link', { name: /^View all videos/ }).click();
+  await expect(page).toHaveURL('/videos');
+  await channelRead(page);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  const clips = page.locator('.clip');
+  await expect(clips).toHaveCount(4);
+  await expect(clips.first()).toContainText('Video 1 & more');
+  await expect(clips.first()).toContainText('1.2K views');
+  await page.getByRole('button', { name: 'Page 3' }).click();
+  await expect(clips).toHaveCount(2);
+  await page.getByRole('button', { name: 'Shorts', exact: true }).click();
+  await expect(clips.first()).toContainText('Short');
+
+  await page.getByRole('button', { name: 'Videos', exact: true }).click();
+  await page.getByRole('button', { name: 'Play: Video 1 & more' }).click();
+  await expect(page).toHaveURL('/videos?video=video000001');
+  const player = page.locator('.watch iframe');
+  await expect(player).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/video000001\?autoplay=1/);
+  await expect(player).not.toHaveAttribute('src', /mute/);
+  await page.getByLabel('Next video').click();
+  await expect(player).toHaveAttribute('src', /video000002/);
+  await page.locator('.watch aside').getByRole('button', { name: 'Play: Short 1 & more' }).click();
+  await expect(page.locator('.watch .screen')).toHaveAttribute('data-short', 'true');
+  await page.getByLabel('Close video').click();
+  await expect(page.locator('.watch')).toHaveCount(0);
+  await expect(player).toHaveCount(0); // it is silent again
+  await expect(page).toHaveURL('/videos');
+});
+
+test('the way to his channel fills the screen, and opens it in a new tab', async ({ page, context }) => {
+  await noTube(page);
+  await context.route(/youtube\.com/, (route) => route.fulfill({ contentType: 'text/html', body: 'his channel' }));
+  await page.goto('/videos');
+  const opened = context.waitForEvent('page');
+  await page.getByRole('link', { name: 'Visit my channel' }).click();
+  await expect(page.locator('.to-tube')).toBeAttached();
+  expect((await opened).url()).toBe('https://www.youtube.com/@rdinesh89');
+  await expect(page.locator('.to-tube')).toHaveCount(0);
+  await expect(page).toHaveURL('/videos');
+});
+
+test('his business card tumbles in, and can be thrown, turned over, and used with the keyboard', async ({ page, isMobile }) => {
+  await page.goto('/');
+  const card = page.locator('.biz');
+  // Pictures above it are still arriving, and move it.
+  await expect(async () => {
+    await card.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    expect(await card.getAttribute('data-seen', { timeout: 500 })).toBe('');
+  }).toPass();
+  const turn = () => card.locator('.biz-body').evaluate((element) => (element as HTMLElement).style.transform);
+  const still = () => expect(async () => {
+    const before = await turn();
+    await page.waitForTimeout(250);
+    expect(await turn()).toBe(before);
+  }).toPass();
+  await still();
+  await expect(card).toHaveAttribute('data-side', 'front');
+  await card.press('Enter');
+  await still();
+  await expect(card).toHaveAttribute('data-side', 'back');
+  if (!isMobile) {
+    const box = (await card.boundingBox())!;
+    const before = await turn();
+    await page.mouse.move(box.x + 60, box.y + 100);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 260, box.y + 110, { steps: 6 });
+    await page.mouse.up();
+    expect(await turn()).not.toBe(before);
+    await page.mouse.move(5, 5);
+    await still();
+  }
+  await expect(page.locator('.scan')).toHaveAttribute('href', 'https://www.linkedin.com/in/rdinesh89');
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});
+
+test('on a call he shows his videos, plays one without its sound, and finds the way to his channel', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'said the same way on both');
+  test.setTimeout(120_000);
+  await noTube(page);
+  await fakeSpeech(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Call me now' }).click();
+  const call = page.locator('#call');
+  const say = async (words: string) => {
+    await expect(async () => {
+      const jump = call.getByRole('button', { name: 'Jump in' });
+      if (await jump.isVisible()) await jump.click({ timeout: 1000 });
+      await expect(call.locator('.state')).toContainText('Listening', { timeout: 1000 });
+    }).toPass({ timeout: 20_000 });
+    await willHear(page, words);
+  };
+  await say('show me your youtube videos');
+  await expect(page).toHaveURL('/videos', { timeout: 15_000 });
+  await say('play the latest video');
+  await expect(page.locator('.watch iframe')).toHaveAttribute('src', /mute=1/, { timeout: 15_000 });
+  await say('next video');
+  await expect(page).toHaveURL(/video=(video000002|zH_)/, { timeout: 10_000 });
+  await say('close it');
+  await expect(page.locator('.watch')).toHaveCount(0);
+  await say('open your youtube channel');
+  await expect(page.locator('main .tube-btn:not(.red)')).toHaveAttribute('data-look-here', '', { timeout: 10_000 });
+  await say('go back to the portfolio');
+  await expect(page).toHaveURL(/:3000\/(#.*)?$/, { timeout: 15_000 });
+  await expect(call).toBeVisible();
 });

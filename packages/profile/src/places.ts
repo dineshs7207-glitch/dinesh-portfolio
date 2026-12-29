@@ -14,6 +14,9 @@ export interface Place {
   detail?: string;
   /** The page with every project. */
   all?: boolean;
+  /** The page with his videos, or one of them, playing over the page the visitor is on. */
+  videos?: boolean;
+  video?: string;
   /** He runs the project's working model and explains it. */
   tour?: boolean;
   /** The part of the project's page he is talking about. */
@@ -37,6 +40,9 @@ const fixed: Record<AnswerId, Place> = {
   balam: project('balam'),
   projects: { label: 'See my projects', section: 'work' },
   'go-projects': { label: 'View all my projects', all: true },
+  videos: { label: 'See my videos', videos: true },
+  'go-videos': { label: 'See my videos', videos: true },
+  'went-videos': { label: 'See my videos', videos: true },
   site: { label: 'Look around my portfolio', section: 'work' },
   experience: { label: 'See my experience', section: 'experience' },
   team: { label: 'See my experience', section: 'experience' },
@@ -90,12 +96,15 @@ export function placeFor(id?: AnswerId, question = ''): Place | undefined {
 }
 
 /** A project opens over the page the visitor is on, if that page has projects. */
-export function addressOf({ project, section, detail, all }: Place, path = '/') {
+export function addressOf({ project, section, detail, all, videos, video }: Place, path = '/') {
   if (project) return `${path === ALL_PROJECTS ? path : '/'}?project=${project}`;
   if (all) return ALL_PROJECTS;
+  if (video) return `${path === '/' ? path : VIDEOS}?video=${video}`;
+  if (videos) return VIDEOS;
   return `/${detail ? `?see=${detail}` : ''}#${section}`;
 }
 export const ALL_PROJECTS = '/projects';
+export const VIDEOS = '/videos';
 
 /** Everything that can be open on the visitor's screen. */
 export const viewable: string[] = [];

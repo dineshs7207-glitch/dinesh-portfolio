@@ -14,6 +14,12 @@ createServer((req, res) => {
     // A small web for the browsers: a search, and a restaurant with a menu.
     const page = { '/find': '<title>Results</title><h3><a href="/paradise">Paradise Biryani House</a></h3><h3><a href="/bawarchi">Bawarchi Indian Grill</a></h3>', '/paradise': '<title>Paradise</title><h1>Paradise Biryani House</h1><a href="/menu">Our menu</a> <button onclick="document.title=\'Booked\'">Book a table</button>', '/menu': '<title>Menu</title><h1>Menu</h1><p>Chicken biryani</p><p>14 dollars</p>' }[req.url.split('?')[0]];
     if (page) return res.writeHead(200, { 'content-type': 'text/html' }).end(`<body style="font:32px sans-serif;background:#ff0">${page}`);
+    // His channel on YouTube, as its public feed: seven long videos and three shorts.
+    if (req.url.startsWith('/feeds/videos.xml')) {
+      const short = req.url.includes('UUSH');
+      const entries = Array.from({ length: short ? 3 : 7 }, (_, i) => `<entry><yt:videoId>${short ? 'short' : 'video'}00000${i + 1}</yt:videoId><title>${short ? 'Short' : 'Video'} ${i + 1} &amp; more</title><published>2026-12-${short ? 11 : 20 - i}T10:0${i}:00+00:00</published><media:group><media:community><media:statistics views="${1200 + i}"/></media:community></media:group></entry>`);
+      return res.writeHead(200, { 'content-type': 'text/xml' }).end(`<feed><title>Videos</title>${entries.join('')}</feed>`);
+    }
     if (req.method !== 'POST') return res.end('ok');
     const valid = req.url.startsWith('/openai/deployments/test-model/chat/completions') && req.headers['api-key'] === 'test-key';
     if (!valid) return res.writeHead(404).end();

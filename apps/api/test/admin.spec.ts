@@ -1,6 +1,6 @@
 import { INestApplication, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { answerText, applyContent, billboard, placeFor, originalOf, preparedAnswer, projects, subjectOf, systemPrompt, talkPrompt, viewable, walks } from '@portfolio/profile';
+import { answerText, applyContent, billboard, placeFor, originalOf, preparedAnswer, projects, subjectOf, systemPrompt, talkPrompt, viewable, walks, websites } from '@portfolio/profile';
 import { Client } from 'pg';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -138,6 +138,20 @@ describe('admin', () => {
     expect(JSON.stringify((await http().get('/api/v1/content')).body)).not.toContain('Balam');
   });
 
+  it('puts a new sample website on the site, apart from the projects', async () => {
+    const list = originalOf('websites');
+    const site = { ...added(), id: 'bakery', company: 'Crumb and Co, a sample website for a bakery' };
+    expect((await save('websites', [...list, { ...site, try: { image: site.try.image, url: 'https://samples.dineshrevanths.tech/bakery/' } }])).status).toBe(200);
+    expect(websites.at(-1)).toMatchObject({ id: 'bakery', own: true, question: 'I want a website like Crumb and Co.', try: { kind: 'site' } });
+    expect(projects.map(({ id }) => id)).not.toContain('bakery');
+    expect(talkPrompt).toContain('Crumb and Co');
+    expect((await save('websites', [...list, { ...site, try: { image: site.try.image } }])).body.message).toMatch(/Website address/);
+    // The last one can be hidden too: the section goes with it.
+    expect((await save('websites', list.map((one) => ({ ...one, hidden: true })))).status).toBe(200);
+    expect(websites).toHaveLength(0);
+    expect(systemPrompt).not.toContain('SAMPLE WEBSITES');
+  });
+
   it('does not save what would break the site', async () => {
     const wrong = async (section: string, value: unknown, why: RegExp) => {
       const answer = await save(section, value);
@@ -156,6 +170,7 @@ describe('admin', () => {
     await wrong('certifications', [{ ...originalOf('certifications')[0], link: 'http://example.com' }], /https/);
     await wrong('skills', [{ ...originalOf('skills')[0], tools: [['Java', 400]] }], /0 to 100/);
     await wrong('intro', { ...originalOf('intro'), email: 'not an email' }, /not an email/);
+    await wrong('intro', { ...originalOf('intro'), booking: 'http://example.com' }, /https/);
     await wrong('nothing', [], /no such section/i);
     await owner('put', 'admin/content/projects').send({ value: list }).expect(400);
     // The form can't change what it doesn't show.
@@ -165,7 +180,7 @@ describe('admin', () => {
   });
 
   it('gives back exactly what was there when nothing was changed', async () => {
-    for (const section of ['intro', 'projects', 'jobs', 'education', 'certifications', 'skills'] as const) {
+    for (const section of ['intro', 'projects', 'websites', 'jobs', 'education', 'certifications', 'skills'] as const) {
       expect((await save(section, originalOf(section))).body.content[section]).toEqual(originalOf(section));
     }
   });

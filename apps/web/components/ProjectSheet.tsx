@@ -1,5 +1,5 @@
 'use client';
-import { tours, type Link, type Project } from '@portfolio/profile';
+import { person, tours, type Link, type Project } from '@portfolio/profile';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { AskButton } from './actions';
@@ -14,7 +14,10 @@ import { Tour } from './Tour';
 interface Props {
   project?: Project;
   onClose: () => void;
-  onStep: (by: number) => void;
+  /** Left out when there is only one. */
+  onStep?: (by: number) => void;
+  /** A sample website: a client can ask for one like it. */
+  sample?: boolean;
 }
 
 /** A project added in the admin: its picture, and the way to it. */
@@ -28,7 +31,7 @@ function Picture({ link, title }: { link: Link; title: string }) {
 }
 
 /** Slides up from the bottom: the write-up on one side, the thing itself on the other. */
-export function ProjectSheet({ project, onClose, onStep }: Props) {
+export function ProjectSheet({ project, onClose, onStep, sample }: Props) {
   const [shown, setShown] = useState(project); // kept while the sheet slides away
   if (project && project !== shown) setShown(project);
   const [tab, setTab] = useState<'read' | 'try'>('read'); // phones show one side at a time
@@ -40,7 +43,7 @@ export function ProjectSheet({ project, onClose, onStep }: Props) {
   const { tour, startTour, endTour } = useStage();
   const step = (by: number) => {
     endTour();
-    onStep(by);
+    onStep?.(by);
   };
   const showing = tour && project && tour.project === project.id ? tour.run : 0;
   const stage = useRef<HTMLElement>(null);
@@ -59,8 +62,8 @@ export function ProjectSheet({ project, onClose, onStep }: Props) {
       {shown && (
         <>
           <header>
-            <button type="button" className="round" aria-label="Previous project" onClick={() => step(-1)}><LeftIcon /></button>
-            <button type="button" className="round" aria-label="Next project" onClick={() => step(1)}><RightIcon /></button>
+            {onStep && <button type="button" className="round" aria-label="Previous project" onClick={() => step(-1)}><LeftIcon /></button>}
+            {onStep && <button type="button" className="round" aria-label="Next project" onClick={() => step(1)}><RightIcon /></button>}
             <span>{shown.company}</span>
             <div className="tabs" role="group" aria-label="Show">
               <button type="button" aria-pressed={tab === 'read'} onClick={() => setTab('read')}>Read</button>
@@ -83,7 +86,8 @@ export function ProjectSheet({ project, onClose, onStep }: Props) {
               {shown.stack.length > 0 && <h3 data-part="stack">Built with</h3>}
               <ul className="tags">{shown.stack.map((name) => <li key={name}>{name}</li>)}</ul>
               <div className="row">
-                <AskButton className="btn dark" question={shown.question}>Ask me about this</AskButton>
+                {sample ? <a className="btn dark" href={`mailto:${person.email}?subject=${encodeURIComponent(shown.question)}`}>I want one like this</a>
+                  : <AskButton className="btn dark" question={shown.question}>Ask me about this</AskButton>}
                 {'source' in shown.try && shown.try.source && <a className="btn" href={shown.try.source} target="_blank" rel="noreferrer">See the code <OpenIcon /></a>}
               </div>
             </article>

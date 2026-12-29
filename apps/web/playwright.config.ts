@@ -32,6 +32,6 @@ export default defineConfig({
     { command: 'node e2e/fake-azure.mjs', port: 4100 },
     { command: 'node e2e/api.mjs', url: 'http://localhost:4000/api/v1/health', env: azure },
     { command: 'node ../computer/server.mjs', url: 'http://localhost:4300/state', env: { HEADLESS: '1', PROFILES: 'e2e/.log/browsers', ALLOW: 'localhost:4100', SEARCH: 'http://localhost:4100/find?q=', CHROMIUM: chromium.executablePath() } },
-    { command: 'npx next start', port: 3000 },
+    { command: 'npx next start', port: 3000, env: { YOUTUBE_URL: 'http://localhost:4100', KEEP_ORDER: '1' } },
   ],
 });

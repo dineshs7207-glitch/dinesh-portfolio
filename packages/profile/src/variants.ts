@@ -317,6 +317,16 @@ export const variants: Record<AnswerId, string[]> = {
     'Two degrees and three certificates. Which one?',
     'Here you are. Tap a badge, or tell me which one to open.',
   ],
+  videos: [
+    "Yeah, I do. I'm on YouTube, with short videos about AI engineering and full-stack work. You can watch them right here.",
+    'I have a YouTube channel, yes. Mostly quick ones about new AI tools, and what I learn building real systems.',
+    "I do, on YouTube. They're short, and you can play them on this site. Want to see them?",
+  ],
+  'go-videos': [
+    'Here are my videos. They play right here, without leaving the site.',
+    'My YouTube videos and shorts, all in one place. Pick one to watch it.',
+    'Here you are, the videos. The newest one comes first.',
+  ],
   'go-contact': [
     `${filmText('contact')} ${c.email}`,
     'Here is how to reach me: sarikondadinesh4@gmail.com, or LinkedIn.',

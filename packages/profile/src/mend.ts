@@ -6,15 +6,15 @@ const WORDS = `scroll down project projects portfolio website screenshots screen
 certificates certification certifications explain question questions fitness workout exercise balam betterment vialto nexora healthcare cafe coffee between
 conserve government payments treasury trading investment medical insurance immigration workflow continue previous another
 navigate bottom faster slower everything entire through section github angular react typescript javascript kubernetes docker
-postgres redis kafka azure mongodb microservices architecture database`.split(/\s+/);
+postgres redis kafka azure mongodb microservices architecture database youtube video videos shorts channel subscribe`.split(/\s+/);
 
 /** What it is often heard as, when that is more than one word or another real word. */
 const HEARD: [RegExp, string][] = [
-  [/\b(?:between|betwin|bitween|btween|bit ?ween|betwen|but we) ?(?:us|as|ass|bus|house|is)\b(?=$| (?:project|cafe|site|website|page|please|app|one))/gi, 'between us'],
+  [/\b(?:between|betwin|betwen|bitween|btween|bit ?ween|betwen|but we) ?(?:us|as|ass|bus|house|is)\b(?=$| (?:project|cafe|site|website|page|please|app|one))/gi, 'between us'],
   [/\b(?:ca ?fe|kaf+e+|caf+a?y|kaf+a?y|kef+e|caf+ee|coffey|cofe+|kofe+|café|calf a|cap ?hey|cafeteria)\b/gi, 'cafe'],
   [/\b(?:bala ?m|ball? ?um|bal+o+m|bel+am|bal+an|bol+am|balaam|bala mm?|ba lamb?|be lamb|balloon|bollom|valam|walam)\b(?= ?(?:$|project|app|fitness|one|please|page|website))/gi, 'balam'],
   [/\b(?:fit ?nes+|feet ?nes+|fit ness|fit nest|fitness's|witness|phitnes+|pitness)\b(?= (?:project|app|one|website|application|page))/gi, 'fitness'],
-  [/\b(?:v[iy]+ ?alto|v[iy]+ ?al+[dt]o+|wi ?alto|we ?alto|fi ?alto|bi ?alto|be alto|the alto|rialto|violet ?o|vault ?o|via ?lto|via alto|palo alto|v alto)\b/gi, 'vialto'],
+  [/\b(?:v[iy]+ ?alto|v[iy]+ ?al+[dt]o+|wi ?alto|we ?alto|fi ?alto|bi ?alto|be alto|the alto|rialto|violet ?o|vault ?o|vil[ei]to|viletto|vile ?toe?|violetto|vee alto|via ?lto|via alto|palo alto|v alto)\b/gi, 'vialto'],
   [/\b(?:better ?men(?:t|d)?|better mint|bet(?:t)?er ?meant|bitterment|butterment|bettermen)\b(?=$| (?:project|platform|one|app|please|page))/gi, 'betterment'],
   [/\b(?:nex+ ?[aou]r+[ao]h?|nec?k?s? aura|nex aura|next (?:aura|or a|ora|era|sora|ura)|nexus ora|neck sora|nix ?ora|lexora|mexora|nexor|nexara)\b/gi, 'nexora'],
   [/\b(?:see|sea|c) ?(?:are|r|our) ?(?:em|m|am)\b|\bcr ?m\b/gi, 'crm'],
@@ -29,7 +29,7 @@ const HEARD: [RegExp, string][] = [
   [/^(\W*(?:(?:oh|ok|okay|no|hey|please)\W+)*)(?:is?t?op|es?top|ishtop|shtop|stap|stopp|stoop|stop it|shop|top)(?= (?:here|there|it|now|right|please|scrolling)\b|\W*$)/gi, '$1stop'],
   [/^(\W*(?:(?:oh|ok|okay|no|hey|please)\W+)*)(?:weight|wade|vait|vet|bait|wet|wit|wheat|waite|white|await)(?= (?:here|there|a|for|please|wait|now)\b|\W*$)/gi, '$1wait'],
   [/\b(?:hear|hair|hare)\b(?=\W*$)/gi, 'here'],
-  [/\b(?:open|oben|opun|opan|oppen|opn|hopen|upon) (?=(?:the |your |my )?(?:\w+ )?(?:project|app|website|cafe|fitness|resume|balam|vialto|nexora|crm|betterment|healthcare)\b)/gi, 'open '],
+  [/\b(?:open|alpen|open up|oben|opun|opan|oppen|opn|hopen|upon) (?=(?:the |your |my )?(?:\w+ )?(?:project|app|website|cafe|fitness|resume|balam|vialto|nexora|crm|betterment|healthcare)\b)/gi, 'open '],
   [/\b(?:navi ?gate|navigat|novigate|navigade|negative) (?:to|too|two|2)\b/gi, 'navigate to'],
   [/\b(?:tek|tech|teak|tag|deck|check) me (?:to|too|two)\b/gi, 'take me to'],
   [/\b(take me|go|back|navigate|move|jump|scroll) (?:too|two|2|tu|do)\b/gi, '$1 to'],

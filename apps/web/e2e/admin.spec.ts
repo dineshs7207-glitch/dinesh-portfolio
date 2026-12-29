@@ -96,6 +96,46 @@ test('an edit is on the site at once', async ({ browser }) => {
   await page.context().close();
 });
 
+test('a booking link gives visitors a button, and without one there is none', async ({ browser }) => {
+  const link = 'https://example.com/book';
+  const book = (page: Page) => page.getByRole('link', { name: 'Book a meeting' });
+  const page = await visitor(browser, '/');
+  await expect(page.locator('#contact')).toContainText('Email me, or ask');
+  await expect(book(page)).toHaveCount(0);
+
+  await owner.getByRole('button', { name: 'Intro' }).click();
+  await owner.getByLabel('Booking link').fill(link);
+  await save();
+  await page.reload();
+  await expect(book(page)).toHaveAttribute('href', link);
+  await expect(page.locator('#contact')).toContainText('pick a time to meet');
+  await page.context().route(link, (route) => route.fulfill({ body: 'Pick a time' }));
+  const told = page.waitForRequest((request) => request.url().endsWith('/beat') && !!request.postData()?.includes('"booking"'));
+  await book(page).click(); // a page that can't be shown here opens in a new tab
+  await told;
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const google = 'https://calendar.app.google/abc123';
+  await owner.getByLabel('Booking link').fill(google);
+  await save();
+  await page.context().route(`${google}?gv=true`, (route) => route.fulfill({ contentType: 'text/html', body: 'Select an appointment time' }));
+  await page.reload();
+  await book(page).click();
+  const dialog = page.getByRole('dialog', { name: 'Book a meeting' });
+  await expect(dialog.frameLocator('iframe').getByText('Select an appointment time')).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'Open the booking page in a new tab' })).toHaveAttribute('href', google);
+  await dialog.getByRole('button', { name: 'Close booking' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(book(page)).toBeFocused();
+
+  await owner.getByLabel('Booking link').fill('');
+  await save();
+  await page.reload();
+  await expect(page.locator('#contact')).toContainText('Email me, or ask');
+  await expect(book(page)).toHaveCount(0);
+  await page.context().close();
+});
+
 test('a new project gets a card, a page and an address', async ({ browser }) => {
   await owner.getByRole('button', { name: 'Projects' }).click();
   await owner.getByRole('button', { name: 'Add new' }).click();
@@ -133,6 +173,9 @@ test('something hidden is gone from the site, also from its source', async ({ br
   await save();
   const page = await visitor(browser, '/projects');
   await expect(page.locator('[data-project=trail-finder]')).toBeVisible();
+  await expect(page.locator('.tile')).toHaveCount(4);
+  await expect(page.locator('[data-project=betterment]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Page 2' }).click();
   await expect(page.locator('[data-project=betterment]')).toHaveCount(0);
   await page.context().close();
 });

@@ -57,10 +57,10 @@ export interface Live {
   url: string;
   /** The same site at an address that allows being shown inside a page, if `url` does not (X-Frame-Options). */
   embed?: string;
-  source: string;
+  source?: string;
   image: string;
   /** A recording of the site being scrolled. */
-  film: string;
+  film?: string;
 }
 
 /** Added in the admin: a picture, and a link when it has one. */
@@ -102,6 +102,10 @@ export const person = {
   linkedin: 'https://www.linkedin.com/in/rdinesh89',
   x: 'https://x.com/rdinesh89',
   github: 'https://github.com/dineshs7207-glitch',
+  youtube: 'https://www.youtube.com/@rdinesh89',
+  instagram: 'https://www.instagram.com/rdinesh_89/',
+  /** The page where people pick a time to meet him, filled in in the admin. Without it the site shows no button for it. */
+  booking: undefined as string | undefined,
   headline: 'I build finance platforms and the AI that runs their paperwork.',
   intro:
     'Senior full-stack engineer with 5+ years across fintech, wealth management, public-sector finance and healthcare. React and Angular in front, Node.js and NestJS behind, on Azure, AWS and GCP.',
@@ -391,10 +395,6 @@ export const projects: Project[] = [
     },
   },
 ];
-
-/** On the home page. The rest are behind "View all projects". */
-export let featured: Project[];
-derive(() => (featured = projects.slice(0, 3)));
 
 export const jobs: Job[] = [
   {

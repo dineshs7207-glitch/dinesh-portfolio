@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { answerIdOf, answerText, commandOf, interruption, wentOnAfter, respect, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows, thinking, thinkingFor, sentencesIn, guidedAnswer, notesFor, projects, stopsNow, walks, lineKey, lineOf, mend, bestHeard, openingsUsed, fitToSay, saidBefore, asksTooMuch, mayAsk, settledAnswer } from '@portfolio/profile';
+import { NAMED_DOOR, isNoPlace, sectionAsked, projectMeant, notesToSelf, stepsIn, throughDoor, answerIdOf, answerText, commandOf, interruption, wentOnAfter, respect, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows, thinking, thinkingFor, sentencesIn, guidedAnswer, notesFor, projects, stopsNow, walks, lineKey, lineOf, mend, bestHeard, openingsUsed, fitToSay, saidBefore, asksTooMuch, mayAsk, settledAnswer, videosIn } from '@portfolio/profile';
 import request from 'supertest';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -177,6 +177,15 @@ describe('interviews', () => {
     expect((await ask(id, 'Do you know Angular?', { spoken: true })).last.source).toBe('prepared');
   });
 
+  it('opens the place the model names at once, and says so when there is none', async () => {
+    Object.assign(ai, { talksFreely: true, words: ['OP', 'EN fit', 'ness. ', 'That app was fun. '] });
+    const id = await start();
+    const opened = await ask(id, 'I would love to see the thing you made for people who sweat', { spoken: true });
+    expect(answerIdOf(opened.text)).toBe('open-balam');
+    ai.words = ['That part involved ', 'a lot of water. '];
+    expect(answerIdOf((await ask(id, 'Open the bathroom', { spoken: true })).text)).toBe('which-place');
+  });
+
   it('asks to hear it again when the model can make nothing of it, and never says the code word', async () => {
     ai.talksFreely = true;
     ai.words = ['AG', 'AIN', '. I am guessing now that they meant something. '];
@@ -203,6 +212,51 @@ describe('interviews', () => {
     await http().get('/api/v1/interviews/speech/00000000-0000-4000-8000-000000000000').expect(404);
     Object.assign(config, { voiceUrl: '' });
     voice.close();
+  });
+
+  it('finds its way from loose words', () => {
+    const goes = (text: string) => commandOf(text);
+    for (const [text, project] of [['open the second one', projects[1].id], ['project number three', projects[2].id], ['open the tax one', 'vialto'], ['show me the project you did for investors', 'betterment'], ['Alpen Nexora CRM.', 'nexora'], ['show me vile toe', 'vialto']]) expect(goes(text)).toMatchObject({ do: 'open', project });
+    for (const [text, way] of [['go to the next section', 1], ["what's below", 1], ['previous section', -1], ['show me the section before this', -1]] as const) expect(goes(text)).toEqual({ do: 'section', way });
+    expect(goes('no not this one the other one')).toEqual({ do: 'next' });
+    expect(goes('what else have you built')).toEqual({ do: 'projects-all' });
+    expect(goes('bring me back to where I was')).toEqual({ do: 'back' });
+    expect(goes('what is the second one about')).toBeUndefined();
+    expect(goes('And another')).toBeUndefined();
+    expect(goes('show me something else')).toEqual({ do: 'next' });
+    expect(stepsIn('open the café and scroll down')).toEqual(['open the café', 'scroll down']);
+    expect(stepsIn('close this and open the fitness app')).toBeUndefined();
+    const says = (text: string) => answerIdOf(guidedAnswer(text, { spoken: true, voiced: true, said: [] })!);
+    expect(says('how can I contact you')).toBe('went-contact');
+    expect(says('open your github')).toBe('went-contact');
+    expect(says('where did you work before')).toBe('went-experience');
+    expect(says('can you show me your latest job')).toBe('at-vialto');
+    expect(says('give me a tour')).toBe('walk-site');
+  });
+
+  it('hears a visitor whose browser cannot, and keeps nothing', async () => {
+    expect((await http().get('/api/v1/interviews/hearing').expect(200)).body).toEqual({ ready: false });
+    await http().post('/api/v1/interviews/hearing').set('content-type', 'application/octet-stream').send(Buffer.alloc(3200)).expect(503);
+    const sizes: number[] = [];
+    const ears = createServer((request, response) => {
+      let size = 0;
+      request.on('data', (piece: Buffer) => (size += piece.length)).on('end', () => {
+        if (request.method === 'POST') sizes.push(size);
+        response.end(JSON.stringify({ ready: true, text: 'Open the café.' }));
+      });
+    }).listen(0);
+    Object.assign(config, { voiceUrl: `http://127.0.0.1:${(ears.address() as AddressInfo).port}` });
+    try {
+      expect((await http().get('/api/v1/interviews/hearing')).body).toEqual({ ready: true });
+      const { body } = await http().post('/api/v1/interviews/hearing').set('content-type', 'application/octet-stream').send(Buffer.alloc(3200)).expect(200);
+      expect(body).toEqual({ text: 'Open the café.' });
+      expect(sizes).toEqual([3200]);
+      await http().post('/api/v1/interviews/hearing').set('content-type', 'application/octet-stream').send(Buffer.alloc(900_000)).expect(413);
+      expect(sizes).toHaveLength(1);
+    } finally {
+      Object.assign(config, { voiceUrl: '' });
+      ears.close();
+    }
   });
 
   it('starts talking at the first breath, and thinks aloud in a way that fits the question', () => {
@@ -254,7 +308,7 @@ describe('talking with him', () => {
   it('offers to explain a section, and takes the answer', () => {
     const ids = (questions: string[]) => chat(questions).map((text) => answerIdOf(text));
     expect(ids(['go to work', 'explain the entire thing'])).toEqual(['projects', 'walk-work']);
-    expect(ids(['go to work', 'the second one'])).toEqual(['projects', 'betterment']);
+    expect(ids(['go to work', 'the second one'])).toEqual(['projects', projects[1].id]);
     expect(ids(['show me your experience', 'all of them'])).toEqual(['go-experience', 'walk-experience']);
     expect(ids(['go to skills', 'no thanks'])).toEqual(['go-skills', 'no']);
   });
@@ -407,7 +461,21 @@ describe('talking with him', () => {
     const asked = (text: string, said: string[] = []) => settledAnswer(text, { spoken: true, said });
     for (const [heard, meant] of [['open the sartifications', 'certificates'], ['tell me about your eggs perience', 'your experience'], ['show me the ad you caisson', 'education'], ['your tech stag', 'tech stack']]) expect(mend(heard)).toContain(meant);
     for (const fine of ['are you satisfied with it', 'the location of the office', 'take stock of it', 'she was certified']) expect(mend(fine)).toBe(fine);
-    expect(answerIdOf(asked('open the kitchen')!)).toBe('which-place');
+    // No rule knows it, so the model is asked whether they want to go somewhere, and answers with a word for the place.
+    expect(asked('open the kitchen')).toBeUndefined();
+    expect(notesToSelf('switch to that restaurant thing', [])).toContain('OPEN');
+    expect(notesToSelf('what was hard about this one', [])).not.toContain('OPEN');
+    expect(answerIdOf(throughDoor('OPEN nothing', []))).toBe('which-place');
+    expect(answerIdOf(throughDoor('OPEN cafe', [], true))).toBe('open-betwen-us');
+    expect(answerIdOf(throughDoor('OPEN skills', [], true))).toBe('went-skills');
+    expect(NAMED_DOOR.test('OPEN')).toBe(false);
+    expect(NAMED_DOOR.test('OPEN caf')).toBe(false); // there may be more to come
+    expect(NAMED_DOOR.test('OPEN cafe. That')).toBe(true);
+    expect(isNoPlace('Open the bathroom.', 'That part involved')).toBe(true);
+    expect(isNoPlace('open the kitchen', 'OPEN cafe.')).toBe(false);
+    expect(isNoPlace('open the discussion about how you test things', 'We tested')).toBe(false);
+    expect(sectionAsked('move to where i can find your mail')).toBe('go-contact');
+    expect(projectMeant('let me look at the one for hospitals')).toBe('healthcare');
     expect(asked('open something interesting')).toBeUndefined();
     for (const made of ['The owners really loved how it felt.', 'They usually say I keep things clean.']) expect(fitToSay(made)).toBe('');
     for (const true_ of ['People still approve the hard cases.', 'I like how it turned out.', 'People can order in two taps.']) expect(fitToSay(true_)).toBe(true_);
@@ -425,5 +493,20 @@ describe('talking with him', () => {
     expect(patience('go to the next project', true)).toBeLessThanOrEqual(1000);
     expect(patience('can you tell me about the', true)).toBeGreaterThanOrEqual(3000);
     expect(patience('which database did you use at Betterment', false)).toBeGreaterThan(patience('which database did you use at Betterment', true));
+  });
+  it('knows his videos, and reads them from his channel', () => {
+    const order = (said: string) => { const command = commandOf(said); return command && ('id' in command ? command.id : command.do); };
+    for (const said of ['show me your videos', 'open the youtube page', 'open youtube videos', 'show me all your shorts', 'can you show me your youtube videos please']) expect([said, order(said)]).toEqual([said, 'videos']);
+    for (const said of ['play the latest video', 'show me your latest short', 'play a youtube video', 'play one of your videos', 'play the newest short']) expect([said, order(said)]).toEqual([said, 'play-video']);
+    for (const said of ['open your youtube channel', 'take me to your channel', 'subscribe to your channel', 'go to youtube']) expect([said, order(said)]).toEqual([said, 'channel']);
+    expect(order('play the video')).toBe('ad'); // the one of the project that is open
+    expect(order('next video')).toBe('next');
+    expect(order('next page')).toBe('next');
+    expect(order('go to the projects page')).toBe('projects-all');
+    expect(answerIdOf(preparedAnswer('do you have a youtube channel?'))).toBe('videos');
+    expect(answerIdOf(preparedAnswer('do you make any videos'))).toBe('videos');
+    const feed = `<feed><title>Videos</title><entry><yt:videoId>zH_9JeMdhuw</yt:videoId><title>AI &amp; you &#39;now&#x27;</title><published>2026-12-28T23:17:41+00:00</published><media:statistics views="185"/></entry><entry><title>No id</title></entry></feed>`;
+    expect(videosIn(feed, true)).toEqual([{ id: 'zH_9JeMdhuw', title: "AI & you 'now'", at: '2026-12-28T23:17:41+00:00', short: true, views: 185, seconds: 39 }]);
+    expect(videosIn('<html>sorry</html>', false)).toEqual([]);
   });
 });

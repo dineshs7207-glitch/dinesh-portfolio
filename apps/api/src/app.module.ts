@@ -5,6 +5,7 @@ import { AlertService } from './admin/alert.service';
 import { AnswerProvider } from './ai/answer-provider';
 import { AzureOpenAiProvider } from './ai/azure-openai.provider';
 import { OllamaProvider } from './ai/ollama.provider';
+import { HearingService } from './ai/hearing.service';
 import { SpeechService } from './ai/speech.service';
 import { BrowserService } from './computers/browser.service';
 import { ComputersController, LaptopController } from './computers/computers.controller';
@@ -49,6 +50,7 @@ import { ZivaService } from './ziva/ziva.service';
     ZivaService,
     OfficeService,
     WeatherService,
+    HearingService,
     AzureOpenAiProvider,
     OllamaProvider,
     {
