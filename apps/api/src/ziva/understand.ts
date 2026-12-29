@@ -1,6 +1,6 @@
 export const languages = ['en', 'te', 'hi', 'es'] as const;
 export type Language = (typeof languages)[number];
-export const pages = ['overview', 'portfolio', 'visitors', 'security', 'office', 'vault', 'ziva', 'site'] as const;
+export const pages = ['overview', 'portfolio', 'visitors', 'security', 'office', 'vault', 'computers', 'ziva', 'site'] as const;
 export type Page = (typeof pages)[number];
 
 export type Order =
@@ -29,6 +29,7 @@ const rooms: [Page, string][] = [
   ['site', 'my site|my website|the website|live site|mi sitio|mi página|నా సైట్|మై సైట్|मेरी साइट|मेरी वेबसाइट'],
   ['vault', 'vault|passwords?|contraseñas?|bóveda|పాస్‌వర్డ్|పాస్వర్డ్|వాల్ట్|पासवर्ड|वॉल्ट|तिजोरी'],
   ['office', 'office|the bots|bots|oficina|los bots|ఆఫీస్|ఆఫీసు|ऑफिस|ऑफ़िस|दफ़्तर'],
+  ['computers', 'computers?( page)?|my laptop|laptop|the laptop|ordenador|port[aá]til|computadora|కంప్యూటర్|ల్యాప్‌టాప్|ల్యాప్టాప్|कंप्यूटर|लैपटॉप'],
   ['ziva', 'your room|your page|your place|tu cuarto|tu página'],
 ];
 const OPEN = 'open|show|show me|go|go to|take me|take me to|bring me|bring up|navigate|switch to|abre|abrir|abreme|ábreme|muestra|muéstrame|muestrame|llévame|llevame|ve a|open chey|open cheyyi|chupinchu|choopinchu|తెరువు|తెరవు|ఓపెన్|చూపించు|kholo|khol do|dikhao|dikha do|खोलो|खोल|दिखाओ|दिखा';

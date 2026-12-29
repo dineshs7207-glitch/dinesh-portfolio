@@ -1,7 +1,7 @@
-import { Body, Controller, Delete, Get, Header, HttpCode, Logger, Param, Post, Put, Res, StreamableFile, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, Logger, Param, Post, Put, Req, Res, StreamableFile, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { Response } from 'express';
-import { AdminGuard } from '../admin/admin.guard';
+import type { Request, Response } from 'express';
+import { AdminGuard, tokenOf } from '../admin/admin.guard';
 import { ChangeDto, SayDto, SpeakDto, WakeDto } from './ziva.dto';
 import { ZivaService, type Step } from './ziva.service';
 
@@ -39,8 +39,8 @@ export class ZivaController {
   }
 
   @Post('say') @HttpCode(200)
-  say(@Body() { text, page, zone }: SayDto, @Res() res: Response) {
-    return this.stream(res, (signal) => this.ziva.answer(text, page, zone, signal));
+  say(@Body() { text, page, zone }: SayDto, @Req() request: Request, @Res() res: Response) {
+    return this.stream(res, (signal) => this.ziva.answer(text, page, zone, signal, tokenOf(request)!));
   }
 
   @Post('speak') @HttpCode(200) @Header('content-type', 'audio/wav')
