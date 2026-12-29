@@ -65,6 +65,16 @@ The owner's assistant, on every admin page and in a room of her own (`/admin/ziv
 - **A forgotten passcode can't be reset.** Without it and without Face ID, all that is left is to start over with an empty vault.
 - **Warnings:** after the fourth wrong passcode, for the vault or the admin, `apps/api/src/admin/alert.service.ts` sends an email, at most one in half an hour for each. The owner connects a mailbox on the Security page. Its app password is stored in the database as it is, because the server has to use it, so it should be a mailbox for nothing else. `MAIL_SERVER` changes the server (`smtp.gmail.com:465`).
 
+### The laptop
+
+`/admin/computers` shows the owner's Windows laptop live, and Ziva uses it by voice: open, search, click, type, scroll, read.
+
+- **The app** (`apps/laptop`, C#, for Windows 10 and 11) always calls the site. Nothing can call the laptop. It is connected once with a code that works for ten minutes, and its key is locked by Windows to that person on that laptop.
+- **Two doors:** somebody at the laptop presses "Let Ziva in", and the owner shows a passcode or Face ID once more in the admin. A bar stays on the laptop's screen, F8 stops everything, and she leaves after an hour without an order.
+- **A fixed list of acts** (`apps/api/src/computers/laptop.service.ts`), none of which runs a command. What is said becomes an act by rules (`orders.ts`), never by the model, so text on a web page can't give orders.
+- **She asks first** before pressing something that pays, sends or deletes, before Enter where it could send, and before typing into a password box. The app decides that. What is typed is never written down.
+- **Build it** with `dotnet build -c Release` in `apps/laptop`, then copy `bin/Release/net48/Ziva.exe` to `apps/web/public/laptop/`. To try it against a local site: `Ziva.exe http://localhost:3000`.
+
 ### The office
 
 `/admin/office` is the building where Ziva and nine little bots work.
@@ -142,6 +152,8 @@ A portfolio you can talk to. Visitors read about Dinesh's work, or call an AI ve
 | `apps/web` | The website. `lib/use-call.ts` runs a call, `lib/recognition.ts` the microphone, `lib/lips.ts` the mouth, `components/` what you see |
 | `apps/api/src/admin`, `content`, `visits` | Signing in, saved edits and pictures, and counting visits |
 | `apps/api/src/ziva` | The owner's assistant: orders, conversation and memory |
+| `apps/api/src/computers` | The laptop: codes, orders, the screen |
+| `apps/laptop` | The Windows app that lets Ziva in |
 | `apps/api/src/vault` | The vault: keeps the sealed passwords, counts wrong tries |
 | `apps/api/src/office` | The office: what the bots know, what needs a yes, the weather |
 | `apps/web/components/admin` | The admin's pages. The forms are made from `sections` in `packages/profile/src/content.ts` |

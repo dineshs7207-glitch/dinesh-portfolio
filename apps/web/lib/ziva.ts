@@ -3,16 +3,18 @@ import { ask, problem } from './admin';
 import { BLOCKED, closeMic, createRecognition, hearingWent, NO_SPEECH, openMic, startHearing, type Recognition } from './recognition';
 
 export type Language = 'en' | 'te' | 'hi' | 'es';
-export type Page = 'overview' | 'portfolio' | 'visitors' | 'security' | 'office' | 'vault' | 'ziva' | 'site';
+export type Page = 'overview' | 'portfolio' | 'visitors' | 'security' | 'office' | 'vault' | 'computers' | 'ziva' | 'site';
 export const languages: [Language, string, string][] = [['en', 'English', 'en'], ['te', 'తెలుగు', 'te-IN'], ['hi', 'हिन्दी', 'hi-IN'], ['es', 'Español', 'es']];
-export const addresses: Record<Page, string> = { overview: '/admin', portfolio: '/admin/portfolio', visitors: '/admin/visitors', security: '/admin/security', office: '/admin/office', vault: '/admin/vault', ziva: '/admin/ziva', site: '/' };
+export const addresses: Record<Page, string> = { overview: '/admin', portfolio: '/admin/portfolio', visitors: '/admin/visitors', security: '/admin/security', office: '/admin/office', vault: '/admin/vault', computers: '/admin/computers', ziva: '/admin/ziva', site: '/' };
 /** What she turns into while she shows a page. */
 const shapes: Partial<Record<Page, Shape>> = { portfolio: '</>', visitors: 'globe', security: 'padlock', vault: 'padlock', overview: 'Hi' };
 
+/** Something that can be pressed on the laptop. Its place is a part of the screen, from 0 to 1. */
+export interface Mark { n: number; name: string; x: number; y: number; w: number; h: number }
 export interface Line { role: 'user' | 'assistant'; content: string }
 export interface Note { id: string; note: string }
 interface Self { name: string; language: Language; awakeBefore: boolean; voice: boolean; messages: Line[]; notes: Note[] }
-type Step = { mood?: Mood; say?: string; language?: Language; open?: Page; sleep?: true; failed?: true };
+type Step = { mood?: Mood; say?: string; language?: Language; open?: Page; marks?: Mark[]; sleep?: true; failed?: true };
 type Doing = 'asleep' | 'quiet' | 'listening' | 'thinking' | 'talking';
 
 export interface Ziva {
@@ -25,6 +27,8 @@ export interface Ziva {
   beat: number;
   /** Whether the big Ziva of this page is in view, if it has one. Then the small one stays away. */
   stage?: boolean;
+  /** The numbers on the laptop's screen, until something else is done there. */
+  marks: Mark[];
 }
 
 /** After this many silences in a row she stops listening, so that a forgotten page doesn't keep the microphone. */
@@ -33,7 +37,7 @@ const MUTED = 'ziva-muted';
 
 /** One Ziva for the whole admin. She lives outside the pages, so that she goes on talking while they change. */
 class Assistant {
-  private now: Ziva = { doing: 'asleep', mood: 'resting', language: 'en', name: '', awakeBefore: true, messages: [], notes: [], saying: '', hearing: '', problem: '', guiding: false, muted: false, loaded: false, beat: 0 };
+  private now: Ziva = { doing: 'asleep', mood: 'resting', language: 'en', name: '', awakeBefore: true, messages: [], notes: [], saying: '', hearing: '', problem: '', guiding: false, muted: false, loaded: false, beat: 0, marks: [] };
   private readonly listeners = new Set<() => void>();
   private audio?: AudioContext;
   private meter?: AnalyserNode;
@@ -58,6 +62,7 @@ class Assistant {
   onStage = (stage?: boolean) => {
     if (stage !== this.now.stage) this.set({ stage });
   };
+  mark = (marks: Mark[]) => this.set({ marks });
   private set(change: Partial<Ziva>) {
     this.now = { ...this.now, ...change };
     this.listeners.forEach((listener) => listener());
@@ -153,7 +158,7 @@ class Assistant {
     const turn = ++this.turn;
     const mine = () => turn === this.turn;
     const asked = (this.asked = new AbortController());
-    this.set({ doing: 'thinking', mood: path === 'wake' ? 'awake' : 'thinking', saying: '', problem: '' });
+    this.set({ doing: 'thinking', mood: path === 'wake' ? 'awake' : 'thinking', saying: '', problem: '', marks: [] });
     let line = Promise.resolve();
     let ready: Promise<unknown> = Promise.resolve();
     let sleep = false;
@@ -173,6 +178,7 @@ class Assistant {
         if (step.failed) throw new Error('Something went wrong. Please say it again.');
         if (step.sleep) sleep = true;
         if (step.open) this.open(step.open);
+        if (step.marks) this.set({ marks: step.marks });
         const { mood, say, language } = step;
         if (say && language) {
           const sound = ready.then(() => (mine() && !this.now.muted ? this.soundOf(say, language) : undefined));
@@ -210,7 +216,8 @@ class Assistant {
       if (!window.open('/', '_blank', 'noopener')) this.set({ link: '/' });
       return;
     }
-    this.set({ guiding: page !== 'ziva', shape: shapes[page] });
+    // In the middle she would stand in front of the laptop's screen.
+    this.set({ guiding: page !== 'ziva' && page !== 'computers', shape: shapes[page] });
     this.go(page);
   }
 

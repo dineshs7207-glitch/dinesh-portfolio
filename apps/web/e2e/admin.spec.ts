@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { originalOf } from '@portfolio/profile';
 import { readFileSync } from 'node:fs';
 
@@ -187,7 +187,7 @@ const crowded = () => {
 for (const width of [360, 390, 768, 1440]) {
   test(`nothing overlaps or sticks out at ${width} wide`, async () => {
     await owner.setViewportSize({ width, height: width < 700 ? 844 : 900 });
-    for (const path of ['/admin', '/admin/portfolio', '/admin/visitors', '/admin/office', '/admin/vault', '/admin/security']) {
+    for (const path of ['/admin', '/admin/portfolio', '/admin/visitors', '/admin/office', '/admin/vault', '/admin/computers', '/admin/security']) {
       await owner.goto(path);
       await expect(owner.getByRole('heading', { level: 1 })).toBeVisible();
       await owner.waitForLoadState('networkidle');
@@ -437,6 +437,103 @@ test('Ziva remembers, in her room, by writing', async () => {
   await expect(owner.locator('.log li').last()).toContainText(/Hoy|semana/);
   await owner.getByRole('button', { name: 'English' }).click();
   await expect(owner.getByRole('button', { name: 'Who came by today?' })).toBeVisible();
+});
+
+/** Stands in for the app on the laptop: does what it is told, and shows a picture when somebody looks. */
+async function laptop(request: APIRequestContext, code: string, picture: Buffer) {
+  const post = (step: string, data: object | Buffer, key?: string) => request.post(`/api/laptop/${step}`, { data, headers: { ...(key && { authorization: `Bearer ${key}` }), ...(Buffer.isBuffer(data) && { 'content-type': 'image/jpeg' }) } });
+  const paired = await post('pair', { code, name: 'MY-LAPTOP' });
+  expect(paired.status()).toBe(200);
+  const { token } = await paired.json();
+  const did: Record<string, unknown>[] = [];
+  let on = true;
+  const done = (order: Record<string, unknown>) => {
+    if (order.act === 'look') return { ok: true, marks: [{ n: 1, name: 'Search', x: 0.2, y: 0.1, w: 0.2, h: 0.05 }, { n: 2, name: 'Sign in', x: 0.8, y: 0.1, w: 0.1, h: 0.05 }] };
+    if (order.act === 'click' && order.text === 'buy now' && !order.sure) return { ok: false, asks: 'press', name: 'Buy now' };
+    return { ok: true, name: order.act === 'address' ? 'youtube.com' : 'Search' };
+  };
+  const work = (async () => {
+    let results: object[] = [];
+    while (on) {
+      const answer = await (await post('next', { results }, token)).json();
+      results = (answer.orders ?? []).map((order: Record<string, unknown>) => {
+        did.push(order);
+        return { id: order.id, result: done(order) };
+      });
+      if (answer.watch) await post('screen', picture, token);
+    }
+  })().catch(() => undefined);
+  return { did, token, end: async () => { on = false; await post('bye', {}, token); await work; } };
+}
+
+test('the laptop: connected with a code, opened once more, and used by hand and by asking', async ({ request }) => {
+  await owner.setViewportSize({ width: 1440, height: 900 });
+  await owner.goto('/admin/computers');
+  // Only the app gets in there, and only with its own key.
+  expect((await request.post('/api/laptop/next', { data: { results: [] } })).status()).toBe(401);
+  expect((await request.post('/api/laptop/pair', { data: { code: 'X', name: 'x' }, headers: { origin: 'http://localhost:3000' } })).status()).toBe(403);
+  const app = await request.get('/laptop/Ziva.exe');
+  expect((await app.body()).subarray(0, 2).toString()).toBe('MZ');
+
+  await owner.getByRole('button', { name: 'Give me a code' }).click();
+  const code = (await owner.locator('.code').textContent())!;
+  expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  const picture = Buffer.from(await owner.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 });
+    const pen = canvas.getContext('2d')!;
+    pen.fillStyle = '#ff0000';
+    pen.fillRect(0, 0, 1280, 720);
+    return canvas.toDataURL('image/jpeg').split(',')[1];
+  }), 'base64');
+  const there = await laptop(request, code, picture);
+  await expect(owner.getByRole('heading', { level: 1 })).toHaveText('Show that it’s you');
+  for (const width of [360, 1440]) {
+    await owner.setViewportSize({ width, height: 844 });
+    expect(await owner.evaluate(crowded), `door ${width}`).toEqual([]);
+  }
+  expect((await owner.request.get('/api/admin/computers/screen')).status()).toBe(403);
+  await owner.getByLabel('Your passcode for the admin').fill('not this one');
+  await owner.getByRole('button', { name: 'Open my laptop' }).click();
+  await expect(owner.getByRole('status').first()).toContainText('That is not the passcode');
+  await owner.getByRole('button', { name: 'Open with Face ID' }).click();
+  await expect(owner.getByRole('heading', { level: 1 })).toHaveText('MY-LAPTOP');
+
+  const screen = owner.locator('.monitor canvas');
+  await expect.poll(() => screen.evaluate((canvas: HTMLCanvasElement) => canvas.width === 1280 && canvas.getContext('2d')!.getImageData(600, 300, 1, 1).data[0] > 240)).toBe(true);
+  const box = (await screen.boundingBox())!;
+  expect(box.width / box.height).toBeCloseTo(1280 / 720, 1);
+  await screen.click({ position: { x: box.width / 4, y: box.height / 2 } });
+  await expect.poll(() => there.did.length).toBe(1);
+  expect(there.did[0]).toMatchObject({ act: 'click', sure: true });
+  expect(there.did[0].x as number).toBeCloseTo(0.25, 1);
+  expect(there.did[0].y as number).toBeCloseTo(0.5, 1);
+  await owner.keyboard.type('hi');
+  await owner.keyboard.press('Enter');
+  await screen.dblclick();
+  await screen.click({ button: 'right' });
+  await expect.poll(() => there.did.slice(1).map(({ act, text, key }) => text ?? key ?? act)).toEqual(['h', 'i', 'enter', 'double', 'right']);
+
+  await owner.getByRole('button', { name: 'Show numbers' }).first().click();
+  await owner.getByRole('button', { name: '2, Sign in' }).click();
+  await expect.poll(() => there.did.at(-1)).toMatchObject({ act: 'click', n: 2 });
+  await expect(owner.locator('.mark')).toHaveCount(0);
+
+  // By asking her. What could cost something waits for a yes.
+  const corner = owner.getByRole('complementary', { name: 'Ziva' });
+  await owner.getByRole('button', { name: 'Open YouTube' }).click();
+  await expect(corner.getByRole('status')).toContainText('Opening youtube.com');
+  expect(there.did.at(-1)).toMatchObject({ act: 'address', text: 'https://youtube.com' });
+  for (const width of [360, 768, 1440]) {
+    await owner.setViewportSize({ width, height: 844 });
+    expect(await owner.evaluate(crowded), `screen ${width}`).toEqual([]);
+  }
+  await owner.getByRole('button', { name: 'Close the screen' }).click();
+  await expect(owner.getByRole('heading', { level: 1 })).toHaveText('Show that it’s you');
+  await there.end();
+  await expect(owner.getByText('Your laptop is not connected right now.')).toBeVisible();
+  await owner.getByRole('button', { name: 'Remove MY-LAPTOP' }).click();
+  await owner.getByRole('button', { name: 'Yes, remove' }).click();
+  await expect(owner.getByText('None yet.')).toBeVisible();
 });
 
 test('wrong passcodes are stopped', async ({ browser }) => {

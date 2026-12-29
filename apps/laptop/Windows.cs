@@ -76,7 +76,7 @@ namespace Ziva
         void DrawPairing(string note)
         {
             page.Controls.Add(Look.Words("Connect this laptop", 20, Look.White, true));
-            page.Controls.Add(Look.Words("Open Computers in your admin, press \u201cConnect a laptop\u201d, and type the code from there.", 11, Look.Mute));
+            page.Controls.Add(Look.Words("Open Computers in your admin, press \u201cGive me a code\u201d, and type it here.", 11, Look.Mute));
             var code = new TextBox { Font = Look.Letters(18), Width = 260, CharacterCasing = CharacterCasing.Upper, MaxLength = 9, BackColor = Look.Panel, ForeColor = Look.White, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 0, 0, 10), AccessibleName = "Code" };
             var connect = Look.Button("Connect", true);
             var said = Look.Words(note ?? "", 11, Look.Gold);
@@ -100,7 +100,7 @@ namespace Ziva
         {
             bar = new Bar(() => link.Stop(null));
             bar.Show();
-            RegisterHotKey(Handle, StopKey, 0, 0x77);
+            if (!RegisterHotKey(Handle, StopKey, 0, 0x77)) bar.NoKey();
         }
         void HideBar()
         {
@@ -126,6 +126,7 @@ namespace Ziva
     class Bar : Form
     {
         readonly Label words = new Label { Text = "Ziva is connected", Font = Look.Letters(10, true), ForeColor = Look.White, AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(14, 0, 0, 0), AutoEllipsis = true, UseMnemonic = false };
+        readonly Button end;
         public Bar(Action stop)
         {
             FormBorderStyle = FormBorderStyle.None;
@@ -137,13 +138,15 @@ namespace Ziva
             var screen = Screen.PrimaryScreen.WorkingArea;
             Size = new Size(430, 38);
             Location = new Point(screen.X + (screen.Width - Width) / 2, screen.Y);
-            var end = new Button { Text = "Stop (F8)", Dock = DockStyle.Right, Width = 110, FlatStyle = FlatStyle.Flat, BackColor = Look.Gold, ForeColor = Look.Ground, Font = Look.Letters(10, true), Cursor = Cursors.Hand };
+            end = new Button { Text = "Stop (F8)", Dock = DockStyle.Right, Width = 110, FlatStyle = FlatStyle.Flat, BackColor = Look.Gold, ForeColor = Look.Ground, Font = Look.Letters(10, true), Cursor = Cursors.Hand };
             end.FlatAppearance.BorderSize = 0;
             end.Click += (_, __) => stop();
             Controls.Add(words);
             Controls.Add(end);
         }
         public void Say(string text) => words.Text = text;
+        /// <summary>Another program has F8 already, so only the button stops her.</summary>
+        public void NoKey() => end.Text = "Stop";
         protected override bool ShowWithoutActivation => true;
         protected override CreateParams CreateParams
         {

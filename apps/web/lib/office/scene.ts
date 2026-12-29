@@ -371,7 +371,8 @@ export class Office {
   };
   private draw() {
     const time = seconds();
-    const dt = Math.min(0.05, time - this.last);
+    const passed = Math.min(1, time - this.last);
+    const dt = Math.min(0.05, passed);
     this.last = time;
     const { clientWidth: wide, clientHeight: high } = this.canvas;
     if (!wide || !high) return;
@@ -408,7 +409,7 @@ export class Office {
       this.canvas.width = Math.round(wide * sharp);
       this.canvas.height = Math.round(high * sharp);
     }
-    const camera = this.aim(wide, high, dt);
+    const camera = this.aim(wide, high, passed);
     const pen = this.pen;
     const zoom = camera.scale * sharp;
     pen.setTransform(1, 0, 0, 1, 0, 0);

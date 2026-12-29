@@ -6,7 +6,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { ask } from '@/lib/admin';
 import { ZivaCorner } from './ZivaCorner';
 
-const PAGES = [['/admin', 'Overview'], ['/admin/ziva', 'Ziva'], ['/admin/office', 'Office'], ['/admin/portfolio', 'Portfolio'], ['/admin/visitors', 'Visitors'], ['/admin/vault', 'Vault'], ['/admin/security', 'Security']] as const;
+const PAGES = [['/admin', 'Overview'], ['/admin/ziva', 'Ziva'], ['/admin/office', 'Office'], ['/admin/portfolio', 'Portfolio'], ['/admin/visitors', 'Visitors'], ['/admin/computers', 'Computers'], ['/admin/vault', 'Vault'], ['/admin/security', 'Security']] as const;
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
