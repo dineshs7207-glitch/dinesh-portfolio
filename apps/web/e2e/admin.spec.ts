@@ -111,8 +111,22 @@ test('a booking link gives visitors a button, and without one there is none', as
   await expect(page.locator('#contact')).toContainText('pick a time to meet');
   await page.context().route(link, (route) => route.fulfill({ body: 'Pick a time' }));
   const told = page.waitForRequest((request) => request.url().endsWith('/beat') && !!request.postData()?.includes('"booking"'));
-  await book(page).click();
+  await book(page).click(); // a page that can't be shown here opens in a new tab
   await told;
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const google = 'https://calendar.app.google/abc123';
+  await owner.getByLabel('Booking link').fill(google);
+  await save();
+  await page.context().route(`${google}?gv=true`, (route) => route.fulfill({ contentType: 'text/html', body: 'Select an appointment time' }));
+  await page.reload();
+  await book(page).click();
+  const dialog = page.getByRole('dialog', { name: 'Book a meeting' });
+  await expect(dialog.frameLocator('iframe').getByText('Select an appointment time')).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'Open the booking page in a new tab' })).toHaveAttribute('href', google);
+  await dialog.getByRole('button', { name: 'Close booking' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(book(page)).toBeFocused();
 
   await owner.getByLabel('Booking link').fill('');
   await save();

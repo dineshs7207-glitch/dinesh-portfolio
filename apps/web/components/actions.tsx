@@ -1,7 +1,9 @@
 'use client';
 import Link from 'next/link';
 import type { MouseEvent, ReactNode } from 'react';
-import { CallIcon, DownloadIcon } from './icons';
+import { person } from '@portfolio/profile';
+import { bookingFrame } from '@/lib/booking';
+import { CalendarIcon, CallIcon, DownloadIcon } from './icons';
 import { centre, useStage } from './Stage';
 
 const newTab = (event: MouseEvent) => event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
@@ -30,6 +32,20 @@ export function CallButton() {
   const { call } = useStage();
   return !call.live && (
     <button type="button" className="round call-now" aria-label="Call me now" title="Call me now" onClick={() => void call.start()}><CallIcon /></button>
+  );
+}
+
+/** Opens his booking page over this one. Without JavaScript, or for a page that can't be shown here, it is a plain link. */
+export function BookButton() {
+  const { openBooking } = useStage();
+  return person.booking && (
+    <a className="btn dark" href={person.booking} target="_blank" rel="noreferrer" onClick={(event) => {
+      if (newTab(event) || !bookingFrame(person.booking)) return;
+      event.preventDefault();
+      openBooking(centre(event));
+    }}>
+      Book a meeting <CalendarIcon />
+    </a>
   );
 }
 

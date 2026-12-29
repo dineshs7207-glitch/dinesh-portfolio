@@ -1,10 +1,10 @@
-import { AskButton, CallButton, ResumeButton } from '@/components/actions';
+import { AskButton, BookButton, CallButton, ResumeButton } from '@/components/actions';
 import { Badge } from '@/components/Badge';
 import { Billboard } from '@/components/Billboard';
 import { BusinessCard } from '@/components/BusinessCard';
 import { Buddy } from '@/components/Buddy';
 import { Details } from '@/components/Details';
-import { CalendarIcon, GitHubMark, InstagramMark, GmailMark, LINKEDIN, LinkedInMark, PlusIcon, XMark, YouTubeMark } from '@/components/icons';
+import { GitHubMark, InstagramMark, GmailMark, LINKEDIN, LinkedInMark, PlusIcon, XMark, YouTubeMark } from '@/components/icons';
 import { Hologram } from '@/components/Hologram';
 import { Logo } from '@/components/Logo';
 import { LoopReturn } from '@/components/LoopReturn';
@@ -150,7 +150,7 @@ export default async function Portfolio() {
                 <li><a data-at="instagram" href={person.instagram} target="_blank" rel="noreferrer"><i><InstagramMark /></i><span><b>Instagram</b>{person.instagram.replace(/.*instagram\.com\/([^/]+).*/, '@$1')}</span></a></li>
               </ul>
               <div className="row">
-                {person.booking && <a className="btn dark" href={person.booking} target="_blank" rel="noreferrer">Book a meeting <CalendarIcon /></a>}
+                <BookButton />
                 <AskButton className={person.booking ? 'btn' : 'btn dark'}>Let's talk</AskButton>
                 <ResumeButton />
               </div>
