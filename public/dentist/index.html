@@ -538,9 +538,7 @@ function scrub(t) { const x = -12 + t * 124; $('#tt').style.setProperty('--x', x
 addEventListener('scroll', onScroll, { passive: true });
 
 /* ---------- 3D: loads after the words are on screen ---------- */
-let running = false, spin = 0, t0 = 0, slow = 0, seen = 0, born = 0, drawn = 0, lastKey = '', pace = 1e3 / 60;
-// how often this screen really refreshes, measured before the 3D starts
-const pacing = async () => { const d = []; let l = await new Promise(requestAnimationFrame); for (let i = 0; i < 14; i++) { const n = await new Promise(requestAnimationFrame); d.push(n - l); l = n; } return Math.min(50, d.sort((a, b) => a - b)[7]); };
+let running = false, spin = 0, t0 = 0, slow = 0, seen = 0, born = 0, drawn = 0, lastKey = '';
 const moveTo = host => { if (canvas.parentNode !== host) { host.insertBefore(canvas, host.querySelector('.hero')); lastKey = ''; } };
 function tick(t) {
   const dt = t0 ? t - t0 : 16; t0 = t;
@@ -548,7 +546,7 @@ function tick(t) {
   words(); chrome();
   const visible = (y < stageH || y > loopY - vh) && !document.hidden;
   if (scene && visible) {
-    const s = scene.state; s.p = p;
+    const s = scene.state, late = !scene.drawnInTime(); s.p = p;
     if (!grab) { spin *= .94; s.yaw += spin; if (Math.abs(spin) < .0005) spin = 0; if (!spin && p < .84) s.yaw = Math.abs(s.yaw) < .001 ? 0 : s.yaw * .985; }
     s.yaw = clamp(s.yaw, -2.6, 2.6);
     if (!grabbed) s.split = vw / vh > 1.05 ? .94 - .27 * seg(p, .85, 1) : .9 - .4 * seg(p, .85, 1);   // the line slides in as you scroll
@@ -557,8 +555,8 @@ function tick(t) {
     if (busy || (p < .88 && t - drawn > 30)) {
       if (key !== lastKey) line.style.transform = `translateX(${(s.split * vw).toFixed(1)}px)`;
       lastKey = key; drawn = t; scene.render(t);
-      // compared with the screen's own pace, which can be 30 a second on a laptop saving power
-      if (busy && t - born > 1200 && dt < 400 && !window.__keep) { seen++; if (dt > Math.max(21, pace * 1.45)) slow++; if (seen >= 24) { if (slow > 11) scene.lower(); seen = slow = 0; } }
+      // only when the graphics chip itself is late, not when a laptop saving power shows 30 pictures a second
+      if (busy && t - born > 1200 && dt < 400 && !window.__keep) { seen++; if (late && dt > 21) slow++; if (seen >= 24) { if (slow > 11) scene.lower(); seen = slow = 0; } }
     }
   }
   if (visible || p !== target) requestAnimationFrame(tick); else { running = false; t0 = 0; }
@@ -582,7 +580,7 @@ measure();
 if (!calm) (async () => {
   try {
     const [{ create }, { default: data }] = await Promise.all([import('./scene.js'), import('./teeth-data.js')]);
-    await document.fonts.ready; pace = await pacing(); scene = await create($('#c'), data);
+    await document.fonts.ready; scene = await create($('#c'), data);
     window.__scene = scene; born = scene.state.born = performance.now(); root.classList.add('live'); measure(); wake();
   } catch (e) { console.warn('3D is off:', e.message); goCalm(); }
 })();
