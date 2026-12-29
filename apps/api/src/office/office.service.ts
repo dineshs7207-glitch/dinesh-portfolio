@@ -1,7 +1,7 @@
 import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { person, projects } from '@portfolio/profile';
 import { AdminService } from '../admin/admin.service';
-import { AnswerProvider } from '../ai/answer-provider';
+import { AnswerProvider, type ChatMessage } from '../ai/answer-provider';
 import { AppConfig } from '../config';
 import { ContentService } from '../content/content.service';
 import { DatabaseService } from '../infra/database.service';
@@ -47,7 +47,8 @@ export class OfficeService {
     return this.checked.result;
   }
 
-  private async bots(zone?: string): Promise<BotState[]> {
+  /** What each of them knows right now. */
+  async bots(zone?: string): Promise<BotState[]> {
     const [seen, speed, versions, [talk], tries, [room], [notes]] = await Promise.all([
       this.visits.report(7, zone) as Promise<Awaited<ReturnType<VisitsService['report']>> & { here: number; today: number; visits: number }>,
       this.speed(),
@@ -134,7 +135,7 @@ export class OfficeService {
   }
 
   /** The owner talks to one of them. What the model says is only said, never done. */
-  async ask(bot: BotName, text: string, zone?: string) {
+  async ask(bot: BotName, text: string, zone?: string, before: ChatMessage[] = []): Promise<{ say: string; asked: boolean; worded?: boolean }> {
     const action = wishIn(bot, text);
     if (action) {
       const wish = await this.prepare(action);
@@ -149,14 +150,14 @@ export class OfficeService {
     const instructions = `You are ${name}, a tiny round planet robot in the office of ${owner}'s website. You are ${manner[bot]}, cute and funny. You are talking to ${owner}, your boss. Ziva is the boss of all the bots. Your job: ${state.job.toLowerCase()}. What you know: ${state.fact.replace(/ The latest was: “.*?”/, '')} Answer in one or two short sentences, in the language of the message, without emoji or lists. You can only talk and report. Never claim that you did something or know something else.`;
     let said = '';
     try {
-      if (this.answers.enabled) for await (const words of this.answers.write(instructions, [{ role: 'user', content: text }], AbortSignal.timeout(45_000), 70)) said += words;
+      if (this.answers.enabled) for await (const words of this.answers.write(instructions, [...before, { role: 'user', content: text }], AbortSignal.timeout(45_000), 70)) said += words;
     } catch (error) {
       this.logger.warn(`${name} lost the thread: ${(error as Error).message}`);
     }
     said = said.replace(/\[[^\]]*\]?|[*_#`~<>|]|\p{Extended_Pictographic}|\uFE0F/gu, '').replace(/\s+/g, ' ').trim();
     // Cut off in the middle of a sentence: up to the last whole one.
     const whole = /^.*[.!?।…]/su.exec(said)?.[0] ?? said;
-    return { say: whole || `My little head is still warming up. But this I know: ${state.fact}`, asked: false };
+    return { worded: !!whole, say: whole || `My little head is still warming up. But this I know: ${state.fact}`, asked: false };
   }
 
   async decide(id: string, yes: boolean, token: string) {

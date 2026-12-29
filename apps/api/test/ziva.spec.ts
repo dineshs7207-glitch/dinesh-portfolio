@@ -88,7 +88,7 @@ describe('ziva', () => {
     let text = '';
     res.on('data', (piece) => (text += piece));
     res.on('end', () => done(null, text));
-  }).expect(200)).body.trim().split('\n').map((line: string) => JSON.parse(line)) as Record<string, unknown>[];
+  }).expect(200)).body.trim().split('\n').filter(Boolean).map((line: string) => JSON.parse(line)) as Record<string, unknown>[];
   const said = (all: Record<string, unknown>[]) => all.map(({ say }) => say).filter(Boolean).join(' ');
 
   beforeAll(async () => {
@@ -132,7 +132,8 @@ describe('ziva', () => {
   it('is only there for the owner', async () => {
     const stranger = request(app.getHttpServer());
     await stranger.get('/api/v1/admin/ziva').expect(401);
-    for (const path of ['wake', 'say', 'speak']) await stranger.post(`/api/v1/admin/ziva/${path}`).send({ text: 'hi', language: 'en' }).expect(401);
+    await stranger.get('/api/v1/admin/ziva/jobs').expect(401);
+    for (const path of ['wake', 'say', 'speak', 'report']) await stranger.post(`/api/v1/admin/ziva/${path}`).send({ text: 'hi', language: 'en' }).expect(401);
   });
 
   it('introduces herself once, and then just says hello', async () => {
@@ -172,11 +173,62 @@ describe('ziva', () => {
     expect(left.body.notes).toEqual([]);
   });
 
+  it('calls a bot, which answers for itself until it is sent back', async () => {
+    await steps('say', { text: 'speak English' });
+    const came = await steps('say', { text: 'Hey Mars' });
+    expect(came).toContainEqual({ to: 'mars' });
+    expect(came.at(-1)).toMatchObject({ by: 'mars', language: 'en' });
+    expect(said(await steps('say', { text: 'what is your status', to: 'mars' }))).toMatch(/site/);
+    const talked = await steps('say', { text: 'do you like the dark', to: 'mars' });
+    expect(talked.filter(({ say }) => say)[0]).toMatchObject({ by: 'mars' });
+    expect(brain.asked.at(-1)!.content).toBe('do you like the dark');
+    expect(await steps('say', { text: 'Ziva, why do you like the dark', to: 'mars' })).toContainEqual({ to: null });
+    expect((await steps('say', { text: 'bye Mars', to: 'mars' })).at(-1)).toEqual({ to: null });
+    const { body } = await request(app.getHttpServer()).get('/api/v1/admin/ziva').set('cookie', cookie).expect(200);
+    expect(body.messages.at(-1)).toMatchObject({ role: 'assistant', who: 'mars' });
+    // An order that needs a yes in the office needs it here as well.
+    expect(said(await steps('say', { text: 'Uranus, sign everybody else out' }))).toContain('It needs your yes first');
+  });
+
+  it('holds a meeting, where the bots talk to each other', async () => {
+    const begun = await steps('say', { text: 'Call a meeting', page: 'visitors' });
+    expect(begun).toEqual(expect.arrayContaining([{ open: 'office' }, { meeting: true }]));
+    expect(new Set(begun.map(({ by }) => by).filter(Boolean)).size).toBe(4);
+    const { words } = brain;
+    brain.words = ['Mars: The site is ', 'quick, boss.\nBoss: I agree.\n**Venus:** And pretty. 😄 Ziva:', ' Then we talk about visitors next. And th'];
+    const talk = (await steps('say', { text: 'what should we do about the site', page: 'office', meeting: true })).filter(({ say }) => say);
+    expect(talk).toEqual([{ say: 'The site is quick, boss.', language: 'en', by: 'mars' }, { say: 'And pretty.', language: 'en', by: 'venus' }, { say: 'Then we talk about visitors next.', language: 'en' }]);
+    brain.words = words;
+    brain.down = true;
+    expect((await steps('say', { text: 'is my site fast', meeting: true })).filter(({ say }) => say)[0]).toMatchObject({ by: 'mars' });
+    brain.down = false;
+    expect((await steps('say', { text: 'thank you everyone', meeting: true })).at(-1)).toEqual({ meeting: false });
+  });
+
+  it('splits work, and reports once when everybody is back', async () => {
+    const given = await steps('say', { text: 'Team, check my site speed, count my visitors and find a hotel in Vegas' });
+    expect(said(given)).toContain('Mars takes: check my site speed');
+    expect(given.at(-1)).toEqual({ working: true });
+    const jobs = async () => (await request(app.getHttpServer()).get('/api/v1/admin/ziva/jobs').set('cookie', cookie).expect(200)).body;
+    let now = await jobs();
+    for (let i = 0; i < 100 && now.running; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      now = await jobs();
+    }
+    expect(now).toMatchObject({ running: false, ready: true, jobs: [{ bot: 'mars', state: 'done' }, { bot: 'earth', state: 'done' }, { bot: 'venus', state: 'failed', result: expect.stringContaining('needs a browser') }] });
+    const told = await steps('report');
+    expect(told.map(({ by }) => by).filter(Boolean)).toEqual(expect.arrayContaining(['mars', 'earth', 'venus']));
+    expect((await jobs()).ready).toBe(false);
+    expect(await steps('report')).toEqual([]);
+  }, 20_000);
+
   it('has a voice', async () => {
     const { headers, body } = await tell('speak', { text: 'Hello & welcome', language: 'en' }).expect(200);
     expect(headers['content-type']).toBe('audio/wav');
     expect(body.toString()).toBe('RIFFsound');
     expect(heard.at(-1)).toBe('text=Hello+%26+welcome&language=en');
+    await tell('speak', { text: 'Beep', language: 'en', speed: 0.8 }).expect(200);
+    expect(heard.at(-1)).toBe('text=Beep&language=en&speed=0.8');
     await tell('speak', { text: 'x', language: 'fr' }).expect(400);
   });
 });

@@ -68,14 +68,14 @@ class Voice:
             said.append(heard.strip())
         return " ".join(said)
 
-    def say(self, text, language):
+    def say(self, text, language, pace=1.0):
         _, speaker, speed = VOICES[language]
         with self.lock:
             ids = [self.tokens[sign] for sign in self.sounds(text, language) if sign in self.tokens][:508]
             if not ids:
                 return np.zeros(0, dtype=np.float32)
             sound = self.model.run(None, {
-                "tokens": np.array([[0, *ids, 0]], np.int64), "style": self.voices[speaker][len(ids)], "speed": np.array([speed], np.float32),
+                "tokens": np.array([[0, *ids, 0]], np.int64), "style": self.voices[speaker][len(ids)], "speed": np.array([speed * pace], np.float32),
             })[0].ravel()
         top = float(np.abs(sound).max(initial=0))
         return sound * (0.85 / top) if top else sound
@@ -90,7 +90,11 @@ def serve(voice):
         def do_POST(self):
             form = urllib.parse.parse_qs(self.rfile.read(min(int(self.headers.get("content-length", 0)), 20000)).decode())
             text, language = form.get("text", [""])[0].strip()[:500], form.get("language", ["en"])[0]
-            sound = voice.say(text, language) if self.path == "/tts" and text and language in VOICES else []
+            try:
+                pace = min(1.5, max(0.5, float(form.get("speed", ["1"])[0])))
+            except ValueError:
+                pace = 1.0
+            sound = voice.say(text, language, pace) if self.path == "/tts" and text and language in VOICES else []
             if not len(sound):
                 return self.send_error(400)
             wav = io.BytesIO()

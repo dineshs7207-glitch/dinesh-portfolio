@@ -1,11 +1,12 @@
 'use client';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { languages, ziva, type Language } from '@/lib/ziva';
+import { languages, nameOf, ziva, type Language } from '@/lib/ziva';
+import { Team } from './Team';
 import { useZiva } from './ZivaCorner';
 import { ZivaStage } from './ZivaStage';
 
 const TRY: Record<Language, string[]> = {
-  en: ['Who came by today?', 'Open the visitors page', 'Tell me a joke', 'Call me Commander', 'I had a long day'],
+  en: ['Who came by today?', 'Open the visitors page', 'Call a meeting', 'Hey Mars, is my site fast?', 'Tell me a joke', 'Call me Commander', 'I had a long day'],
   te: ['ఈరోజు ఎవరు వచ్చారు?', 'విజిటర్స్ చూపించు', 'ఒక జోక్ చెప్పు', 'ఈరోజు చాలా అలసిపోయాను'],
   hi: ['आज कितने लोग आए?', 'विज़िटर पेज खोलो', 'एक चुटकुला सुनाओ', 'आज का दिन लंबा था'],
   es: ['¿Quién vino hoy?', 'Muéstrame las visitas', 'Cuéntame un chiste', 'Tuve un día largo'],
@@ -43,7 +44,7 @@ export function ZivaRoom() {
           <div className="head"><h2>Our conversation</h2>{messages.length > 0 && <button type="button" onClick={() => void ziva.clear()}>Clear it</button>}</div>
           <ol className="log" ref={log} tabIndex={0} aria-label="What was said">
             {loaded && !messages.length && !hearing && <li className="quiet">Nothing said yet. Wake her up, and say hello.</li>}
-            {messages.map(({ role, content }, i) => <li key={i} data-who={role}><span className="who">{role === 'user' ? 'You' : 'Ziva'}</span>{content}</li>)}
+            {messages.map(({ role, content, who }, i) => <li key={i} data-who={role}><span className="who">{role === 'user' ? 'You' : nameOf(who ?? 'ziva')}</span>{content}</li>)}
             {hearing && <li data-who="user" data-now="true"><span className="who">You</span>{hearing}</li>}
           </ol>
           <div className="tries" aria-label="Things to say">{TRY[language].map((line) => <button key={line} type="button" onClick={() => void ziva.tell(line)}>{line}</button>)}</div>
@@ -55,6 +56,7 @@ export function ZivaRoom() {
       </div>
 
       <div className="cols">
+        <Team />
         <section className="panel">
           <div className="head"><h2>We speak</h2></div>
           <div className="tabs">{languages.map(([id, title, tag]) => <button key={id} type="button" lang={tag} aria-pressed={id === language} onClick={() => void ziva.speakIn(id)}>{title}</button>)}</div>

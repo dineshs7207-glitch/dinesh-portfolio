@@ -97,6 +97,16 @@ Ziva and each bot have a browser that lives on the server (`apps/computer`, Play
 - **She asks first** before pressing something that pays, sends or deletes, before Enter where it could send, and before typing into a password box. The app decides that. What is typed is never written down.
 - **Build it** with `dotnet build -c Release` in `apps/laptop`, then copy `bin/Release/net48/Ziva.exe` to `apps/web/public/laptop/`. To try it against a local site: `Ziva.exe http://localhost:3000`.
 
+### Called by name, and the team
+
+"Come when I call" (Ziva's page and the overview, off by default, kept in this browser) opens the microphone while she is asleep or quiet, and only while this admin tab is in front. After a page is loaded the browser first wants one tap.
+
+- **Names** and their spellings are in `packages/profile/src/calls.ts`. Whatever is said without a name in front goes no further than the page. To tell a name, the sound does go to whoever turns speech into text: Google or Microsoft in Chrome and Edge, our own server elsewhere and on Android in English.
+- **A bot that is called** answers from what it knows (`office.service.ts`) until Ziva or another bot is called, or it is told goodbye.
+- **"Call a meeting"** brings everybody to the meeting room. The model writes one short scene per question from the bots' own facts, and each line is spoken by its bot. "Thank you everyone" ends it.
+- **"Team, find … and check …"** is split by fixed rules in `apps/api/src/team/orders.ts`. What a bot knows it reports at once; the rest it looks up with its own browser. Jobs run one after another, because all bots share one model, and are kept in `team_jobs`. What a web page says is only ever read out, never carried out. Jobs that ran when the server stopped are marked as interrupted.
+- **The bots' voices** are Ziva's, spoken slower and played higher (`PITCH` in `apps/web/lib/ziva.ts`).
+
 ### The office
 
 `/admin/office` is the building where Ziva and nine little bots work.
@@ -179,6 +189,7 @@ A portfolio you can talk to. Visitors read about Dinesh's work, or call an AI ve
 | `apps/api/src/computers` | The laptop: codes, orders, the screen |
 | `apps/laptop` | The Windows app that lets Ziva in |
 | `apps/api/src/vault` | The vault: keeps the sealed passwords, counts wrong tries |
+| `apps/api/src/team` | Meetings, and the jobs Ziva splits between her bots |
 | `apps/api/src/office` | The office: what the bots know, what needs a yes, the weather |
 | `apps/web/components/admin` | The admin's pages. The forms are made from `sections` in `packages/profile/src/content.ts` |
 | `deploy` | The free model and the voice for a server |

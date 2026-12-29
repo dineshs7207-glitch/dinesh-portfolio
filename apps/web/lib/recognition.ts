@@ -40,12 +40,12 @@ export const hearsItself = () => ours;
 
 /**
  * Chooses who listens, and wakes the microphone. Has to be called in a tap. False when nobody can.
- * Throws what the browser says when the visitor doesn't allow the microphone.
+ * Throws what the browser says when the visitor doesn't allow the microphone. `rather`: our own ears, when there is a choice.
  */
-export async function prepareToListen(): Promise<boolean> {
+export async function prepareToListen(rather = false): Promise<boolean> {
   const can = !!navigator.mediaDevices?.getUserMedia && 'AudioWorkletNode' in window;
   if (can) microphone.wake();
-  ours = can && (gaveUp || !listensWell()) && (await serverHears());
+  ours = can && (gaveUp || rather || !listensWell()) && (await serverHears());
   if (!ours) microphone.close();
   return ours || !!builtIn();
 }

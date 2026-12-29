@@ -37,7 +37,9 @@ createServer((req, res) => {
     const choosing = messages[0].content.includes('reply with only the name');
     const ziva = messages[0].content.startsWith('You are Ziva');
     const bot = messages[0].content.startsWith('You are Venus');
-    const words = bot ? ['Of course I look good. ', 'Next question'] : ziva && question.includes('14 dollars') ? ['[happy] Yes, they do. ', 'The chicken biryani is 14 dollars.'] : ziva ? ['[laughing] Haha! ', 'Light attracts ', 'bugs.'] : choosing ? [question.match(/film:([\w-]+)/)?.[1] ?? 'none'] : [`Turn ${messages.filter((m) => m.role === 'user').length}. `, 'I build ', 'finance platforms.'];
+    const meeting = messages[0].content.startsWith('You write what is said');
+    const scout = messages[0].content.includes('who looks things up');
+    const words = meeting ? ['Mars: The site is quick, ', 'boss.\nVenus: And I look good on it.\nZiva: Then we ', 'show it to more people.'] : scout ? ['I found Paradise Biryani House ', 'and Bawarchi Indian Grill.'] : bot ? ['Of course I look good. ', 'Next question'] : ziva && question.includes('14 dollars') ? ['[happy] Yes, they do. ', 'The chicken biryani is 14 dollars.'] : ziva ? ['[laughing] Haha! ', 'Light attracts ', 'bugs.'] : choosing ? [question.match(/film:([\w-]+)/)?.[1] ?? 'none'] : [`Turn ${messages.filter((m) => m.role === 'user').length}. `, 'I build ', 'finance platforms.'];
     for (const content of words) {
       res.write(`data: ${JSON.stringify({ id: 'x', object: 'chat.completion.chunk', choices: [{ index: 0, delta: { content } }] })}\n\n`);
       await new Promise((r) => setTimeout(r, slow && !choosing ? 1500 : 60));

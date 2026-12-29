@@ -82,6 +82,8 @@ export class Office {
   private readonly watcher: IntersectionObserver;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   quiet = false;
+  /** How much of the picture lies under a panel on its right side. */
+  covered = 0;
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly events: Events) {
     this.pen = canvas.getContext('2d')!;
@@ -173,6 +175,35 @@ export class Office {
         ['till', start + 16], ['do', 'hop', 1.4], ['run', () => void (one.seat = false)], ...this.home(one),
       ];
     });
+  }
+  /** Everybody comes for a real meeting, and stays until it is over. */
+  assemble() {
+    if (this.meetingTill === Infinity) return;
+    this.meetingTill = Infinity;
+    this.pong = this.cloud = undefined;
+    this.events.news('Everybody is on the way to the meeting room.');
+    this.boss.steps = [['go', 575, 2]];
+    this.crew.forEach((one, i) => {
+      Object.assign(one, { paper: false, held: false, cup: false, charging: false, since: undefined });
+      one.steps = [['go', 642 + i * 36, 2], ['run', () => { one.seat = true; one.body.dir = 0; }], ['till', Infinity]];
+    });
+  }
+  dismiss() {
+    if (this.meetingTill !== Infinity) return;
+    this.meetingTill = 0;
+    this.next = seconds() + 20;
+    this.events.news('The meeting is over. Everybody goes back to work.');
+    this.boss.steps = [['go', HOME, 2]];
+    this.crew.forEach((one) => {
+      Object.assign(one, { since: undefined, seat: false });
+      one.steps = [['do', 'hop', 1], ...this.home(one)];
+    });
+  }
+  /** What is said out loud on this page, also by Ziva. */
+  speaks(name: string, text: string) {
+    const i = this.indexOf(name);
+    if (i >= 0) this.answer(i, text);
+    else this.say(this.boss, text.length > 110 ? `${text.slice(0, 105).replace(/\s+\S*$/, '')}…` : text, 4);
   }
   round(most = 4) {
     if (this.boss.steps.length || this.meetingTill > seconds()) return;
@@ -275,7 +306,7 @@ export class Office {
       const goal = one.y !== level ? LIFT : x;
       const way = goal - one.x;
       if (Math.abs(way) > 1.5) {
-        one.speed = Math.min(one.speed + 330 * dt, one === this.boss ? 260 : 185, 26 + Math.abs(way) * 3.2);
+        one.speed = Math.min(one.speed + 330 * dt, one === this.boss ? 260 : this.meetingTill === Infinity ? 380 : 185, 26 + Math.abs(way) * 3.2);
         one.x += Math.sign(way) * Math.min(Math.abs(way), one.speed * dt);
         body.go = true;
         body.dir = Math.sign(way);
@@ -380,7 +411,7 @@ export class Office {
     if (!boss.woken) {
       boss.woken = time;
       this.next = time + 14;
-      boss.steps = [['wait', 2.6], ['say', 'Good to see you. Everybody, look busy!', 3.4], ['run', () => { this.crew.forEach(({ body, i }) => go(body, i === 7 ? 'stretch' : pick(['wave', 'hop', 'laugh']), seconds() + i * 0.1)); this.events.news('Ziva is awake and looking after the office.'); }]];
+      if (this.meetingTill !== Infinity) boss.steps = [['wait', 2.6], ['say', 'Good to see you. Everybody, look busy!', 3.4], ['run', () => { this.crew.forEach(({ body, i }) => go(body, i === 7 ? 'stretch' : pick(['wave', 'hop', 'laugh']), seconds() + i * 0.1)); this.events.news('Ziva is awake and looking after the office.'); }]];
     }
     const sky = this.weather?.sky ?? 'sunny';
     for (const kind of ['rain', 'snow', 'storm'] as const) this.air[kind] += ((sky === kind ? 1 : 0) - this.air[kind]) * (1 - 0.45 ** dt);
@@ -449,8 +480,8 @@ export class Office {
     if (view === 'all') [x, scale] = small ? [420, high / HIGH] : [x, fit]; // on a phone it begins at Ziva's end
     else if ('room' in view) {
       const room = rooms.find(([name]) => name === view.room)!;
-      scale = Math.max(fit, Math.min(wide / (room[2] - room[1] + 70), high / 390));
-      [x, y] = [(room[1] + room[2]) / 2, FLOORS[room[3]]! - 162];
+      scale = Math.max(fit, Math.min((wide - this.covered) / (room[2] - room[1] + 70), high / 390));
+      [x, y] = [(room[1] + room[2] + this.covered / scale) / 2, FLOORS[room[3]]! - 162];
     } else {
       const one = this.crew[view.bot]!;
       scale = small ? high / 390 : fit * 2.1;

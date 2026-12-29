@@ -110,6 +110,14 @@ class Browser {
       /* the tab was closed meanwhile */
     }
   }
+  /** In its new shape a page that stands still may not send a picture either, and the old one would stay. */
+  async again(view) {
+    const { page } = this;
+    await wait(500);
+    if (this.page !== page || this.view !== view) return;
+    const picture = await page.screenshot({ type: 'jpeg', quality: 62, timeout: 5000 }).catch(() => undefined);
+    if (picture && this.page === page && this.view === view) this.show(picture);
+  }
   show(picture) {
     this.picture = picture;
     this.count++;
@@ -125,7 +133,9 @@ class Browser {
     if (view !== this.view) {
       this.view = view;
       this.marks = [];
+      this.picture = undefined;
       await this.page.setViewportSize(view).catch(() => undefined);
+      void this.again(view);
     }
     const dark = !this.cdp || this.watched < Date.now();
     this.watched = Date.now() + WATCH_MS;

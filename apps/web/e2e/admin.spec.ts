@@ -606,6 +606,70 @@ async function laptop(request: APIRequestContext, code: string, picture: Buffer)
   return { did, token, end: async () => { on = false; await post('bye', {}, token); await work; } };
 }
 
+test('called by name: a bot comes, the team meets, shares the work and reports back', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: await owner.context().storageState(), viewport: { width: 1440, height: 900 }, permissions: ['microphone'] });
+  await context.addInitScript(hears);
+  const page = await context.newPage();
+  page.on('pageerror', (error) => faults.push(error.message));
+  await page.goto('/admin/ziva');
+  const big = page.getByRole('region', { name: 'Ziva', exact: true });
+  await page.getByRole('button', { name: 'Come when I call: off' }).click();
+  await expect(big.getByText('Asleep. Say “Hey Ziva”, or tap her.')).toBeVisible();
+
+  // Talk in the room is not for her.
+  await say(page, 'I think Mars is red');
+  await page.waitForTimeout(900);
+  await expect(big).toHaveAttribute('data-doing', 'asleep');
+  await say(page, 'Hey Mars');
+  await expect(big.locator('.said')).toContainText('What happened?');
+  await expect(big.locator('.face')).toHaveText('Mars');
+  await expect(big.locator('.said')).toHaveText('Mars is listening.');
+  await say(page, 'Ziva, open the visitors page');
+  await expect(page).toHaveURL('/admin/visitors');
+
+  // After loading again the browser wants one tap, and then she comes from any page.
+  await page.reload();
+  const corner = page.getByRole('complementary', { name: 'Ziva' });
+  await page.getByRole('heading', { level: 1 }).click();
+  await expect(corner).toHaveAttribute('data-near', 'true');
+  await say(page, 'Ziva, call a meeting');
+  await expect(page).toHaveURL('/admin/office');
+  const meeting = page.getByRole('region', { name: 'The meeting' });
+  await expect(meeting).toContainText('this is your team');
+  await expect(meeting).toContainText('What do we work on, boss?', { timeout: 40_000 });
+  await expect(meeting.getByRole('status')).toHaveText('The whole team is listening.');
+  await say(page, 'what do you think of my site');
+  await expect(meeting.locator('.log li').last()).toHaveText('ZivaThen we show it to more people.');
+  await expect(meeting.locator('.log')).toContainText('VenusAnd I look good on it.');
+  for (const width of [360, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    const boxes = [];
+    for (const part of await meeting.locator('.head, .log, [role=status], .ask').all()) boxes.push((await part.boundingBox())!);
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i].y).toBeGreaterThanOrEqual(boxes[i - 1].y + boxes[i - 1].height - 1);
+    await expect(corner.locator('.orb')).toBeHidden(); // she would lie over the panel
+    await meeting.locator('..').evaluate((building) => building.scrollIntoView({ block: 'start' }));
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `e2e/.log/meeting-${width}.png` });
+  }
+
+  await expect(meeting.getByRole('status')).toHaveText('The whole team is listening.');
+  await say(page, 'find the best Indian restaurants and check my site speed');
+  const jobs = page.getByRole('region', { name: 'Jobs for the team' });
+  await expect(jobs.locator('li')).toHaveCount(2);
+  await expect(meeting).toContainText('Boss, the team is back.', { timeout: 40_000 });
+  await expect(meeting).toContainText('I found Paradise Biryani House and Bawarchi Indian Grill.');
+  await expect(jobs.locator('li[data-state=done]')).toHaveCount(2);
+  await expect(meeting).toContainText('a little proud');
+  await expect(meeting.getByRole('status')).toHaveText('The whole team is listening.');
+  await say(page, 'thank you everyone');
+  await expect(meeting).toHaveCount(0, { timeout: 25_000 });
+  await jobs.getByRole('button', { name: 'See the page' }).click();
+  await expect(page.getByRole('region', { name: /browser$/ })).toBeVisible();
+  await context.close();
+});
+
 test('the laptop: connected with a code, opened once more, and used by hand and by asking', async ({ request }) => {
   await owner.setViewportSize({ width: 1440, height: 900 });
   await owner.goto('/admin/computers');
