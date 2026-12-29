@@ -7,6 +7,7 @@ const azure = {
   QUESTIONS_PER_10_MIN: '10000',
   MAIL_SERVER: 'localhost:4125',
   COMPUTER_URL: 'http://localhost:4300',
+  BOOKING_SCRIPTS: 'http://localhost:4100/',
   WEATHER_URL: 'http://localhost:4100/weather',
 };
 

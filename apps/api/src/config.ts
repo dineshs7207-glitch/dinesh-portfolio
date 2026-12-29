@@ -32,5 +32,7 @@ export class AppConfig {
   /** The browsers of Ziva and her bots (apps/computer). Without them she only has the owner's laptop. */
   readonly computerUrl = process.env.COMPUTER_URL || '';
   readonly weatherUrl = process.env.WEATHER_URL || 'https://api.open-meteo.com/v1/forecast';
+  /** Where the owner's booking script may be. Its address is typed in, and the server calls nothing else. */
+  readonly bookingScripts = process.env.BOOKING_SCRIPTS || 'https://script.google.com/';
   readonly aiEnabled = Boolean(this.azure.endpoint && this.azure.apiKey && this.azure.deployment);
 }

@@ -3,6 +3,7 @@ import { applyContent, fieldsFor, fullContent, isOriginal, sectionIds, sections,
 import { useEffect, useMemo, useState } from 'react';
 import { ask, problem, slug, when } from '@/lib/admin';
 import { FieldInput } from './FieldInput';
+import { Meetings } from './Meetings';
 
 export interface Saved { version: number; content: Content; versions: { id: number; note: string; at: string }[] }
 /** `fresh` marks one that isn't on the server yet: it gets its place in the address from its name when it is saved. */
@@ -139,6 +140,7 @@ export function Editor() {
           </section>
         )}
       </div>
+      {section === 'intro' && <Meetings />}
       <section className="panel">
         <details className="history">
           <summary>Earlier versions</summary>
