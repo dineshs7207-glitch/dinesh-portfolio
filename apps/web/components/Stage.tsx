@@ -6,7 +6,7 @@ import { cardInFront, lately, pointedAt } from '@/lib/at-hand';
 import { press, pressNamed, slide } from '@/lib/press';
 import { brake, changePace, glideTo, glideToElement, halt, justScrolled, pageEnd, scroll } from '@/lib/scroller';
 import { conjure } from '@/lib/conjure';
-import { softly } from '@/lib/softly';
+import { travel } from '@/lib/travel';
 import { voiceOf } from '@/lib/voice';
 import { useCall } from '@/lib/use-call';
 import { heard, useConversation } from '@/lib/use-conversation';
@@ -90,14 +90,15 @@ export function StageProvider({ children }: { children: ReactNode }) {
         arrived.current = resolve;
         setTimeout(resolve, 8000); // never leave the visitor waiting on a picture of the last page
       });
-      await (/project=|video=/.test(href) ? conjure : softly)(async () => {
+      const change = async () => {
         setHeading(href);
         setPopup({ name: null });
         router.push(href);
         await arrival;
         arrived.current = null;
         setHeading(null);
-      });
+      };
+      await (/project=|video=/.test(href) ? conjure(change) : travel(href.startsWith('/talk') ? "Let's talk" : href.startsWith(ALL_PROJECTS) ? 'Projects' : href.startsWith(VIDEOS) ? 'Videos' : 'Portfolio', change));
     },
     [router],
   );

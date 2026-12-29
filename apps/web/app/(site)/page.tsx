@@ -4,7 +4,7 @@ import { Billboard } from '@/components/Billboard';
 import { BusinessCard } from '@/components/BusinessCard';
 import { Buddy } from '@/components/Buddy';
 import { Details } from '@/components/Details';
-import { GitHubMark, GmailMark, LINKEDIN, LinkedInMark, PlusIcon, XMark, YouTubeMark } from '@/components/icons';
+import { GitHubMark, InstagramMark, GmailMark, LINKEDIN, LinkedInMark, PlusIcon, XMark, YouTubeMark } from '@/components/icons';
 import { Hologram } from '@/components/Hologram';
 import { Logo } from '@/components/Logo';
 import { LoopReturn } from '@/components/LoopReturn';
@@ -137,6 +137,7 @@ export default async function Portfolio() {
                 <li><a data-at="x" href={person.x}><i><XMark /></i><span><b>X</b>{person.x.replace('https://x.com/', '@')}</span></a></li>
                 <li><a data-at="github" href={person.github}><i><GitHubMark /></i><span><b>GitHub</b>{person.github.replace('https://github.com/', '')}</span></a></li>
                 <li><a data-at="youtube" href={person.youtube} target="_blank" rel="noreferrer"><i><YouTubeMark /></i><span><b>YouTube</b>{person.youtube.replace(/.*youtube\.com\//, '')}</span></a></li>
+                <li><a data-at="instagram" href={person.instagram} target="_blank" rel="noreferrer"><i><InstagramMark /></i><span><b>Instagram</b>{person.instagram.replace(/.*instagram\.com\/([^/]+).*/, '@$1')}</span></a></li>
               </ul>
               <div className="row">
                 <AskButton className="btn dark">Let's talk</AskButton>

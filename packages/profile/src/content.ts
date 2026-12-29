@@ -90,6 +90,7 @@ export const sections: Record<Section, SectionSpec> = {
       text('greeting', 'First message in the chat', 300), { key: 'email', label: 'Email', kind: 'email', most: 120, needed: true },
       { key: 'linkedin', label: 'LinkedIn', kind: 'link', most: 200, needed: true }, { key: 'x', label: 'X', kind: 'link', most: 200, needed: true }, { key: 'github', label: 'GitHub', kind: 'link', most: 200, needed: true },
       { key: 'youtube', label: 'YouTube', kind: 'link', most: 200, needed: true },
+      { key: 'instagram', label: 'Instagram', kind: 'link', most: 200, needed: true },
     ],
   },
 };

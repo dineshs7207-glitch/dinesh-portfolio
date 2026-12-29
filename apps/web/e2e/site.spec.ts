@@ -1094,7 +1094,7 @@ test('the visitor sets how loud he is, pauses him in the middle of a word, and c
   await expect(page.locator('.state')).toContainText(/Speaking|Listening/, { timeout: 12_000 });
 });
 
-test('the cloud of light becomes what the banner beside it is about', async ({ page, isMobile }) => {
+test('the hologram of him takes the words of the banner beside it', async ({ page, isMobile }) => {
   await page.goto('/');
   const cloud = page.locator('.holo').first();
   // A page wider than the screen makes a phone zoom out, and taps land beside what they aim at.
@@ -1109,11 +1109,63 @@ test('the cloud of light becomes what the banner beside it is about', async ({ p
   await expect(cloud).toHaveAttribute('data-shape', 'certificates');
 });
 
+test('the hologram answers the mouse, a finger and the scrolling, and a drag is not a tap', async ({ page, isMobile }) => {
+  await page.goto('/');
+  const holo = page.locator('.holo').first();
+  await holo.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  /** How much of the middle of it is drawn upon: nothing until his picture is there. */
+  const drawn = () => holo.locator('canvas').evaluate((element) => {
+    const { width, height } = element as HTMLCanvasElement;
+    const { data } = (element as HTMLCanvasElement).getContext('2d')!.getImageData(width * 0.3, height * 0.2, width * 0.4, height * 0.6);
+    return data.filter((value, i) => i % 4 === 3 && value > 180).length;
+  });
+  await expect.poll(drawn).toBeGreaterThan(1000);
+  const shape = await holo.getAttribute('data-shape');
+  if (!isMobile) {
+    const box = (await holo.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.up();
+    expect(await holo.getAttribute('data-shape')).toBe(shape); // a drag only turns it
+    await page.mouse.wheel(0, 200);
+  } else {
+    await holo.evaluate((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      const finger = new Touch({ identifier: 1, target: element, clientX: x + width / 3, clientY: y + height / 2 });
+      element.dispatchEvent(new TouchEvent('touchmove', { touches: [finger], bubbles: true }));
+      element.dispatchEvent(new TouchEvent('touchend', { touches: [], bubbles: true }));
+    });
+    await page.evaluate(() => scrollBy(0, 80));
+  }
+  await expect.poll(drawn).toBeGreaterThan(1000);
+});
+
+test('going to another page plays the dial, and it is gone when the page is there', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    const w = window as any;
+    new MutationObserver(() => { if (document.querySelector('.travel')) w.dial = true; }).observe(document.body, { childList: true });
+  });
+  await page.getByRole('link', { name: /^View all projects/ }).click();
+  await expect(page).toHaveURL('/projects');
+  await expect(page.locator('.travel')).toHaveCount(0);
+  await expect(page.locator('.tile').first()).toBeVisible();
+  expect(await page.evaluate(() => (window as any).dial)).toBe(true);
+
+  // Not for somebody who asked for less motion.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => { (window as any).dial = false; });
+  await page.getByRole('link', { name: 'Back to portfolio' }).click();
+  await expect(page).toHaveURL(/:3000\/(#work)?$/);
+  expect(await page.evaluate(() => (window as any).dial)).toBe(false);
+});
+
 test('every way to reach him has its mark', async ({ page }) => {
   await page.goto('/');
   const ways = page.locator('.reach a');
-  await expect(ways).toHaveCount(5);
-  for (const [i, address] of ['mailto:', 'linkedin.com/in/rdinesh89', 'x.com/rdinesh89', 'github.com/dineshs7207-glitch', 'youtube.com/@rdinesh89'].entries()) {
+  await expect(ways).toHaveCount(6);
+  for (const [i, address] of ['mailto:', 'linkedin.com/in/rdinesh89', 'x.com/rdinesh89', 'github.com/dineshs7207-glitch', 'youtube.com/@rdinesh89', 'instagram.com/rdinesh_89'].entries()) {
     await expect(ways.nth(i)).toHaveAttribute('href', new RegExp(address));
     await expect(ways.nth(i).locator('svg')).toBeVisible();
   }

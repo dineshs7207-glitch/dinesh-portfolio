@@ -63,7 +63,7 @@ export function Billboard() {
   }, []);
 
   const running = seen && !held && !calm;
-  // The cloud of light beside it takes the shape of the banner on show, and can ask for the next one.
+  // The hologram beside it takes the colour and words of the banner on show, and can ask for the next one.
   useEffect(() => {
     if (seen) window.dispatchEvent(new CustomEvent('banner', { detail: billboard[at].id }));
   }, [at, seen]);
