@@ -48,8 +48,9 @@ services:
       OLLAMA_THREADS: "2"
       VOICE_URL: http://voice:8000
       ZIVA_VOICE_URL: http://ziva-voice:8000
+      COMPUTER_URL: http://computer:4300
     command: ["sh", "-c", "until [ -f $$VERSION/ready ]; do sleep 2; done; cd $$VERSION && exec node apps/api/dist/main.js"]
-    networks: [default, data, first]
+    networks: [default, data, first, browsers]
     depends_on:
       site-postgres: { condition: service_healthy }
       site-redis: { condition: service_started }
@@ -103,6 +104,27 @@ services:
         exec uv run --no-project --with onnxruntime==1.32.0 --with espeakng-loader==0.2.4 --with phonemizer-fork==3.3.2 --with numpy==2.5.5 --with soundfile==0.14.0 python $$VERSION/deploy/ziva_voice.py
     networks: [default]
 
+  # The browsers of Ziva and her bots. They open any page of the web, so they stand apart: no rights, a network of their own with
+  # only the API on it, and a filter that lets them out to public addresses only. The tag has to match playwright-core in apps/computer.
+  computer:
+    image: mcr.microsoft.com/playwright:v1.63.0-noble
+    restart: unless-stopped
+    init: true
+    user: pwuser
+    working_dir: /code
+    volumes: ["code:/code:ro", "browsers:/home/pwuser"]
+    logging: { options: { max-size: "10m", max-file: "3" } }
+    cpus: 2
+    mem_limit: 3g
+    pids_limit: 1500
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      VERSION: ${VERSION:?the commit to build}
+      HOME: /home/pwuser
+    command: ["sh", "-c", "until [ -f $$VERSION/ready ]; do sleep 2; done; cd $$VERSION && exec xvfb-run -a -s '-screen 0 1300x950x24' node apps/computer/server.mjs"]
+    networks: [browsers]
+
   # No password: only the API and Redis are on this network, and nothing outside can reach it.
   site-postgres:
     image: postgres:17-alpine
@@ -125,9 +147,11 @@ services:
 networks:
   default:
   data: { internal: true }
+  browsers:
   first: { name: portfolio_default, external: true }
 
 volumes:
   code:
   ziva-voice:
+  browsers:
   postgres:

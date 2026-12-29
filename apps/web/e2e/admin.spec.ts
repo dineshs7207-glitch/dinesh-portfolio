@@ -412,7 +412,7 @@ test('the big Ziva on the overview answers too, and her face only shows while sh
     await expect(big).toHaveAttribute('data-doing', 'listening');
     await expect(light).toHaveAttribute('data-shape', /^\w+$/, { timeout: 8000 });
     await page.waitForTimeout(1500);
-    await expect(light).toHaveAttribute('data-shape', /^(core|bloom|torus|helix)$/);
+    await expect(light).toHaveAttribute('data-shape', /^(core|bloom|torus|helix|logo)$/);
   }
   // Scrolled away from the big one, she is in the corner, and still listening.
   await page.mouse.wheel(0, 2000);
@@ -437,6 +437,66 @@ test('Ziva remembers, in her room, by writing', async () => {
   await expect(owner.locator('.log li').last()).toContainText(/Hoy|semana/);
   await owner.getByRole('button', { name: 'English' }).click();
   await expect(owner.getByRole('button', { name: 'Who came by today?' })).toBeVisible();
+});
+
+test('her own browser: a search, a result by its name, a question about it, and a yes before anything is booked', async () => {
+  await owner.setViewportSize({ width: 1440, height: 900 });
+  await owner.goto('/admin/ziva');
+  const say = async (text: string) => {
+    await owner.getByLabel('Write to Ziva').fill(text);
+    await owner.getByLabel('Write to Ziva').press('Enter');
+  };
+  const heard = owner.getByLabel('What was said').locator('li').last();
+  const browser = owner.getByRole('region', { name: 'Ziva’s browser' });
+  const address = browser.getByLabel('Address');
+  await say('What are the best Indian restaurants near me?');
+  await expect(browser).toBeVisible();
+  await expect(heard).toContainText('Here is what I found');
+  await expect(address).toHaveValue(/find\?q=best%20Indian%20restaurants/);
+  const screen = browser.locator('canvas');
+  await expect.poll(() => screen.evaluate((canvas: HTMLCanvasElement) => { const [r, g, b] = canvas.getContext('2d')!.getImageData(canvas.width - 20, canvas.height - 20, 1, 1).data; return r > 200 && g > 200 && b < 90; })).toBe(true);
+  for (const width of [360, 768, 1440]) {
+    await owner.setViewportSize({ width, height: 844 });
+    const box = (await browser.boundingBox())!;
+    expect(box.x, `browser ${width}`).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, `browser ${width}`).toBeLessThanOrEqual(width);
+    expect(await browser.evaluate((element) => element.scrollWidth <= element.clientWidth), `browser ${width}`).toBe(true);
+  }
+  await say('Open Paradise Biryani');
+  await expect(address).toHaveValue(/paradise$/);
+  await say('Do they sell chicken biryani?');
+  await expect(address).toHaveValue(/menu$/); // she looked it up on their menu
+  await expect(heard).toContainText('14 dollars');
+  await owner.screenshot({ path: 'e2e/.log/browser-1440.png' });
+  await owner.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => screen.evaluate((canvas: HTMLCanvasElement) => canvas.height > canvas.width)).toBe(true); // the version for a phone
+  await owner.waitForTimeout(600);
+  await owner.screenshot({ path: 'e2e/.log/browser-390.png' });
+  await owner.setViewportSize({ width: 1440, height: 900 });
+  await say('Do they have pizza?');
+  await expect(heard).toContainText("I don't see pizza here");
+  await browser.getByRole('button', { name: 'Back' }).click();
+  await expect(address).toHaveValue(/paradise$/);
+  await say('click book a table');
+  await expect(heard).toContainText('Should I press it?');
+  await say('no');
+  await expect(heard).toContainText('left it alone');
+
+  // It stays while the pages change, and each bot has one of its own.
+  await owner.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Computers' }).click();
+  await expect(browser).toBeVisible();
+  await browser.getByRole('button', { name: 'Close' }).click();
+  await expect(browser).toHaveCount(0);
+  await owner.goto('/admin/ziva');
+  await say('Mars, search for biryani');
+  await expect(owner.getByRole('region', { name: 'Mars’s browser' })).toBeVisible();
+  await expect(heard).toContainText(/Mars is on it|Here is what I found/);
+  await owner.getByRole('region', { name: 'Mars’s browser' }).getByRole('button', { name: 'Close' }).click();
+  await expect(owner.getByRole('region', { name: 'Mars’s browser' })).toHaveCount(0);
+  await say('Show me my logo');
+  await expect(owner.locator('.stage canvas')).toHaveAttribute('data-shape', 'logo');
+  await owner.waitForTimeout(1500);
+  await owner.screenshot({ path: 'e2e/.log/logo.png' });
 });
 
 /** Stands in for the app on the laptop: does what it is told, and shows a picture when somebody looks. */

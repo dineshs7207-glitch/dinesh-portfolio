@@ -11,10 +11,11 @@ const shapes: Partial<Record<Page, Shape>> = { portfolio: '</>', visitors: 'glob
 
 /** Something that can be pressed on the laptop. Its place is a part of the screen, from 0 to 1. */
 export interface Mark { n: number; name: string; x: number; y: number; w: number; h: number }
+export type Who = 'ziva' | 'mercury' | 'earth' | 'mars' | 'jupiter' | 'venus' | 'saturn' | 'uranus' | 'neptune' | 'pluto';
 export interface Line { role: 'user' | 'assistant'; content: string }
 export interface Note { id: string; note: string }
 interface Self { name: string; language: Language; awakeBefore: boolean; voice: boolean; messages: Line[]; notes: Note[] }
-type Step = { mood?: Mood; say?: string; language?: Language; open?: Page; marks?: Mark[]; sleep?: true; failed?: true };
+type Step = { mood?: Mood; say?: string; language?: Language; open?: Page; marks?: Mark[]; browse?: Who | null; show?: Shape; sleep?: true; failed?: true };
 type Doing = 'asleep' | 'quiet' | 'listening' | 'thinking' | 'talking';
 
 export interface Ziva {
@@ -29,6 +30,8 @@ export interface Ziva {
   stage?: boolean;
   /** The numbers on the laptop's screen, until something else is done there. */
   marks: Mark[];
+  /** Whose browser is open over the page. */
+  browse?: Who;
 }
 
 /** After this many silences in a row she stops listening, so that a forgotten page doesn't keep the microphone. */
@@ -53,6 +56,8 @@ class Assistant {
   private spoken = false;
   go: (page: Page) => void = () => undefined;
   page: () => Page | undefined = () => undefined;
+  /** The laptop's screen is on this page. A browser over it goes first. */
+  laptop = false;
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -63,6 +68,7 @@ class Assistant {
     if (stage !== this.now.stage) this.set({ stage });
   };
   mark = (marks: Mark[]) => this.set({ marks });
+  browse = (browse?: Who) => this.set({ browse, marks: [] });
   private set(change: Partial<Ziva>) {
     this.now = { ...this.now, ...change };
     this.listeners.forEach((listener) => listener());
@@ -137,7 +143,7 @@ class Assistant {
     this.interrupt();
     if (this.now.doing === 'asleep') this.spoken = false;
     this.set({ messages: [...this.now.messages, { role: 'user', content: text.trim() }], hearing: '', link: undefined });
-    await this.take('say', { text: text.trim(), page: this.page() });
+    await this.take('say', { text: text.trim(), page: this.page(), ...(this.now.browse ? { screen: 'browser', who: this.now.browse } : this.laptop && { screen: 'laptop' }) });
   }
 
   interrupt() {
@@ -178,6 +184,8 @@ class Assistant {
         if (step.failed) throw new Error('Something went wrong. Please say it again.');
         if (step.sleep) sleep = true;
         if (step.open) this.open(step.open);
+        if (step.browse !== undefined) this.browse(step.browse ?? undefined);
+        if (step.show) this.set({ shape: step.show });
         if (step.marks) this.set({ marks: step.marks });
         const { mood, say, language } = step;
         if (say && language) {

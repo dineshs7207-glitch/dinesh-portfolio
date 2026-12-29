@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { browsers, type Who } from './browser.service';
 import { acts, type Act, type Result } from './laptop.service';
 
 export class PairDto {
@@ -45,4 +46,15 @@ export class ActDto implements Act {
 
   @IsOptional() @IsInt() @Min(-60) @Max(60)
   amount?: number;
+}
+export class BrowserDto {
+  @IsIn(browsers)
+  who: Who;
+}
+export class BrowseDto extends ActDto {
+  @IsIn(browsers)
+  who: Who;
+
+  @IsOptional() @IsString() @MaxLength(60)
+  zone?: string;
 }

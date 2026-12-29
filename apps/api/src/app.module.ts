@@ -6,6 +6,7 @@ import { AnswerProvider } from './ai/answer-provider';
 import { AzureOpenAiProvider } from './ai/azure-openai.provider';
 import { OllamaProvider } from './ai/ollama.provider';
 import { SpeechService } from './ai/speech.service';
+import { BrowserService } from './computers/browser.service';
 import { ComputersController, LaptopController } from './computers/computers.controller';
 import { LaptopService } from './computers/laptop.service';
 import { AppConfig } from './config';
@@ -41,6 +42,7 @@ import { ZivaService } from './ziva/ziva.service';
     AdminService,
     VaultService,
     LaptopService,
+    BrowserService,
     InterviewsRepository,
     InterviewsService,
     SpeechService,

@@ -29,6 +29,8 @@ export class AppConfig {
   readonly zivaVoiceUrl = process.env.ZIVA_VOICE_URL || '';
   /** Where alerts are handed over. The owner connects a mailbox there on the Security page. */
   readonly mailServer = process.env.MAIL_SERVER || 'smtp.gmail.com:465';
+  /** The browsers of Ziva and her bots (apps/computer). Without them she only has the owner's laptop. */
+  readonly computerUrl = process.env.COMPUTER_URL || '';
   readonly weatherUrl = process.env.WEATHER_URL || 'https://api.open-meteo.com/v1/forecast';
   readonly aiEnabled = Boolean(this.azure.endpoint && this.azure.apiKey && this.azure.deployment);
 }

@@ -8,6 +8,7 @@ export type Order =
   | { do: 'visits' }
   | { do: 'explain' }
   | { do: 'joke' }
+  | { do: 'logo' }
   | { do: 'call'; name: string | null }
   | { do: 'speak'; language: Language }
   | { do: 'remember'; note: string }
@@ -73,6 +74,7 @@ export function understand(said: string): Order | undefined {
   if (/^(who|how many( people| visitors| visits)?|(did|has|is) any(one|body)|any(one|body)?|any new) .*(visit(ed|s|ors?)?|came|come|been|looked|here|on my (web)?site|on the (web)?site)\b/u.test(text) && !/ (yesterday|last (month|year)|why|from (?!where)\p{L}+)/u.test(text)) return { do: 'visits' };
   if (/^(cu[aá]nt[oa]s|qui[eé]n(es)?) .*(visit|vin|entr)|ఎవరు వచ్చారు|ఎంతమంది వచ్చారు|evaru vach|entha ?mandi vach|kitne log aa|kaun aaya|कितने लोग आए|कौन आया/u.test(text)) return { do: 'visits' };
   if (/^(please )?((can|could) you )?(tell|give|say)( me)? (a|another|one more|one|some)( \w+)? jokes?( please)?$|^(another|one more|a)( joke)( please)?$|^make me laugh$|^(cu[eé]ntame|dime) (un|otro) chiste$|^(ek |ek aur )?(joke|chutkula) (sunao|suna do|batao)$|^(एक |एक और )?(चुटकुला|जोक) (सुनाओ|सुना दो|बताओ)$|^(ఒక |ఇంకో |ఇంకొక )?జోక్ (చెప్పు|చెప్పవా|చెప్పండి)$|^(oka |inko )?joke cheppu$/u.test(text)) return { do: 'joke' };
+  if (/^(?:please |can you )?(?:show|show me|turn into|become|make|display|mu[eé]strame|ense[nñ]a|dikhao)(?: me)? (?:my|the|our|mi|mera)? ?logo(?: please| in hologram| as a hologram)?$|^(?:mera |मेरा |నా |naa )?(?:logo|लोगो|లోగో) (?:dikhao|दिखाओ|chupinchu|చూపించు)$|^my logo$/u.test(text)) return { do: 'logo' };
   if (has(text, NOT)) return;
   if (/^(please )?((explain|describe) (this|the|me this) (page|screen)|what (is|can i do on|can i do with|can i do) (this|the|here|this page|on this page)( page| screen)?( here| for)?|what does this page do|qu[eé] (es esta p[aá]gina|puedo hacer aqu[ií])|expl[ií]came esta p[aá]gina|ye page kya hai|ये पेज क्या है|ఈ పేజీ ఏంటి|ee page enti)$/u.test(text)) return { do: 'explain' };
   const tongue = tongues.find(([, words]) => has(text, words))?.[0];

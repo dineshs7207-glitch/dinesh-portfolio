@@ -11,6 +11,9 @@ createServer((req, res) => {
       const today = new Date().setHours(0, 0, 0, 0) / 1000;
       return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ current: { weather_code: 63, cloud_cover: 90, temperature_2m: 11.4 }, daily: { sunrise: [today + 60], sunset: [today + 86_300] } }));
     }
+    // A small web for the browsers: a search, and a restaurant with a menu.
+    const page = { '/find': '<title>Results</title><h3><a href="/paradise">Paradise Biryani House</a></h3><h3><a href="/bawarchi">Bawarchi Indian Grill</a></h3>', '/paradise': '<title>Paradise</title><h1>Paradise Biryani House</h1><a href="/menu">Our menu</a> <button onclick="document.title=\'Booked\'">Book a table</button>', '/menu': '<title>Menu</title><h1>Menu</h1><p>Chicken biryani</p><p>14 dollars</p>' }[req.url.split('?')[0]];
+    if (page) return res.writeHead(200, { 'content-type': 'text/html' }).end(`<body style="font:32px sans-serif;background:#ff0">${page}`);
     if (req.method !== 'POST') return res.end('ok');
     const valid = req.url.startsWith('/openai/deployments/test-model/chat/completions') && req.headers['api-key'] === 'test-key';
     if (!valid) return res.writeHead(404).end();
@@ -22,7 +25,7 @@ createServer((req, res) => {
     const choosing = messages[0].content.includes('reply with only the name');
     const ziva = messages[0].content.startsWith('You are Ziva');
     const bot = messages[0].content.startsWith('You are Venus');
-    const words = bot ? ['Of course I look good. ', 'Next question'] : ziva ? ['[laughing] Haha! ', 'Light attracts ', 'bugs.'] : choosing ? [question.match(/film:([\w-]+)/)?.[1] ?? 'none'] : [`Turn ${messages.filter((m) => m.role === 'user').length}. `, 'I build ', 'finance platforms.'];
+    const words = bot ? ['Of course I look good. ', 'Next question'] : ziva && question.includes('14 dollars') ? ['[happy] Yes, they do. ', 'The chicken biryani is 14 dollars.'] : ziva ? ['[laughing] Haha! ', 'Light attracts ', 'bugs.'] : choosing ? [question.match(/film:([\w-]+)/)?.[1] ?? 'none'] : [`Turn ${messages.filter((m) => m.role === 'user').length}. `, 'I build ', 'finance platforms.'];
     for (const content of words) {
       res.write(`data: ${JSON.stringify({ id: 'x', object: 'chat.completion.chunk', choices: [{ index: 0, delta: { content } }] })}\n\n`);
       await new Promise((r) => setTimeout(r, slow && !choosing ? 1500 : 60));

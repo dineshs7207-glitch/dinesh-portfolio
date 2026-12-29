@@ -1,4 +1,4 @@
-import { defineConfig, devices } from '@playwright/test';
+import { chromium, defineConfig, devices } from '@playwright/test';
 
 const azure = {
   AZURE_OPENAI_ENDPOINT: 'http://localhost:4100',
@@ -6,6 +6,7 @@ const azure = {
   AZURE_OPENAI_DEPLOYMENT: 'test-model',
   QUESTIONS_PER_10_MIN: '10000',
   MAIL_SERVER: 'localhost:4125',
+  COMPUTER_URL: 'http://localhost:4300',
   WEATHER_URL: 'http://localhost:4100/weather',
 };
 
@@ -30,6 +31,7 @@ export default defineConfig({
   webServer: [
     { command: 'node e2e/fake-azure.mjs', port: 4100 },
     { command: 'node e2e/api.mjs', url: 'http://localhost:4000/api/v1/health', env: azure },
+    { command: 'node ../computer/server.mjs', url: 'http://localhost:4300/state', env: { HEADLESS: '1', PROFILES: 'e2e/.log/browsers', ALLOW: 'localhost:4100', SEARCH: 'http://localhost:4100/find?q=', CHROMIUM: chromium.executablePath() } },
     { command: 'npx next start', port: 3000 },
   ],
 });

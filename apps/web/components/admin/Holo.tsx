@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { LOGO } from '@/lib/logo';
 
 /** The first five are the door: closed, being tried, and open. The others are how Ziva feels. */
 export type Mood = 'asleep' | 'ready' | 'checking' | 'wrong' | 'awake' | 'resting' | 'happy' | 'laughing' | 'cheeky' | 'loving' | 'surprised' | 'thinking' | 'sad' | 'calm';
-export type Shape = 'core' | 'torus' | 'helix' | 'bloom' | 'swirl' | 'padlock' | 'heart' | 'globe' | (string & {});
+export type Shape = 'core' | 'torus' | 'helix' | 'bloom' | 'swirl' | 'padlock' | 'heart' | 'globe' | 'logo' | (string & {});
 type Point = [x: number, y: number, z: number];
 type Color = [number, number, number];
 type Face = 'laugh' | 'wink' | 'oh' | 'sad';
@@ -19,7 +20,7 @@ const looks: Record<Mood, Look> = {
   ready: { shape: 'padlock', tint: ICE, glow: 0.85, turn: 0 },
   wrong: { shape: 'padlock', tint: ICE, glow: 1, turn: 0 },
   checking: { shape: 'swirl', tint: ICE, glow: 1, turn: 2.4 },
-  awake: { tint: ICE, glow: 1, turn: 0.4 },
+  awake: { felt: [['logo', 3600]], tint: ICE, glow: 1, turn: 0.4 },
   resting: { shape: 'core', tint: [104, 176, 214], glow: 0.62, turn: 0.12 },
   happy: { tint: [128, 226, 240], glow: 1, turn: 0.38 },
   calm: { tint: [130, 228, 208], glow: 0.92, turn: 0.22 },
@@ -31,7 +32,7 @@ const looks: Record<Mood, Look> = {
   sad: { felt: [[':sad', 4200]], tint: [122, 156, 240], glow: 0.8, turn: 0.14 },
 };
 /** What she drifts through while nothing special happens, and for how long each. */
-const DRIFT: Shape[] = ['core', 'bloom', 'core', 'torus', 'core', 'helix'];
+const DRIFT: Shape[] = ['core', 'bloom', 'logo', 'core', 'torus', 'logo', 'core', 'helix'];
 const DRIFT_FOR = 9000;
 
 const ball = (i: number, of: number): Point => {
@@ -162,6 +163,28 @@ const written = (text: string) =>
     pen.textBaseline = 'middle';
     pen.fillText(text, 100, 104, 190);
   });
+/** The owner's logo as a solid piece of light: a front, a back, and edges between them that catch the light. */
+const logo = () => {
+  const sheet = 200;
+  const size = 0.5;
+  const strokes = LOGO.map((path) => new Path2D(path));
+  const onSheet = (pen: CanvasRenderingContext2D) => pen.setTransform(size, 0, 0, size, (sheet - 290 * size) / 2, (sheet - 320 * size) / 2);
+  const face = drawn((pen) => {
+    onSheet(pen);
+    for (const stroke of strokes) pen.fill(stroke);
+  });
+  const edge = drawn((pen) => {
+    onSheet(pen);
+    pen.lineWidth = 2.4;
+    for (const stroke of strokes) pen.stroke(stroke);
+  });
+  const deep = 0.09;
+  return face.map(([x, y], i): Point => {
+    if (i % 5 < 2) return [edge[i][0], edge[i][1], deep];
+    if (i % 5 === 2) return [edge[i][0], edge[i][1], i % 2 ? -deep : (any(i, 8) * 2 - 1) * deep];
+    return [x, y, deep];
+  });
+};
 /** Her own light gathers into an expression: two eyes, a mouth and the outline of a face. */
 const faceOf = (face: Face) =>
   drawn(
@@ -206,7 +229,7 @@ function pointsOf(shape: Shape) {
   let points = made.get(shape);
   if (!points) {
     const known = SOLID[shape as 'core'] ?? { padlock, heart }[shape as 'heart'];
-    points = known ? Array.from({ length: MOST }, (_, i) => known(i, MOST)) : shape.startsWith(':') ? faceOf(shape.slice(1) as Face) : written(shape);
+    points = known ? Array.from({ length: MOST }, (_, i) => known(i, MOST)) : shape === 'logo' ? logo() : shape.startsWith(':') ? faceOf(shape.slice(1) as Face) : written(shape);
     made.set(shape, points);
   }
   return points;
@@ -287,7 +310,7 @@ export function Holo({ mood, className, doing, level, shape, beat = 0, points = 
       if (shown !== before) [before, changed] = [shown, time];
       const solid = shown in SOLID;
       const face = shown.startsWith(':');
-      const felt = !solid && shown !== 'padlock' && !wish;
+      const felt = !solid && shown !== 'padlock' && (!wish || shown === 'logo');
 
       light += (look.glow - light) * slowly(500);
       loud += ((busy === 'talking' ? Math.min(1, how?.() ?? 0) : 0) - loud) * slowly(60);
@@ -298,7 +321,7 @@ export function Holo({ mood, className, doing, level, shape, beat = 0, points = 
       const seconds = time / 1000;
       if (!calm) turn += (passed / 1000) * (look.felt && !felt ? 0.35 : look.turn) * (busy === 'talking' ? 1.5 : 1);
       // Whatever has to be read turns to the front the short way, and sways there.
-      const front = calm ? 0 : Math.sin(time / 1900) * 0.22 + mouse.x * 0.4;
+      const front = calm ? 0 : Math.sin(time / 1900) * (shown === 'logo' ? 0.42 : 0.22) + mouse.x * (shown === 'logo' ? 0.12 : 0.4);
       if (solid) sway = turn;
       else {
         turn = Math.atan2(Math.sin(turn), Math.cos(turn));

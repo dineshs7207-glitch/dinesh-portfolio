@@ -18,7 +18,7 @@ export const tapName = (doing: string) => NAMES[doing];
 
 /** Ziva on every page: small, movable, in three sizes. While she shows a page she comes forward to the middle. */
 export function ZivaCorner() {
-  const { doing, mood, saying, hearing, problem, guiding, shape, link, beat, stage } = useZiva();
+  const { doing, mood, saying, hearing, problem, guiding, shape, link, beat, stage, browse } = useZiva();
   const path = usePathname();
   const router = useRouter();
   const [place, setPlace] = useState<Place>();
@@ -51,7 +51,8 @@ export function ZivaCorner() {
     ziva.go = (page) => router.push(addresses[page]);
   }, [here, router]);
 
-  if (!place || (stage ?? STAGES.includes(path))) return null;
+  // A browser lies over the big Ziva, so then the small one comes too.
+  if (!place || (!browse && (stage ?? STAGES.includes(path)))) return null;
 
   const awake = doing !== 'asleep';
   const size = Math.min(guiding ? 220 : SIZES[place.size], view.wide * 0.5, view.high * 0.34);

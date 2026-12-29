@@ -65,6 +65,17 @@ The owner's assistant, on every admin page and in a room of her own (`/admin/ziv
 - **A forgotten passcode can't be reset.** Without it and without Face ID, all that is left is to start over with an empty vault.
 - **Warnings:** after the fourth wrong passcode, for the vault or the admin, `apps/api/src/admin/alert.service.ts` sends an email, at most one in half an hour for each. The owner connects a mailbox on the Security page. Its app password is stored in the database as it is, because the server has to use it, so it should be a mailbox for nothing else. `MAIL_SERVER` changes the server (`smtp.gmail.com:465`).
 
+### Their own browsers
+
+Ziva and each bot have a browser that lives on the server (`apps/computer`, Playwright). It opens in a window over any page of the admin: "best Indian restaurants near me", "open the second one", "do they sell biryani?", "Mars, open github.com and tell me what is new".
+
+- **Words become acts by rules** (`apps/api/src/computers/jobs.ts`, `orders.ts`). What stands on a page can only be read out, never carried out.
+- **A question** goes to the lines of the page it is about, and to the site's menu or price list when they are not there. The model only gets those lines.
+- **She asks first** before pressing anything that pays, sends, books or deletes, and before typing in a password box.
+- **Kept apart:** no rights in its container, a network with only the API on it, and a filter (`gate.mjs`) that connects to public addresses only. Downloads are refused. A browser closes after 15 minutes without use, and "Wipe this browser" removes its cookies.
+- **Without `COMPUTER_URL`** there are no browsers, and orders go to the laptop.
+- **Tests:** `npm test -w @portfolio/computer` (`CHROMIUM` can name a browser that is already there).
+
 ### The laptop
 
 `/admin/computers` shows the owner's Windows laptop live, and Ziva uses it by voice: open, search, click, type, scroll, read.
@@ -152,6 +163,7 @@ A portfolio you can talk to. Visitors read about Dinesh's work, or call an AI ve
 | `apps/web` | The website. `lib/use-call.ts` runs a call, `lib/recognition.ts` the microphone, `lib/lips.ts` the mouth, `components/` what you see |
 | `apps/api/src/admin`, `content`, `visits` | Signing in, saved edits and pictures, and counting visits |
 | `apps/api/src/ziva` | The owner's assistant: orders, conversation and memory |
+| `apps/computer` | The browsers of Ziva and her bots, on the server |
 | `apps/api/src/computers` | The laptop: codes, orders, the screen |
 | `apps/laptop` | The Windows app that lets Ziva in |
 | `apps/api/src/vault` | The vault: keeps the sealed passwords, counts wrong tries |

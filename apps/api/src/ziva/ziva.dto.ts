@@ -1,4 +1,5 @@
 import { IsIn, IsOptional, IsString, Length, MaxLength } from 'class-validator';
+import { browsers, type Who } from '../computers/browser.service';
 import { languages, pages, type Language, type Page } from './understand';
 
 export class WakeDto {
@@ -13,6 +14,14 @@ export class SayDto extends WakeDto {
   /** The page the owner is looking at. */
   @IsOptional() @IsIn(pages)
   page?: Page;
+
+  /** The computer in view, if there is one. Short words like "scroll down" are meant for it. */
+  @IsOptional() @IsIn(['laptop', 'browser'])
+  screen?: 'laptop' | 'browser';
+
+  /** Whose browser that is. */
+  @IsOptional() @IsIn(browsers)
+  who?: Who;
 }
 
 export class SpeakDto {

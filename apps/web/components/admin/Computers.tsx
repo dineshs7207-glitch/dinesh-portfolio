@@ -1,21 +1,14 @@
 'use client';
 import { browserSupportsWebAuthn, startAuthentication, type PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ask, problem, when, type State } from '@/lib/admin';
-import { ziva, type Mark } from '@/lib/ziva';
+import { ziva, type Who } from '@/lib/ziva';
 import { Holo, type Mood } from './Holo';
+import { Hands, Monitor, useHands } from './Monitor';
 import { useZiva } from './ZivaCorner';
 
-interface Seen { laptops: { id: string; name: string; since: string; seen: string | null; on: boolean }[]; open: boolean }
-interface Result { ok: boolean; problem?: string; name?: string; marks?: Mark[] }
-type Press = 'click' | 'double' | 'right';
-type Do = (act: { act: string; text?: string; key?: string; x?: number; y?: number; n?: number; amount?: number }) => Promise<Result | undefined>;
-
+interface Seen { laptops: { id: string; name: string; since: string; seen: string | null; on: boolean }[]; open: boolean; browser: { enabled: boolean; open: { who: Who; title: string; url: string }[] } }
 const LOOK_MS = 4000;
-const PROBLEMS: Record<string, string> = {
-  notfound: 'I can’t find that on the screen.', blocked: 'Windows doesn’t let anybody but you touch that window.', off: 'The laptop is not connected any more.', late: 'The laptop did not answer in time.',
-};
-
 /** The owner's laptop, live: watched, and used by voice or by hand. */
 export function Computers() {
   const [seen, setSeen] = useState<Seen>();
@@ -91,6 +84,16 @@ export function Computers() {
           <p className="lead" role="status">{said || (seen.laptops.length ? 'Your laptop is not connected right now. Open Ziva on it and press “Let Ziva in”. This page notices by itself.' : 'Connect your laptop once. After that you can say “open YouTube”, and Ziva does it there.')}</p>
         </>
       )}
+      {seen.browser.enabled && (
+        <section className="panel browsers">
+          <div className="head"><h2>Their own browsers</h2></div>
+          <p>Ziva and each bot have a browser that lives on your server, so your laptop can stay closed. Just say it on any page: “best Indian restaurants near me”, or “Mars, open github.com”.</p>
+          <div className="row">
+            <button type="button" className="gold" onClick={() => ziva.browse('ziva')}>Open Ziva’s browser</button>
+            {seen.browser.open.filter(({ who }) => who !== 'ziva').map(({ who, title }) => <button key={who} type="button" className="named" onClick={() => ziva.browse(who)}>{`${who}: ${title || 'an empty page'}`}</button>)}
+          </div>
+        </section>
+      )}
       <div className="cols">
         <section className="panel">
           <div className="head"><h2>{seen.laptops.length ? 'Connect another laptop' : 'Connect a laptop'}</h2></div>
@@ -118,159 +121,30 @@ export function Computers() {
   );
 }
 
-const NAMED: Record<string, string> = { Enter: 'enter', Backspace: 'backspace', Delete: 'delete', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Home: 'home', End: 'end', PageUp: 'pageup', PageDown: 'pagedown' };
 const TRIES = ['Open YouTube', 'Search for flights to Hyderabad', 'Show numbers', 'Scroll down', 'What does this say?'];
 
 function Screen({ name, leave, lost }: { name: string; leave: () => Promise<void>; lost: () => Promise<void> }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const { act, said, press, setPress } = useHands('computers/do');
   const [size, setSize] = useState<[number, number]>();
-  const [press, setPress] = useState<Press>('click');
-  const [said, setSaid] = useState('');
-  const line = useRef<Promise<unknown>>(Promise.resolve());
-  const single = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const { marks } = useZiva();
-
-  // Asks for the next picture as soon as one has come. Nothing is sent from the laptop while nobody looks.
+  const { browse } = useZiva();
   useEffect(() => {
-    const over = new AbortController();
-    const { signal } = over;
-    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-    void (async () => {
-      let after = '0';
-      while (!signal.aborted) {
-        if (document.hidden) {
-          await wait(500);
-          continue;
-        }
-        try {
-          const response = await fetch(`/api/admin/computers/screen?after=${after}`, { signal });
-          if (response.status === 200) {
-            after = response.headers.get('x-picture') ?? after;
-            const picture = await createImageBitmap(await response.blob());
-            const { current } = canvas;
-            if (!current || signal.aborted) return;
-            if (current.width !== picture.width || current.height !== picture.height) {
-              [current.width, current.height] = [picture.width, picture.height];
-              setSize([picture.width, picture.height]);
-            }
-            current.getContext('2d')!.drawImage(picture, 0, 0);
-            picture.close();
-          } else if (response.status !== 204) {
-            await lost();
-            await wait(1500);
-          }
-        } catch {
-          if (!signal.aborted) await wait(1500);
-        }
-      }
-    })();
+    ziva.laptop = true;
     return () => {
-      over.abort();
-      clearTimeout(single.current);
+      ziva.laptop = false;
       ziva.mark([]);
     };
-  }, [lost]);
-
-  /** One after the other, so that letters arrive in the order they were typed. */
-  const act: Do = (what) => {
-    const done = line.current.then(async () => {
-      try {
-        const result = await ask<Result>('computers/do', 'POST', what);
-        ziva.mark(result.marks ?? []);
-        setSaid(result.ok ? (result.marks && !result.marks.length ? 'I see nothing here that can be pressed.' : '') : (PROBLEMS[result.problem ?? ''] ?? 'That did not work.'));
-        return result;
-      } catch (error) {
-        setSaid(problem(error));
-      }
-    });
-    line.current = done;
-    return done;
-  };
-  const at = (event: MouseEvent) => {
-    const box = canvas.current!.getBoundingClientRect();
-    const part = (value: number) => Math.min(1, Math.max(0, value));
-    return { x: part((event.clientX - box.left) / box.width), y: part((event.clientY - box.top) / box.height) };
-  };
-  const onClick = (event: MouseEvent) => {
-    const place = at(event);
-    clearTimeout(single.current);
-    if (event.detail > 1) return void act({ act: 'double', ...place });
-    // A second click may follow, and two single ones are not the same as a double one.
-    if (press === 'click' && matchMedia('(pointer: fine)').matches) single.current = setTimeout(() => void act({ act: 'click', ...place }), 240);
-    else {
-      void act({ act: press, ...place });
-      setPress('click');
-    }
-  };
-  const onKey = (event: KeyboardEvent) => {
-    // Tab and Escape stay with this page, or somebody without a mouse could never leave.
-    const command = event.ctrlKey || event.metaKey;
-    const key = NAMED[event.key] ?? (command && /^[a-z0-9]$/i.test(event.key) ? event.key.toLowerCase() : '');
-    if (key) void act({ act: 'key', key: `${command ? 'ctrl+' : ''}${event.altKey ? 'alt+' : ''}${event.shiftKey ? 'shift+' : ''}${key}` });
-    else if (event.key.length === 1 && !command) void act({ act: 'type', text: event.key });
-    else return;
-    event.preventDefault();
-  };
-  // The page must not scroll along, and React listens to the wheel in a way that can't stop that.
-  const turn = useRef(act);
-  useEffect(() => {
-    turn.current = act;
-  });
-  useEffect(() => {
-    const { current } = canvas;
-    let sum = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const wheel = (event: WheelEvent) => {
-      if (document.activeElement !== current) return;
-      event.preventDefault();
-      sum += event.deltaY;
-      timer ??= setTimeout(() => {
-        const amount = Math.max(-30, Math.min(30, Math.round(sum / 60) || Math.sign(sum)));
-        sum = 0;
-        timer = undefined;
-        if (amount) void turn.current({ act: 'scroll', amount });
-      }, 120);
-    };
-    current?.addEventListener('wheel', wheel, { passive: false });
-    return () => {
-      current?.removeEventListener('wheel', wheel);
-      clearTimeout(timer);
-    };
   }, []);
-  const type = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const text = String(new FormData(form).get('text'));
-    form.reset();
-    if (text) void act({ act: 'type', text });
-  };
-  const key = (words: string, name: string) => <button type="button" onClick={() => void act({ act: 'key', key: name })}>{words}</button>;
-
   return (
     <>
       <div className="office-top">
         <div><h1>{name}</h1><p className="lead" role="status" data-wrong={!!said}>{said || (size ? 'Tell Ziva what to do, or use it by hand.' : 'Waiting for the picture.')}</p></div>
         <div className="row"><button type="button" onClick={() => void leave()}>Close the screen</button></div>
       </div>
-      <div className="monitor" style={{ aspectRatio: size ? `${size[0]}/${size[1]}` : '16/9', maxWidth: `calc(82dvh * ${size ? size[0] / size[1] : 16 / 9})` }}>
-        <canvas ref={canvas} tabIndex={0} role="application" aria-label={`The screen of ${name}. Click on it, and what you type goes there. Tab leaves it.`} onClick={onClick} onContextMenu={(event) => { event.preventDefault(); void act({ act: 'right', ...at(event) }); }} onKeyDown={onKey} />
-        {marks.map((mark) => (
-          <button key={mark.n} type="button" className="mark" aria-label={`${mark.n}, ${mark.name}`} title={mark.name} style={{ left: `${mark.x * 100}%`, top: `${mark.y * 100}%` }} onClick={() => void act({ act: 'click', n: mark.n })}>{mark.n}</button>
-        ))}
-      </div>
+      <Monitor name={name} from="computers/screen?" act={act} lost={lost} onSize={setSize} marked={!browse} press={press} setPress={setPress} />
       <div className="cols">
         <section className="panel">
           <div className="head"><h2>By hand</h2></div>
-          <div className="tabs" role="group" aria-label="What a tap does">
-            {([['click', 'Click'], ['double', 'Double click'], ['right', 'Right click']] as const).map(([id, words]) => <button key={id} type="button" aria-pressed={press === id} onClick={() => setPress(id)}>{words}</button>)}
-          </div>
-          <form className="ask" onSubmit={type}><input name="text" aria-label="Text to type on the laptop" placeholder="Text to type there" maxLength={2000} autoComplete="off" /><button>Type it</button></form>
-          <div className="row">
-            {key('Enter', 'enter')}{key('Erase', 'backspace')}{key('Tab', 'tab')}{key('Esc', 'escape')}{key('Back', 'alt+left')}
-            <button type="button" onClick={() => void act({ act: 'scroll', amount: -6 })}>Scroll up</button><button type="button" onClick={() => void act({ act: 'scroll', amount: 6 })}>Scroll down</button>
-            {key('Show desktop', 'win+d')}
-            <button type="button" onClick={() => (marks.length ? ziva.mark([]) : void act({ act: 'look' }))}>{marks.length ? 'Hide numbers' : 'Show numbers'}</button>
-          </div>
+          <Hands act={act} where="laptop" press={press} setPress={setPress} />
         </section>
         <section className="panel">
           <div className="head"><h2>By voice</h2></div>

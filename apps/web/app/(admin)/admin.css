@@ -134,3 +134,14 @@ h1:focus{outline:none}.logins>li>div:first-child{display:grid;gap:3px;min-width:
  .savebar{bottom:8px;padding:12px}.savebar p{flex-basis:100%}.savebar button,.savebar .btn{flex:1}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after,.ziva[data-guiding=true]{transition:none!important;animation:none!important}}
+
+/* The owner's logo beside the name */
+.brand{display:flex;align-items:center;gap:12px}.brand svg{height:30px;width:auto;fill:var(--ice);filter:drop-shadow(0 0 7px rgba(143,220,245,.65))}
+
+/* A browser of Ziva's or a bot's, over the page */
+.window{position:fixed;z-index:6;left:50%;top:max(16px,3dvh);translate:-50% 0;display:flex;flex-direction:column;gap:10px;width:min(1080px,calc(100vw - 32px),calc((100dvh - 250px) * 1.6 + 34px));min-width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:14px 16px;border:1px solid var(--ice);border-radius:var(--cut);background:#05181f;box-shadow:0 26px 90px rgba(0,0,0,.75),0 0 40px rgba(143,220,245,.16);animation:window-in .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes window-in{from{opacity:0;transform:translateY(26px) scale(.95)}}
+.window header,.window .address{display:flex;align-items:center;justify-content:space-between;gap:10px}.window header h2{margin:0;font-size:20px}.window .address input{flex:1;min-width:0}.window .address button{flex:none;min-width:46px}.window>.quiet{margin:0}.window .extra{display:grid;gap:12px}.window .monitor{flex:none}
+.monitor canvas[data-web=true]{cursor:default;touch-action:none}.browsers{margin-bottom:22px}.browsers .named::first-letter{text-transform:uppercase}
+@media (max-width:640px){.window{top:8px;width:calc(100vw - 16px);min-width:0;padding:12px;max-height:calc(100dvh - 16px)}.brand svg{height:26px}}
+@media (prefers-reduced-motion:reduce){.window{animation:none}}

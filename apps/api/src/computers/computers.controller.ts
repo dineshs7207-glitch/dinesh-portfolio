@@ -5,7 +5,8 @@ import type { Request, Response } from 'express';
 import { callerOf } from '../admin/admin.controller';
 import { KeyDto } from '../admin/admin.dto';
 import { AdminGuard, tokenOf } from '../admin/admin.guard';
-import { ActDto, NextDto, PairDto, PasscodeDto } from './computers.dto';
+import { BrowserService, browsers, type Who } from './browser.service';
+import { ActDto, BrowseDto, BrowserDto, NextDto, PairDto, PasscodeDto } from './computers.dto';
 import { LaptopService } from './laptop.service';
 
 /** For the owner: which laptops there are, the screen, and doing things there by hand. */
@@ -13,11 +14,15 @@ import { LaptopService } from './laptop.service';
 @Controller('admin/computers')
 @UseGuards(AdminGuard)
 export class ComputersController {
-  constructor(private readonly laptop: LaptopService) {}
+  constructor(
+    private readonly laptop: LaptopService,
+    private readonly browser: BrowserService,
+  ) {}
 
   @Get()
-  state(@Req() request: Request) {
-    return this.laptop.state(tokenOf(request)!);
+  async state(@Req() request: Request) {
+    const [laptop, browser] = await Promise.all([this.laptop.state(tokenOf(request)!), this.browser.state()]);
+    return { ...laptop, browser };
   }
   @Post('code') @HttpCode(200)
   code() {
@@ -51,6 +56,29 @@ export class ComputersController {
     if (!seen) return void res.status(204).end();
     res.setHeader('x-picture', seen.count);
     res.type('image/jpeg').send(seen.picture);
+  }
+  @Get('browser/screen')
+  async browserScreen(@Query('who') who: Who, @Query('after') after: string, @Query('view') view: string, @Res() res: Response) {
+    if (!browsers.includes(who)) throw new BadRequestException('Whose browser?');
+    const seen = await this.browser.picture(who, Number(after) || 0, view === 'phone');
+    if (!seen) return void res.status(204).end();
+    res.setHeader('x-picture', seen.count);
+    res.type('image/jpeg').send(seen.picture);
+  }
+  @Post('browser/do') @HttpCode(200)
+  browse(@Body() { who, zone, ...act }: BrowseDto) {
+    return this.browser.do({ ...act, sure: true }, who, zone);
+  }
+  @Post('browser/close') @HttpCode(200)
+  async closeBrowser(@Body() { who }: BrowserDto) {
+    await this.browser.close(who);
+    return { ok: true };
+  }
+  /** Also signs that browser out everywhere. */
+  @Post('browser/wipe') @HttpCode(200)
+  async wipeBrowser(@Body() { who }: BrowserDto) {
+    await this.browser.close(who, true);
+    return { ok: true };
   }
   /** By hand, so there is nothing to ask. */
   @Post('do') @HttpCode(200)
