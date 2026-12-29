@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pennyweight Law</title>
+<meta name="claude:search" content="Sample website for a law firm. 3D brass scales tip your way as loose papers sort themselves into one case file. Pick a type of case and add your evidence as weights. Has plain fees, a settlement calculator, the lawyers, common questions and a call booking form. Bottle green, brass and pink tape with engraved lettering.">
+<meta name="description" content="A small law firm for injury, family, work, home and wills. Bring us the mess. We build the case.">
+<meta name="theme-color" content="#0F4A35">
+<meta property="og:title" content="Pennyweight Law">
+<meta property="og:description" content="Put some weight on your side. Plain fees and a free first call.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://samples.dineshrevanths.tech/law-firm/">
+<link rel="canonical" href="https://samples.dineshrevanths.tech/law-firm/">
+<meta name="robots" content="noindex">
+<meta property="og:image" content="https://samples.dineshrevanths.tech/law-firm/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230F4A35'/%3E%3Cpath d='M12 11a4 4 0 1 1 8 0c0 2-1.500 3-1.500 4H23l2 12H7l2-12h4.500c0-1-1.500-2-1.500-4z' fill='%23E5B04A'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/diplomata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/franklin.woff2" as="font" type="font/woff2" crossorigin>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LegalService","name":"Pennyweight Law","description":"Sample website. This firm is made up.","telephone":"555-0176","address":{"@type":"PostalAddress","streetAddress":"40 Assay Street"},"openingHours":["Mo-Fr 08:00-18:00"]}</script>
+<style>
+@font-face{font-family:Diplomata;src:url(assets/diplomata.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Franklin;src:url(assets/franklin.woff2) format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:"Libre Franklin";src:url(assets/franklin.woff2) format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:SignA;src:url(assets/sign-a.woff2) format("woff2")}
+@font-face{font-family:SignB;src:url(assets/sign-b.woff2) format("woff2")}
+@font-face{font-family:SignC;src:url(assets/sign-c.woff2) format("woff2")}
+:root{--green:#0F4A35;--deep:#07301F;--note:#CFE5D2;--brass:#E5B04A;--tape:#F7A8BC;--white:#fff;--pad:clamp(20px,5vw,80px);--view:50svh;--out:cubic-bezier(.2,.8,.2,1);color-scheme:light}
+*{box-sizing:border-box;min-width:0;margin:0}
+html{scroll-padding-top:84px;-webkit-text-size-adjust:100%}
+body{font:500 18px/1.5 Franklin,"Franklin Gothic Medium","Arial Narrow",sans-serif;color:var(--deep);background:var(--green);overflow-x:clip}
+h1,h2,.h1,.dip{font-family:Diplomata,Georgia,serif;font-weight:400;line-height:1.06;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(28px,min(3.7vw,6.4vh),62px)}
+h3{font-size:21px;font-weight:700;line-height:1.3}
+p{max-width:56ch;text-wrap:pretty}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--deep);outline-offset:4px}
+.on-green :focus-visible,header :focus-visible,footer :focus-visible{outline-color:var(--white)}
+.skip{position:fixed;left:16px;top:-90px;z-index:60;background:#fff;padding:12px 18px}
+.skip:focus{top:16px}
+.wrap{padding-inline:var(--pad);max-width:1520px;margin-inline:auto}
+
+/* engraved shading: fine ruled lines cut in behind the letters */
+.cut{position:relative;isolation:isolate}
+.cut::after{content:attr(data-t);content:attr(data-t)/"";position:absolute;inset:0;z-index:-1;transform:translate(.055em,.06em);color:transparent;background:repeating-linear-gradient(135deg,var(--brass) 0 1.1px,transparent 1.1px 3px);-webkit-background-clip:text;background-clip:text}
+
+/* buttons are a length of pink tape: the notched end slides out under the pointer */
+.tape{position:relative;display:inline-flex;align-items:center;min-height:56px;padding:0 48px 0 24px;border:0;background:none;color:var(--deep);font-weight:700;text-decoration:none;isolation:isolate;white-space:nowrap}
+.tape::before{content:"";position:absolute;inset:0 14px 0 0;z-index:-1;background:var(--tape);clip-path:polygon(0 0,100% 0,calc(100% - 16px) 50%,100% 100%,0 100%);transition:right .35s var(--out)}
+.tape.dark{color:#fff}.tape.dark::before{background:var(--green)}
+.tape:active{transform:translateY(2px)}
+@media(hover:hover){.tape:hover::before{right:0}}
+.link{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;padding:14px 2px;display:inline-block;transition:text-underline-offset .2s}
+@media(hover:hover){.link:hover{text-underline-offset:9px}}
+
+header{position:fixed;z-index:30;inset:0 0 auto;color:#fff;transition:transform .4s var(--out),background-color .3s}
+header.solid{background:var(--green)}
+header.up{transform:translateY(-102%)}
+header .wrap{display:flex;align-items:center;gap:32px;min-height:84px}
+.logo{font:400 clamp(17px,1.5vw,23px)/1 Diplomata,serif;text-decoration:none;padding:14px 0}
+nav{display:flex;gap:28px;margin-left:auto}
+nav a{font-weight:600;text-decoration:none;padding:13px 0;background:linear-gradient(var(--brass),var(--brass)) 0 calc(100% - 9px)/0 2px no-repeat;transition:background-size .3s var(--out)}
+nav a:hover,nav a.on{background-size:100% 2px}
+header .tape{min-height:48px}
+
+/* the scales stay put while the words scroll past them */
+.stage{background:radial-gradient(30% 56% at 72% 50%,#17614699,transparent) 0 0/100% 100svh no-repeat,var(--green);color:#fff;position:relative;overflow:clip}
+.view{position:sticky;top:0;height:100svh;overflow:hidden;z-index:1;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.view:active{cursor:grabbing}
+.view canvas,.view img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.view canvas{opacity:0;transition:opacity .5s}.live .view canvas{opacity:1}
+.view img{object-fit:contain;display:none}
+.steps{position:relative;z-index:2;margin-top:-100svh;pointer-events:none;padding-inline:max(var(--pad),calc(50vw - 760px + var(--pad)))}
+.step{min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;width:min(43%,640px);padding-block:100px 40px}
+.step.hero{width:min(47%,860px)}
+.step>*{pointer-events:auto}
+.step p{margin-top:22px;max-width:36ch;font-size:clamp(18px,min(1.4vw,2.6vh),22px);color:#E4F1E6}
+h1,.h1{font-size:clamp(34px,min(4.6vw,9vh),70px);text-wrap:wrap}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;margin-top:30px}
+.step h2{font-size:clamp(28px,min(3.7vw,7vh),60px)}
+#weigh{padding-bottom:80px;scroll-margin-top:-84px}
+
+@media(min-width:821px) and (min-aspect-ratio:1.02){.stage>.steps::before{content:"";position:sticky;display:block;top:0;height:76px;margin-bottom:-76px;margin-inline:calc(-1*max(var(--pad),calc(50vw - 760px + var(--pad))));width:calc(42% + 2*var(--pad));z-index:3;background:linear-gradient(var(--green) 78%,#0F4A3500)}}
+
+/* pick a case, add your weights */
+.kinds{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px;border:0;padding:0}
+.kinds label,.has label{position:relative;cursor:pointer;display:block}
+.kinds input,.has input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.kinds span{display:block;padding:12px 18px;font-weight:700;background:#1C5F47;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 100%,0 100%);transition:background-color .2s}
+.kinds input:hover+span{background:#2A7359}
+.kinds input:checked+span{background:var(--brass);color:var(--deep)}
+.kinds input:focus-visible+span,.has input:focus-visible+span{outline:3px solid #fff;outline-offset:-3px}
+.has{border:0;padding:0;margin-top:22px;width:100%}
+.has legend{padding:0;font-weight:600;margin-bottom:6px;color:#E4F1E6}
+.has span{display:flex;align-items:center;gap:14px;min-height:52px;font-weight:600;font-size:19px;border-bottom:1px solid #3B7A62}
+.has svg{flex:none;width:26px;height:30px;overflow:visible}
+.has path{fill:transparent;stroke:#A9CDB6;stroke-width:2;transition:fill .2s,stroke .2s,transform .4s var(--out);transform-origin:50% 100%}
+.has input:hover+span path{stroke:var(--brass)}
+.has input:checked+span path{fill:var(--brass);stroke:var(--brass);transform:scale(1.12)}
+.step .say{min-height:3em;font-weight:600;color:#fff;max-width:44ch}
+.step small{display:block;margin-top:16px;font-size:16px;color:#C5DECB;max-width:46ch}
+
+/* do not sign */
+#sign{overflow:hidden;background:var(--tape);padding-block:clamp(72px,9vw,150px)}
+#sign h2{font-size:clamp(32px,min(5.6vw,11vh),96px)}
+.pen{display:block;width:100%;height:auto;margin-block:clamp(26px,5vw,84px) clamp(30px,4vw,64px);overflow:visible}
+.first{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:28px clamp(28px,5vw,88px);align-items:start}
+.first p{margin-top:8px}.first .tape{margin-top:24px}
+.first div:first-child p{font-size:clamp(20px,1.7vw,25px);line-height:1.4;margin:0}
+
+/* the fee certificate */
+#fees{overflow:hidden;background:var(--note);padding-block:clamp(60px,8vw,130px)}
+.cert{position:relative;border:0;padding:clamp(52px,6vw,100px) clamp(44px,6.5vw,120px);background:url(assets/band-x.svg) 0 0/60px 28px repeat-x,url(assets/band-x.svg) 0 100%/60px 28px repeat-x,url(assets/band-y.svg) 0 0/28px 60px repeat-y,url(assets/band-y.svg) 100% 0/28px 60px repeat-y}
+.cert>i{position:absolute;width:clamp(72px,9vw,132px);aspect-ratio:1;background:url(assets/rosette.svg) center/100% no-repeat,var(--note);border-radius:50%}
+.cert>i:nth-of-type(1){left:0;top:0;translate:-22% -22%}.cert>i:nth-of-type(2){right:0;top:0;translate:22% -22%}.cert>i:nth-of-type(3){left:0;bottom:0;translate:-22% 22%}.cert>i:nth-of-type(4){right:0;bottom:0;translate:22% 22%}
+.fees{width:100%;border-collapse:collapse;margin-top:clamp(28px,3.6vw,56px)}
+.fees th,.fees td{text-align:left;vertical-align:baseline;padding:20px 28px 20px 0;border-bottom:1px solid #7FAE8E}
+.fees th{font-size:clamp(19px,1.6vw,23px);font-weight:700;width:24%}
+.fees td:last-child{padding-right:0;text-align:right;font:400 clamp(20px,2vw,32px)/1.1 Diplomata,serif;white-space:nowrap}
+.fees th span{padding:2px 10px;margin-left:-10px;transition:background-color .25s}.fees .now th span{background:var(--tape)}
+.keep{margin-top:clamp(48px,6vw,96px);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px clamp(28px,5vw,88px);align-items:end}
+.keep h3{font:400 clamp(22px,2.3vw,36px)/1.15 Diplomata,serif;letter-spacing:-.02em}
+.keep label{display:block;font-weight:600;margin-top:18px}
+.keep output{font-weight:700}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:88px;background:none;margin:0;cursor:pointer;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--green)}
+input[type=range]::-moz-range-track{height:3px;background:var(--green)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:42px;margin-top:-34px;border:0;background:var(--green);clip-path:path("M11 11a6 6 0 1 1 12 0c0 3-2 4-2 6h9l4 25H0l4-25h9c0-2-2-3-2-6z")}
+input[type=range]::-moz-range-thumb{width:34px;height:42px;border:0;border-radius:0;background:var(--green);clip-path:path("M11 11a6 6 0 1 1 12 0c0 3-2 4-2 6h9l4 25H0l4-25h9c0-2-2-3-2-6z")}
+.split{display:flex;height:clamp(76px,8vw,116px);overflow:hidden}
+.split div{transform-origin:0 0;padding:12px 14px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden}
+.split .y{background:var(--green);color:#fff;flex:1}.split .u{background:var(--brass)}.split .c{background:var(--tape)}
+.keys{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:14px;font-weight:600}
+.keys span::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;background:var(--k);translate:0 2px}
+.fine{font-size:16px;margin-top:16px}
+
+/* lawyers beside the engraved courthouse */
+#team{background:var(--deep);color:#fff;position:relative;overflow:hidden;padding-block:clamp(80px,10vw,170px)}
+.court{position:absolute;right:0;top:-8%;width:min(58vw,1000px);height:116%;background:url(assets/court.webp) 100% 40%/cover no-repeat;will-change:transform}
+.court::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--deep),#07301F00 46%)}
+#team .wrap{position:relative}
+#team h2{font-size:clamp(30px,min(4.3vw,8vh),72px);max-width:15ch}
+.law{list-style:none;padding:0;margin-top:clamp(28px,4vw,64px);width:min(46%,620px)}
+.law li{padding-block:18px 24px;border-bottom:1px solid #2F6B52}
+.sig{font-size:clamp(66px,7vw,104px);line-height:1.02;color:var(--tape);white-space:nowrap;padding:0 .3em;margin-left:-.3em;clip-path:inset(-20% -5% -30% -5%)}
+.pre .sig{clip-path:inset(-20% 105% -30% -5%)}
+.sig.go{clip-path:inset(-20% -5% -30% -5%);transition:clip-path 1.3s cubic-bezier(.5,.1,.4,1)}
+.law h3 a{font-weight:600;white-space:nowrap}
+.law p{color:#D3E7D7;margin-top:4px}
+
+/* questions */
+#faq{background:#fff;padding-block:clamp(72px,8.5vw,140px)}
+.qs{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,3.6vw,56px) clamp(28px,6vw,110px);margin-top:clamp(28px,4vw,60px)}
+.qs p{margin-top:8px}
+
+/* booking: the form fills in the file */
+#call{background:var(--note);padding-block:clamp(72px,8.5vw,140px)}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,110px);align-items:start;margin-top:clamp(28px,4vw,56px)}
+.desk fieldset{border:0;padding:0;margin-bottom:28px}
+.desk legend,.desk .f{font-weight:700;padding:0;margin-bottom:10px;display:block}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{position:relative}
+.opts input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.opts span{display:block;padding:12px 16px;background:#fff;font-weight:600;transition:background-color .15s}
+.opts input:hover+span{background:#EDF6EE}
+.opts input:checked+span{background:var(--green);color:#fff}
+.opts input:focus-visible+span{outline:3px solid var(--deep);outline-offset:3px}
+.in{width:100%;min-height:54px;border:0;border-bottom:3px solid var(--green);background:#fff;padding:12px 14px;border-radius:0}
+textarea.in{min-height:96px;resize:vertical;display:block}
+.in[aria-invalid=true]{border-color:#A3173A}
+.err{display:block;min-height:26px;font-size:16px;font-weight:600;color:#96142F}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.file{position:sticky;top:104px;margin-top:40px;background:#E9C27A;padding:clamp(26px,3vw,44px);min-height:440px;display:flex;flex-direction:column}
+.file::before{content:"";position:absolute;left:0;top:-32px;width:46%;height:33px;background:#E9C27A;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 100%,0 100%)}
+.file .dip{font-size:clamp(24px,2.5vw,38px);outline-offset:8px;overflow-wrap:anywhere}
+.file dl{margin-top:20px;display:grid;gap:14px}
+.file dt{font-size:16px}
+.file dd{margin:0;font-weight:700;font-size:19px;line-height:1.35}
+.file .tape{align-self:flex-start;margin-top:auto}
+.file .tape:not(.dark)::before{background:#fff}
+.file .fine{margin-bottom:24px}
+.tie{position:absolute;background:#EE86A2;pointer-events:none}
+.tie.h{left:0;right:0;bottom:104px;height:20px;transform:scaleX(0);transform-origin:0 0}
+.tie.v{top:0;bottom:0;right:64px;width:20px;transform:scaleY(0);transform-origin:0 0}
+.knot{position:absolute;right:26px;bottom:66px;width:96px;transform:scale(0);pointer-events:none}
+.done .tie{transform:none;transition:transform .45s var(--out)}.done .tie.v{transition-delay:.35s}
+.done .knot{transform:none;transition:transform .5s cubic-bezier(.3,1.6,.5,1) .72s}
+.done{padding-right:104px!important;padding-bottom:150px!important}
+
+footer{background:var(--green);color:#fff;padding-top:clamp(64px,8vw,130px);overflow:hidden}
+.foot{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:32px clamp(28px,5vw,88px)}
+.foot h3{margin-bottom:8px}
+.foot p{color:#E4F1E6}
+.foot .tel{font:400 clamp(30px,3.6vw,56px)/1.1 Diplomata,serif;text-decoration:none;display:inline-block;padding:6px 0 10px}
+.word{font-size:7.6vw;text-align:center;white-space:nowrap;line-height:1.2;margin-top:clamp(40px,6vw,100px);letter-spacing:-.03em}
+.note{border-top:1px solid #3B7A62;padding:20px var(--pad);font-size:16px;color:#E4F1E6;margin-top:clamp(18px,3vw,48px)}
+.note p{max-width:none}
+#again{height:150svh;overflow:hidden}
+#again .view{position:relative}
+
+/* upright screens: the scales take the top half and the words scroll up under the desk edge */
+@media(max-width:820px),(max-aspect-ratio:1.02){
+ :root{--view:clamp(230px,50svh,760px)}
+ html{scroll-padding-top:72px}
+ .stage{background:var(--green)}
+ .view{height:var(--view);z-index:3;background:radial-gradient(70% 60% at 50% 55%,#176146,transparent),var(--green);border-bottom:3px solid var(--brass)}
+ .steps{margin-top:0;padding-inline:var(--pad)}
+ .step,.step.hero{width:auto}.step{min-height:62svh;justify-content:flex-start;padding-block:clamp(22px,4svh,56px) 40px}
+ .step.hero{min-height:calc(100svh - var(--view))}
+ h1,.h1{font-size:clamp(28px,min(8.7vw,5.6svh),76px)}
+ .step h2{font-size:clamp(26px,min(7.4vw,5svh),62px)}
+ .step p{margin-top:14px;max-width:46ch;font-size:clamp(17px,2.4vw,22px)}
+ .acts{margin-top:18px}
+ #weigh{scroll-margin-top:calc(var(--view) - 72px)}
+ header .wrap{min-height:64px}
+ .has{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}.has legend{grid-column:1/-1}
+}
+@media(max-width:900px){
+ nav{display:none}header .tape{margin-left:auto}
+ .first,.qs,.desk,.keep{grid-template-columns:minmax(0,1fr)}
+ .foot{grid-template-columns:1fr 1fr}.foot>:first-child{grid-column:1/-1}
+ .court{width:100%;opacity:.34;background-image:url(assets/court-s.webp)}
+ .law{width:auto}
+ .file{position:relative;top:0}
+}
+@media(max-width:640px){
+ body{font-size:17px}
+ header .wrap{gap:12px}header .tape{min-height:46px;padding:0 40px 0 13px;font-size:16px;margin-right:-6px}
+ #fees>.wrap{padding-inline:12px}
+ .cert{padding:58px 34px}
+ .fees,.fees tbody{display:block}
+ .fees tr{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding-block:18px;border-bottom:1px solid #7FAE8E}
+ .fees th,.fees td{display:block;border:0;padding:0;width:auto}
+ .fees td:nth-child(2){grid-row:2;grid-column:1/-1}
+ .fees td:last-child{grid-row:1;grid-column:2}
+ .fees th{align-self:center}
+ .foot{grid-template-columns:minmax(0,1fr)}
+ .has{column-gap:18px}.has span{font-size:17px;gap:10px;line-height:1.25}
+ .kinds{gap:4px;flex-wrap:nowrap}.kinds label{flex:1 1 auto}.kinds span{padding:13px 8px;font-size:16px;text-align:center}
+ .pen{width:150%;}
+ .done{padding-right:92px!important}
+}
+@media(max-width:380px){header .logo{font-size:14px}header .tape{padding:0 32px 0 10px;font-size:15px}.has{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:1fr;gap:0}.cert{padding-inline:28px}}
+@media(max-width:640px) and (max-height:700px){:root{--view:41svh}.step p{font-size:16px;line-height:1.4;margin-top:10px}.step .acts{margin-top:10px}.acts .tape{min-height:50px}}
+/* phones on their side */
+@media(min-width:821px) and (max-width:1240px){.kinds{gap:5px;flex-wrap:nowrap}.kinds span{padding:12px 11px;font-size:16px}}
+@media(max-height:520px) and (min-aspect-ratio:1.02){
+ .stage>.steps::before{height:54px!important;margin-bottom:-54px!important}
+ .step{padding-block:64px 20px;width:46%}.step p{margin-top:12px;font-size:17px;line-height:1.4}.acts{margin-top:12px}header .wrap{min-height:56px}header .tape{min-height:44px}.hero .link{display:none}
+}
+
+/* no motion wanted, or no 3D */
+.calm .view img{display:block}.calm .view canvas{display:none}
+.calm #again{display:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;transition-delay:0s!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#weigh">Skip to weigh up your case</a>
+<header id="top"><div class="wrap">
+  <a class="logo" href="#stage">Pennyweight</a>
+  <nav aria-label="Main"><a href="#weigh">Your case</a><a href="#fees">Fees</a><a href="#team">Lawyers</a><a href="#faq">Questions</a></nav>
+  <a class="tape" href="#call">Book a call</a>
+</div></header>
+<main>
+<section class="stage on-green" id="stage" aria-label="Welcome, and how we build a case">
+  <div class="view" id="view" data-side="right"><img src="data:," data-src="assets/scales.webp" alt="Brass scales with a tied case file in the lower pan"><canvas id="c" role="img" aria-label="3D brass scales. As you scroll, loose papers sort themselves into one file, which lands on your side and tips the scales."></canvas></div>
+  <div class="steps">
+    <div class="step hero" id="hero">
+      <h1 class="cut" data-t="Put some weight on your side">Put some weight on your side</h1>
+      <p>Injury, family, work, home and wills. Bring us the mess and we’ll build the case.</p>
+      <div class="acts"><a class="tape" href="#call">Book a free call</a><a class="link" href="#weigh">Weigh up your case</a></div>
+    </div>
+    <div class="step">
+      <h2>It starts as a mess</h2>
+      <p>Letters, bills, photos, half a page of notes. Bring all of it, in any order. Sorting it is our job.</p>
+    </div>
+    <div class="step">
+      <h2>We make it one clear file</h2>
+      <p>What happened, what proves it and what you’re asking for, in the order a judge would want to read it. You get a copy too.</p>
+    </div>
+    <div class="step">
+      <h2>That’s what tips the scales</h2>
+      <p>No honest lawyer can promise you a result. We promise you’ll walk in better prepared than the other side expects.</p>
+    </div>
+    <div class="step" id="weigh">
+      <h2>Weigh up your case</h2>
+      <div class="kinds" id="kinds" role="radiogroup" aria-label="Type of case"></div>
+      <fieldset class="has" id="has"></fieldset>
+      <p class="say" id="say" aria-live="polite"></p>
+      <a class="tape" href="#call" style="margin-top:14px">Book a free call</a>
+      <small>This shows how ready your file is. It can’t tell you whether you’ll win, and it isn’t legal advice.</small>
+    </div>
+  </div>
+</section>
+
+<section id="sign"><div class="wrap">
+  <h2>Don’t sign it yet</h2>
+  <svg class="pen" viewBox="0 0 1200 250" aria-hidden="true">
+    <path d="M0 196H1200" stroke="#07301F" stroke-width="2" stroke-dasharray="2 9" stroke-linecap="round"/>
+    <text x="0" y="236" font-family="Franklin,sans-serif" font-weight="600" font-size="21" fill="#07301F">Sign here to accept our final offer</text>
+    <path id="ink" d="M44 158C70 66 122 4 150 28C178 56 104 158 74 196C62 214 98 202 142 126C182 60 222 16 234 44C242 76 190 168 206 182C222 190 262 126 284 124C306 124 272 178 292 182C314 182 334 128 354 126C374 126 344 178 362 182C386 182 408 98 446 38C460 14 478 28 464 62C448 108 414 158 428 180C442 196 480 136 502 126C530 116 534 148 510 170C494 188 524 190 552 170C584 148 604 122 626 124C650 128 616 178 636 184C664 188 700 150 742 142" fill="none" stroke="#1B2F7A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="0"/>
+    <g id="nib" transform="translate(742 142)"><path d="M0 0 13-46 46-84 86-46 48-12Z" fill="#E5B04A"/><path d="M0 0 48-46" stroke="#07301F" stroke-width="2.500"/><circle cx="48" cy="-46" r="5" fill="#07301F"/><path d="M46-84 86-46 216-170 172-212Z" fill="#07301F"/><path d="M54-92 94-54 104-64 64-102Z" fill="#E5B04A"/></g>
+  </svg>
+  <div class="first">
+    <div><p>A quick first offer usually suits the person making it. Send us the letter and a lawyer will read it within one working day, free.</p><a class="tape dark" href="#call" data-msg="I’ve been sent something to sign.">Get it read first</a></div>
+    <div><h3>Take photos today</h3><p>Cars get repaired, walls get painted and messages get deleted.</p></div>
+    <div><h3>Write it down tonight</h3><p>Times, names and who said what, while you still remember it.</p></div>
+  </div>
+</div></section>
+
+<section id="fees"><div class="wrap"><div class="cert"><i></i><i></i><i></i><i></i>
+  <h2>What it costs, up front</h2>
+  <table class="fees" id="feeT"></table>
+  <div class="keep">
+    <div><h3>See what you’d keep from an injury claim</h3><label for="sum">If you recover <output id="sumO" for="sum"></output></label><input type="range" id="sum" min="10000" max="250000" step="5000" value="60000"></div>
+    <div><div class="split" id="split"><div class="y"></div><div class="u"></div><div class="c"></div></div>
+    <div class="keys"><span style="--k:var(--green)">You keep <b id="kY"></b></span><span style="--k:var(--brass)">Our fee <b id="kU"></b></span><span style="--k:#EE86A2">Case costs <b id="kC"></b></span></div></div>
+  </div>
+  <p class="fine">Case costs are things like records and court filing. $2,400 is an example, and we ask you before we spend it. If you recover nothing, you owe us nothing.</p>
+</div></div></section>
+
+<section id="team" class="on-green">
+  <div class="court" id="court"></div>
+  <div class="wrap">
+    <h2>The one who answers is the one who shows up</h2>
+    <ul class="law">
+      <li><div class="sig" style="font-family:SignA,cursive" aria-hidden="true">Nora Pennyweight</div><h3>Nora Pennyweight, <a href="tel:5550177">555-0177</a></h3><p>Injury and work. Reads every offer letter before it leaves the building.</p></li>
+      <li><div class="sig" style="font-family:SignB,cursive" aria-hidden="true">Idris Calloway</div><h3>Idris Calloway, <a href="tel:5550178">555-0178</a></h3><p>Family and wills. Settles most things at a table, and is ready when that fails.</p></li>
+      <li><div class="sig" style="font-family:SignC,cursive;font-size:clamp(48px,5vw,76px);line-height:1.4" aria-hidden="true">June Abara</div><h3>June Abara, <a href="tel:5550179">555-0179</a></h3><p>Homes, tenants and landlords. In housing court every Tuesday.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section id="faq"><div class="wrap">
+  <h2>Fair questions</h2>
+  <div class="qs">
+    <div><h3>Do I even have a case?</h3><p>That’s what the free call is for. If you don’t, we’ll say so in the first 20 minutes and tell you who else might help.</p></div>
+    <div><h3>Will I have to go to court?</h3><p>Often not. Many cases settle first. We prepare every file as if it’s going, because that’s when the better offers come.</p></div>
+    <div><h3>How long do I have?</h3><p>Every type of claim has a deadline, and some are short. It depends on your state, so ask us now, even if you’re not ready.</p></div>
+    <div><h3>Is what I tell you private?</h3><p>Yes. What you tell us when you’re asking for legal help stays with us, even if you never hire us.</p></div>
+  </div>
+</div></section>
+
+<section id="call"><div class="wrap">
+  <h2>Book a free <span style="white-space:nowrap">20-minute</span> call</h2>
+  <form class="desk" id="form" novalidate>
+    <div>
+      <fieldset><legend>What’s it about?</legend><div class="opts" id="fK"></div></fieldset>
+      <fieldset><legend>Which day?</legend><div class="opts" id="fD"></div></fieldset>
+      <fieldset><legend>When should we call?</legend><div class="opts" id="fT"></div></fieldset>
+      <div class="two">
+        <div><label class="f" for="name">Your name</label><input class="in" id="name" name="name" autocomplete="name" aria-describedby="e1"><span class="err" id="e1"></span></div>
+        <div><label class="f" for="phone">Phone</label><input class="in" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" aria-describedby="e2"><span class="err" id="e2"></span></div>
+      </div>
+      <label class="f" for="msg">The short version, if you like</label><textarea class="in" id="msg" name="msg" rows="3"></textarea>
+    </div>
+    <div class="file" id="file">
+      <div class="dip" id="fN" tabindex="-1">Your file</div>
+      <dl><div><dt>Call</dt><dd id="d1"></dd></div><div><dt>With</dt><dd id="d2"></dd></div><div><dt>Have nearby</dt><dd id="d3"></dd></div></dl>
+      <p class="fine" id="fF">We’ll text you to confirm. The call is free and private, and you don’t have to hire us.</p>
+      <button class="tape" id="send">Book this call</button>
+      <div class="tie h"></div><div class="tie v"></div>
+      <svg class="knot" viewBox="0 0 96 96" aria-hidden="true"><g fill="none" stroke="#EE86A2" stroke-width="13" stroke-linejoin="round"><path d="M48 48C20 8-4 34 14 48S38 52 48 48ZM48 48C76 8 100 34 82 48S58 52 48 48Z"/><path d="M46 52 26 88M50 52 70 88"/></g><rect x="38" y="38" width="20" height="20" rx="5" fill="#D9668A"/></svg>
+    </div>
+  </form>
+</div></section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div><h3>Call us</h3><a class="tel" href="tel:5550176">555-0176</a><p>Monday to Friday, 8 am to 6 pm. Leave a message after hours and we’ll call back the next morning.</p></div>
+    <div><h3>Visit</h3><p>40 Assay Street, second floor. There’s an elevator and free parking behind the building.</p></div>
+    <div><h3>If you’re in danger</h3><p>Call 911 first. We can help with a protective order the same day.</p></div>
+  </div>
+  <div class="word dip cut" data-t="Pennyweight" aria-hidden="true">Pennyweight</div>
+  <div class="note"><p>This is a sample website. The firm, people and prices are made up, the form sends nothing, and nothing here is legal advice.</p></div>
+</footer>
+<div class="stage" id="again" aria-hidden="true" hidden><div class="view" data-side="right"></div><div class="steps"></div></div>
+
+<script type="module">
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const clamp = (t, a = 0, b = 1) => Math.max(a, Math.min(b, t)), money = n => '$' + Math.round(n).toLocaleString('en-US');
+const root = document.documentElement;
+
+/* ---------- the five kinds of case ---------- */
+const CASES = {
+  injury: { name: 'Injury', who: 'Nora Pennyweight', how: 'Nothing unless you recover money, then a share of it', fee: '33%', ev: ['Photos of what happened', 'Medical records', 'A police or accident report', 'Someone who saw it', 'Letters from an insurer'] },
+  family: { name: 'Family', who: 'Idris Calloway', how: 'One flat fee if you both agree, or $290 an hour if you don’t', fee: '$2,400', ev: ['Proof of both incomes', 'Bank statements', 'House or rent papers', 'The children’s week', 'A list of key dates'] },
+  work: { name: 'Work', who: 'Nora Pennyweight', how: 'A flat fee to review it and write the first letter', fee: '$650', ev: ['Your contract', 'Emails and messages', 'Pay stubs', 'Past reviews', 'A coworker who’ll speak'] },
+  home: { name: 'Home', who: 'June Abara', how: 'A flat fee for a letter, or $1,900 for a hearing', fee: '$450', ev: ['Your lease or deed', 'Repair requests', 'Photos of the problem', 'Rent receipts', 'Notices you were sent'] },
+  wills: { name: 'Wills', who: 'Idris Calloway', how: 'A flat fee for one person, or $900 for a couple', fee: '$600', ev: ['A list of what you own', 'Any earlier will', 'Who it’s for', 'Someone to carry it out', 'Insurance policies'] },
+};
+const have = { injury: new Set(), family: new Set(), work: new Set(), home: new Set(), wills: new Set() };
+let kind = 'injury', scene = null;
+const WEIGHT = '<svg viewBox="0 0 26 30" aria-hidden="true"><path d="M9 6a4 4 0 1 1 8 0c0 2-1.500 2.700-1.500 4.500H21L24 28H2l3-17.500h5.500C10.500 8.700 9 8 9 6z"/></svg>';
+const radio = (n, v, t, on) => `<label><input type="radio" name="${n}" value="${v}"${on ? ' checked' : ''}><span>${t}</span></label>`;
+$('#kinds').innerHTML = Object.entries(CASES).map(([k, c]) => radio('kind', k, c.name, k === kind)).join('');
+$('#fK').innerHTML = Object.entries(CASES).map(([k, c]) => radio('k', k, c.name, k === kind)).join('');
+$('#feeT').innerHTML = '<tbody>' + Object.entries(CASES).map(([k, c]) => `<tr data-k="${k}"><th scope="row"><span>${c.name}</span></th><td>${c.how}</td><td>${c.fee}</td></tr>`).join('') + '</tbody>';
+const SAY = ['Nothing yet is fine. Tap what you already have, and we’ll help you find the rest.', 'That’s a start. One solid piece is enough for a first call.', 'Good. Two pieces that agree with each other count for more than either one alone.', 'Now it’s level. This is a file we can start working on today.', 'You’re ahead of most people at this stage. Bring all four to the call.', 'That’s everything we’d ask for first. Don’t send the originals, copies are fine.'];
+function pickKind(k) {
+  kind = k; const c = CASES[k];
+  $('#has').innerHTML = '<legend>What do you have so far?</legend>' + c.ev.map((e, i) => `<label><input type="checkbox" value="${i}"${have[k].has(i) ? ' checked' : ''}><span>${WEIGHT}${e}</span></label>`).join('');
+  for (const n of ['kind', 'k']) document.querySelector(`input[name=${n}][value=${k}]`).checked = true;
+  $$('#feeT tr').forEach(t => t.classList.toggle('now', t.dataset.k === k));
+  tell();
+}
+function tell() {
+  $('#say').textContent = SAY[have[kind].size];
+  if (scene) { scene.state.kind = kind; scene.state.have = have[kind]; wake(); }
+  file();
+}
+$('#kinds').addEventListener('change', e => pickKind(e.target.value));
+$('#has').addEventListener('change', e => { const i = +e.target.value; e.target.checked ? have[kind].add(i) : have[kind].delete(i); tell(); });
+
+/* ---------- what you'd keep ---------- */
+{
+  const s = $('#sum'), [y, u, c] = $('#split').children, set = () => {
+    const v = +s.value, fee = v * .33, cost = 2400, keep = v - fee - cost;
+    $('#sumO').textContent = money(v); s.setAttribute('aria-valuetext', `${money(v)}, you keep ${money(keep)}`);
+    u.style.flex = `0 0 ${(fee / v * 100).toFixed(2)}%`; c.style.flex = `0 0 ${(cost / v * 100).toFixed(2)}%`; u.style.padding = c.style.padding = '0';
+    y.textContent = money(keep); y.style.font = '400 clamp(22px,2.6vw,42px)/1.1 Diplomata,serif'; y.style.padding = '18px 16px';
+    $('#kY').textContent = money(keep); $('#kU').textContent = money(fee); $('#kC').textContent = money(cost);
+  };
+  s.addEventListener('input', set); set();
+}
+
+/* ---------- booking ---------- */
+const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], days = [], now = new Date();
+for (let i = 1; days.length < 5; i++) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i); if (d.getDay() % 6) days.push(d); }
+$('#fD').innerHTML = days.map((d, i) => radio('d', i, `${DAY[d.getDay()].slice(0, 3)} ${d.getDate()}`, !i)).join('');
+const TIMES = ['8 to 10 am', '10 to noon', 'Noon to 2 pm', '2 to 4 pm', '4 to 6 pm'];
+$('#fT').innerHTML = TIMES.map((t, i) => radio('t', i, t, i === 1)).join('');
+const val = n => $(`input[name=${n}]:checked`)?.value ?? 0, form = $('#form'), card = $('#file');
+const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1), low = s => s[0].toLowerCase() + s.slice(1);
+function file() {
+  const c = CASES[kind], got = [...have[kind]].sort().map(i => low(c.ev[i])), d = days[val('d')], n = $('#name').value.trim(), t = list(got);
+  $('#d1').textContent = `${DAY[d.getDay()]}, ${d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}, ${low(TIMES[val('t')])}`;
+  $('#d2').textContent = `${c.who}, about ${{ injury: 'an injury', family: 'your family', work: 'your job', home: 'your home', wills: 'a will' }[kind]}`;
+  $('#d3').textContent = t ? t[0].toUpperCase() + t.slice(1) : 'Nothing special. A pen helps.';
+  $('#fN').textContent = n || 'Your file';
+}
+const reopen = () => { if (!card.classList.contains('done')) return; card.classList.remove('done'); $('#send').textContent = 'Book this call'; $('#fF').textContent = 'We’ll text you to confirm. The call is free and private, and you don’t have to hire us.'; };
+const check = (id, err, ok, msg) => { const bad = !ok($(id).value.trim()); $(id).setAttribute('aria-invalid', bad); $(err).textContent = bad ? msg : ''; return !bad; };
+const vN = () => check('#name', '#e1', v => v.length > 1, 'Add your name so we know who to ask for.'), vP = () => check('#phone', '#e2', v => v.replace(/\D/g, '').length >= 7, 'Add a number with at least 7 digits.');
+form.addEventListener('input', e => { reopen(); if (e.target.name === 'k') pickKind(e.target.value); else file(); if (e.target.id === 'name' && $('#e1').textContent) vN(); if (e.target.id === 'phone' && $('#e2').textContent) vP(); });
+form.addEventListener('submit', e => {
+  e.preventDefault(); if (card.classList.contains('done')) { reopen(); $('#name').focus(); return; }
+  const a = vN(), b = vP(); if (!a || !b) { $(a ? '#phone' : '#name').focus(); return; }
+  card.classList.add('done'); $('#send').textContent = 'Change it'; $('#fF').textContent = 'Tied up and ready. This is a sample, so nothing was sent. On a real site the firm gets this and you get a text.';
+  $('#fN').focus({ preventScroll: true }); card.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+});
+document.addEventListener('click', e => { const m = e.target.closest?.('[data-msg]'); if (m && !$('#msg').value) $('#msg').value = m.dataset.msg; });
+
+/* ---------- scroll ---------- */
+let calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const canvas = $('#c'), stage = $('#stage'), view = $('#view'), steps = $$('#stage .step'), again = $('#again'), againView = again.firstElementChild, top = $('#top'), ink = $('#ink'), nib = $('#nib'), court = $('#court'), team = $('#team'), pen = $('.pen');
+const goCalm = () => { calm = true; root.classList.add('calm'); again.hidden = true; const i = view.querySelector('img'); i.src = i.dataset.src; root.classList.remove('pre'); };
+
+// positions are measured only when the layout changes, so scrolling never has to ask
+let vh = 0, vw = 0, stageH = 0, stops = [0], loopY = Infinity, penY = 0, penH = 0, teamY = 0, teamH = 0, callY = 0, spots = [], sigs = [];
+const inkLen = ink.getTotalLength(), trail = Array.from({ length: 81 }, (_, i) => ink.getPointAtLength(inkLen * i / 80));
+function measure() {
+  vh = innerHeight; vw = root.clientWidth; const at = e => e.getBoundingClientRect().top + scrollY;
+  const up = getComputedStyle(view).borderBottomWidth !== '0px', lift = up ? view.offsetHeight : 0;   // upright layout: words start under the scales
+  for (const v of [view, againView]) v.dataset.side = up ? '' : 'right';
+  stageH = stage.offsetHeight; stops = steps.map((s, i) => i ? at(s) - lift - (i < 4 ? vh * .06 : 0) : 0);
+  penY = at(pen); penH = pen.getBoundingClientRect().height; teamY = at(team); teamH = team.offsetHeight; callY = at($('#call'));
+  spots = [['weigh', stops[4] - 2], ...['fees', 'team', 'faq', 'call'].map(i => [i, at($('#' + i))]), ['', at($('footer'))]]; sigs = $$('.sig').map(e => [e, at(e)]);
+  loopY = again.hidden ? Infinity : at(again); if (scene?.resize()) scene.wake(); onScroll();
+}
+let y = 0, lastY = 0, goal = 0, k = 0, solid = false, up = false, on = '', inkAt = -1, courtAt = 0;
+function onScroll() {
+  y = scrollY;
+  if (y >= loopY && !calm) { y -= loopY; scrollTo({ top: y, behavior: 'instant' }); lastY = y; k = goal = 0; moveTo(view); }   // the copy fills the window: carry on from the real top
+  const looped = y > loopY - vh; moveTo(looped ? againView : view);
+  if (looped) k = goal = 0; else { let i = 0; while (i < 3 && y > stops[i + 1]) i++; goal = clamp(i + (y - stops[i]) / Math.max(1, stops[i + 1] - stops[i]), 0, 4); }
+  wake();
+}
+function chrome() {
+  const inStage = y < stageH - 70 || y > loopY - 84;
+  if (solid === inStage) top.classList.toggle('solid', solid = !inStage);
+  if (Math.abs(y - lastY) > 6) { const u = y > lastY && y > stageH - vh && y < loopY - vh * .5; if (u !== up) top.classList.toggle('up', up = u); lastY = y; }
+  let id = ''; for (const [s, t] of spots) if (t - y < vh * .4) id = s; if (y > loopY - vh) id = '';
+  if (id !== on) { on = id; $$('nav a').forEach(a => a.classList.toggle('on', a.hash === '#' + on)); }
+  if (calm) return;
+  if (y + vh > penY - 50 && y < penY + penH + 50) {               // the pen writes, then stops before it's a signature
+    const t = clamp((y + vh * .86 - penY) / (vh * .62)), q = Math.round(t * 400) / 400;
+    if (q !== inkAt) { inkAt = q; ink.setAttribute('stroke-dashoffset', 1 - q * .999); const f = q * 80, i = Math.min(79, f | 0), a = trail[i], b = trail[i + 1], m = f - i, lift = clamp((q - .97) / .03) * 14; nib.setAttribute('transform', `translate(${(a.x + (b.x - a.x) * m + lift).toFixed(1)} ${(a.y + (b.y - a.y) * m - lift).toFixed(1)})`); }
+  }
+  if (y + vh > teamY && y < teamY + teamH) { const c = ((y + vh - teamY) / (vh + teamH) - .5) * -teamH * .13; if (Math.abs(c - courtAt) > .3) court.style.transform = `translate3d(0,${(courtAt = c).toFixed(1)}px,0)`; }
+  if (sigs.length) sigs = sigs.filter(([e, t]) => { if (t < y + vh * .84) { e.classList.add('go'); return false; } return true; });
+}
+addEventListener('scroll', onScroll, { passive: true });
+
+/* ---------- 3D: loads after the words are on screen ---------- */
+let running = false, t0 = 0, drawn = 0, spin = 0, slow = 0, seen = 0, born = 0, grab = null;
+function moveTo(host) { if (scene && canvas.parentNode !== host) { host.append(canvas); scene.resize(); scene.wake(); } }
+function tick(t) {
+  const dt = t0 ? Math.min(t - t0, 1000) : 16; t0 = t;
+  k += (goal - k) * (1 - Math.exp(-dt / 90)); if (Math.abs(goal - k) < .0005) k = goal;
+  chrome();
+  const visible = !document.hidden && (y < stageH || y > loopY - vh); let live = false;
+  if (scene && visible) {
+    const s = scene.state, late = !scene.inTime(); s.k = k;
+    if (!grab) { s.yaw = clamp(s.yaw + spin, -1.1, 1.1); spin *= .93; if (Math.abs(spin) < .0004) { spin = 0; s.yaw = Math.abs(s.yaw) < .002 ? 0 : s.yaw * .96; } }
+    // papers only drift while nobody scrolls, which needs half the frames
+    if (k !== goal || grab || spin || t - drawn > 30 || !scene.floating?.()) { live = scene.frame(t, Math.min(t - drawn, 50) / 1000); drawn = t; }
+    else live = true;
+    // lower the detail only when the graphics chip itself is late, not when a laptop saving power shows 30 pictures a second
+    if (live && t - born > 1500 && dt < 400 && !window.__keep) { seen++; if (late && dt > 21) slow++; if (seen >= 30) { if (slow > 14) scene.lower(); seen = slow = 0; } }
+    live ||= s.yaw !== 0;
+  }
+  if (k !== goal || (visible && (live || grab))) requestAnimationFrame(tick); else { running = false; t0 = 0; }
+}
+function wake() { if (!running) { running = true; requestAnimationFrame(tick); } }
+
+// drag to turn the scales, tap a pan to push it down
+view.addEventListener('pointerdown', e => { if (scene && !e.button) { grab = { x: e.clientX, id: e.pointerId, far: 0 }; spin = 0; wake(); } });
+addEventListener('pointermove', e => { if (!grab || e.pointerId !== grab.id) return; const d = e.clientX - grab.x; grab.x = e.clientX; grab.far += Math.abs(d); if (grab.far > 5) { spin = -d * .004; scene.state.yaw = clamp(scene.state.yaw + spin, -1.1, 1.1); } });
+addEventListener('pointerup', e => { if (!grab || e.pointerId !== grab.id) return; if (grab.far <= 5) { const r = canvas.getBoundingClientRect(), s = scene.pick(e.clientX - r.left, e.clientY - r.top); if (s) scene.nudge(s); } grab = null; wake(); });
+addEventListener('pointercancel', () => { grab = null; });
+
+pickKind(kind);
+if (calm) goCalm(); else {
+  root.classList.add('pre');
+  const c = $('#hero').cloneNode(true); c.removeAttribute('id'); c.querySelectorAll('a').forEach(a => a.tabIndex = -1);
+  const h = c.querySelector('h1'), d = document.createElement('div'); d.className = 'h1 cut'; d.dataset.t = d.textContent = h.textContent; h.replaceWith(d); again.lastElementChild.append(c); again.hidden = false;
+  // for someone using the keyboard, the end is the end
+  addEventListener('keydown', e => { if (['Tab', 'Home', 'End', 'PageDown', 'PageUp', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key) && !e.target.closest?.('input,button,textarea') && !again.hidden) { again.hidden = true; measure(); } }, true);
+}
+addEventListener('resize', measure); new ResizeObserver(measure).observe(document.body); document.fonts.ready.then(measure);
+document.addEventListener('visibilitychange', () => { t0 = 0; wake(); });
+measure();
+if (!calm) (async () => {
+  try {
+    const [{ create }] = await Promise.all([import('./scene.js'), document.fonts.load('40px Diplomata'), document.fonts.load('800 40px "Libre Franklin"')]);
+    const s = await create(canvas); s.state.kind = kind; s.state.have = have[kind]; scene = window.__scene = s; born = performance.now();
+    root.classList.add('live'); measure(); s.resize(true); s.wake(); wake();
+  } catch (e) { console.warn('3D is off:', e.message); goCalm(); measure(); }
+})();
+</script>
+</body>
+</html>
