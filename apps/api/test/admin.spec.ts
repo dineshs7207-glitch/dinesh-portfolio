@@ -140,11 +140,11 @@ describe('admin', () => {
 
   it('puts a new sample website on the site, apart from the projects', async () => {
     const list = originalOf('websites');
-    const site = { ...added(), id: 'law-firm', company: 'Hale and Reed, a sample website for a law firm' };
-    expect((await save('websites', [...list, { ...site, try: { image: site.try.image, url: 'https://samples.dineshrevanths.tech/law-firm/' } }])).status).toBe(200);
-    expect(websites.at(-1)).toMatchObject({ id: 'law-firm', own: true, question: 'I want a website like Hale and Reed.', try: { kind: 'site' } });
-    expect(projects.map(({ id }) => id)).not.toContain('law-firm');
-    expect(talkPrompt).toContain('Hale and Reed');
+    const site = { ...added(), id: 'bakery', company: 'Crumb and Co, a sample website for a bakery' };
+    expect((await save('websites', [...list, { ...site, try: { image: site.try.image, url: 'https://samples.dineshrevanths.tech/bakery/' } }])).status).toBe(200);
+    expect(websites.at(-1)).toMatchObject({ id: 'bakery', own: true, question: 'I want a website like Crumb and Co.', try: { kind: 'site' } });
+    expect(projects.map(({ id }) => id)).not.toContain('bakery');
+    expect(talkPrompt).toContain('Crumb and Co');
     expect((await save('websites', [...list, { ...site, try: { image: site.try.image } }])).body.message).toMatch(/Website address/);
     // The last one can be hidden too: the section goes with it.
     expect((await save('websites', list.map((one) => ({ ...one, hidden: true })))).status).toBe(200);
