@@ -98,7 +98,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
         arrived.current = null;
         setHeading(null);
       };
-      await (/project=|video=/.test(href) ? conjure(change) : travel(href.startsWith('/talk') ? "Let's talk" : href.startsWith(ALL_PROJECTS) ? 'Projects' : href.startsWith(VIDEOS) ? 'Videos' : 'Portfolio', change));
+      await (/project=|website=|video=/.test(href) ? conjure(change) : travel(href.startsWith('/talk') ? "Let's talk" : href.startsWith(ALL_PROJECTS) ? 'Projects' : href.startsWith(VIDEOS) ? 'Videos' : 'Portfolio', change));
     },
     [router],
   );
@@ -371,9 +371,9 @@ export function StageProvider({ children }: { children: ReactNode }) {
           const at = parts.findLastIndex((part) => part.getBoundingClientRect().top < window.innerHeight * 0.45);
           const to = parts[at + command.way];
           if (!to) glideTo(command.way > 0 ? pageEnd : () => 0);
-          else if (to.id === 'videos') {
-            show({ label: '', section: 'videos' });
-            toldTo('here-videos');
+          else if (to.id === 'videos' || to.id === 'websites') {
+            show({ label: '', section: to.id });
+            toldTo(`here-${to.id}`);
           } else {
             const wish = PARTS[to.id];
             show(placeFor(sectionAsked(wish))!);

@@ -9,7 +9,7 @@ export interface Saved { version: number; content: Content; versions: { id: numb
 type Draft = Item & { fresh?: boolean };
 
 /** Where on the site it can be seen. */
-const addressOf = (section: Section, item: Draft) => (section === 'projects' ? `/?project=${item.id}` : section === 'intro' ? '/' : section === 'jobs' ? `/?see=at-${item.logo}` : `/?see=${item.id}`);
+const addressOf = (section: Section, item: Draft) => (section === 'projects' ? `/?project=${item.id}` : section === 'websites' ? `/?website=${item.id}` : section === 'intro' ? '/' : section === 'jobs' ? `/?see=at-${item.logo}` : `/?see=${item.id}`);
 
 export function Editor() {
   const [saved, setSaved] = useState<Saved>();

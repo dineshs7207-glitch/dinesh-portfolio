@@ -30,7 +30,7 @@ async function tell(kind?: string, name?: string) {
 export function Visit() {
   const path = usePathname();
   const query = useSearchParams();
-  const project = query.get('project');
+  const project = query.get('project') ?? query.get('website');
   const see = query.get('see');
   const video = query.get('video');
   const { call, conversation } = useStage();

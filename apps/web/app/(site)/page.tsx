@@ -13,8 +13,9 @@ import { Qr } from '@/components/Qr';
 import { SeeCard } from '@/components/SeeCard';
 import { Strip } from '@/components/Strip';
 import { Videos } from '@/components/Videos';
+import { Websites } from '@/components/Websites';
 import { Work } from '@/components/Work';
-import { certifications, education, headlineNumbers, jobs, person, skills } from '@portfolio/profile';
+import { certifications, education, headlineNumbers, jobs, person, skills, websites } from '@portfolio/profile';
 import { loadContent } from '@/lib/content';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
@@ -32,6 +33,7 @@ export default async function Portfolio() {
         <nav className="nav glass" aria-label="Sections">
           <MeLink hint />
           <a href="#work">Work</a>
+          {websites.length > 0 && <a href="#websites">Websites</a>}
           <a href="#videos">Videos</a>
           <a href="#experience">Experience</a>
           <a href="#skills">Skills</a>
@@ -65,6 +67,12 @@ export default async function Portfolio() {
           <section id="work">
             <Suspense><Work /></Suspense>
           </section>
+
+          {websites.length > 0 && (
+            <section id="websites">
+              <Suspense><Websites /></Suspense>
+            </section>
+          )}
 
           <section id="videos">
             <Suspense><Videos /></Suspense>

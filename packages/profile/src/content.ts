@@ -1,10 +1,12 @@
 import { deriveAgain, refill } from './derive';
 import { certifications, education, headlineNumbers, jobs, person, projects, skills, type Certificate, type Degree, type Job, type Project, type SkillArea } from './facts';
+import { websites } from './websites';
 
 /** What the owner can edit in the admin, section by section. A section that was never edited is not in it. */
 export interface Content {
   intro?: Intro;
   projects?: Project[];
+  websites?: Project[];
   jobs?: Job[];
   education?: Degree[];
   certifications?: Certificate[];
@@ -46,19 +48,26 @@ const text = (key: string, label: string, most = 600, needed = true): Field => (
 const lines = (key: string, label: string, needed = false): Field => ({ key, label, kind: 'lines', most: 400, needed });
 const pairs = (key: string, label: string, halves: [string, string]): Field => ({ key, label, kind: 'pairs', most: 120, halves });
 
+/** A sample website is shown like a project, so it is filled in like one. */
+const projectFields: Field[] = [
+  line('company', 'Name or company'), line('title', 'Title'), text('summary', 'Short summary'),
+  { key: 'own', label: 'Made on my own, not for an employer', kind: 'yes', most: 1 },
+  { key: 'try.image', label: 'Main picture', kind: 'image', most: 200, needed: true, added: true },
+  { key: 'try.url', label: 'Website address', kind: 'link', most: 300, added: true },
+  { key: 'try.source', label: 'Code address', kind: 'link', most: 300, added: true },
+  pairs('stats', 'Results', ['Number', 'What it means']), lines('about', 'About it', true), lines('did', 'What I did', true),
+  pairs('flow', 'How it works', ['Step', 'Built with']), lines('stack', 'Tools'),
+  { key: 'shots', label: 'Pictures', kind: 'shots', most: 120 },
+];
+
 export const sections: Record<Section, SectionSpec> = {
   projects: {
-    label: 'Projects', one: 'project', id: 'id', title: 'company', under: 'title',
-    fields: [
-      line('company', 'Name or company'), line('title', 'Title'), text('summary', 'Short summary'),
-      { key: 'own', label: 'Made on my own, not for an employer', kind: 'yes', most: 1 },
-      { key: 'try.image', label: 'Main picture', kind: 'image', most: 200, needed: true, added: true },
-      { key: 'try.url', label: 'Website address', kind: 'link', most: 300, added: true },
-      { key: 'try.source', label: 'Code address', kind: 'link', most: 300, added: true },
-      pairs('stats', 'Results', ['Number', 'What it means']), lines('about', 'About it', true), lines('did', 'What I did', true),
-      pairs('flow', 'How it works', ['Step', 'Built with']), lines('stack', 'Tools'),
-      { key: 'shots', label: 'Pictures', kind: 'shots', most: 120 },
-    ],
+    label: 'Projects', one: 'project', id: 'id', title: 'company', under: 'title', fields: projectFields,
+  },
+  websites: {
+    label: 'Websites', one: 'website', id: 'id', title: 'company', under: 'title',
+    // It is always his own, and there is always a site to open.
+    fields: projectFields.filter(({ key }) => key !== 'own').map((field) => (field.key === 'try.url' ? { ...field, needed: true } : field)),
   },
   jobs: {
     label: 'Experience', one: 'job', id: 'logo', title: 'company', under: 'role',
@@ -97,7 +106,7 @@ export const sections: Record<Section, SectionSpec> = {
 };
 export const sectionIds = Object.keys(sections) as Section[];
 
-const original: FullContent = structuredClone({ intro: { ...person, numbers: headlineNumbers }, projects, jobs, education, certifications, skills });
+const original: FullContent = structuredClone({ intro: { ...person, numbers: headlineNumbers }, projects, websites, jobs, education, certifications, skills });
 export const originalOf = <S extends Section>(section: S): FullContent[S] => structuredClone(original[section]);
 /** Everything there is to edit, also what is hidden. */
 export const fullContent = (content: Content = {}): FullContent => structuredClone({ ...original, ...content, intro: { ...original.intro, ...content.intro } });
@@ -113,6 +122,7 @@ export function applyContent(content: Content = {}) {
   refill(headlineNumbers, numbers);
   const shown = <T extends { hidden?: boolean }>(items: T[]) => items.filter(({ hidden }) => !hidden);
   refill(projects, shown(lists.projects));
+  refill(websites, shown(lists.websites));
   refill(jobs, shown(lists.jobs));
   refill(education, shown(lists.education));
   refill(certifications, shown(lists.certifications));
@@ -232,6 +242,7 @@ export function checkSection(section: Section, value: unknown, content: Content 
     let made: Item = before ? structuredClone(before) : { [spec.id]: id };
     delete made.hidden;
     if (section === 'projects' && !before) made = { ...made, question: `Tell me about ${String(item.company ?? 'this project')}.`.slice(0, 200), try: { kind: 'link' } };
+    if (section === 'websites' && !before) made = { ...made, own: true, question: `I want a website like ${String(item.company ?? 'this one').split(',')[0]}.`.slice(0, 200), try: { kind: 'site' } };
     try {
       for (const field of fieldsFor(section, item)) made = withValue(made, field.key, clean(field, valueAt(item, field.key), projectIds));
     } catch (error) {
@@ -244,6 +255,6 @@ export function checkSection(section: Section, value: unknown, content: Content 
   const names = items.map((item) => String(item[spec.id]));
   if (new Set(names).size !== names.length) throw new ContentError(`${spec.label}: one of them is in it twice.`);
   if (section === 'jobs' && new Set(items.map(({ company }) => company)).size !== items.length) throw new ContentError('Experience: two jobs have the same company. Add the role or place to one of them.');
-  if (!items.some(({ hidden }) => !hidden)) throw new ContentError(`${spec.label}: leave at least one on the site.`);
+  if (section !== 'websites' && !items.some(({ hidden }) => !hidden)) throw new ContentError(`${spec.label}: leave at least one on the site.`);
   return items as unknown as Content[Section];
 }

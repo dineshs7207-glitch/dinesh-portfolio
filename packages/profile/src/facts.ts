@@ -57,10 +57,10 @@ export interface Live {
   url: string;
   /** The same site at an address that allows being shown inside a page, if `url` does not (X-Frame-Options). */
   embed?: string;
-  source: string;
+  source?: string;
   image: string;
   /** A recording of the site being scrolled. */
-  film: string;
+  film?: string;
 }
 
 /** Added in the admin: a picture, and a link when it has one. */

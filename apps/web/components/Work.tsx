@@ -11,6 +11,32 @@ import { useProjects } from './use-projects';
 export const pictureOf = ({ try: it, shots }: Project, shot = 0) => shots[shot]?.src ?? shots[0]?.src ?? ('image' in it ? it.image : undefined);
 const APPS = 'nexora,balam,state-of-ny,healthcare';
 
+/** A project as a card in the deck. */
+export function JobCard({ project, open, kind = 'project' }: { project: Project; open: (id: string) => void; kind?: 'project' | 'website' }) {
+  return (
+    <article className="job glass" {...(kind === 'project' && { 'data-project': project.id })}>
+      <div>
+        <small>{project.company}</small>
+        <h3>{project.title}</h3>
+        <p>{project.summary}</p>
+        <div className="stat">
+          {project.stats.map(([value, label]) => <div key={label}><b>{value}</b>{label}</div>)}
+        </div>
+        <button type="button" className="btn open" onClick={() => open(project.id)} aria-label={`Open ${kind}: ${project.title}`}>
+          Open and try it <OpenIcon />
+        </button>
+      </div>
+      {'image' in project.try ? (
+        <div className="peek"><Image src={project.try.image} alt="" fill sizes="(max-width: 860px) 100vw, 600px" /></div>
+      ) : (
+        <ul className="flow">
+          {project.flow.map(([name, tech]) => <li key={name}>{name}<span>{tech}</span></li>)}
+        </ul>
+      )}
+    </article>
+  );
+}
+
 /** Three projects as cards, and a last one that leads to all of them. */
 export function Work() {
   const { project: shown, open, close, step } = useProjects();
@@ -22,28 +48,7 @@ export function Work() {
         <GoLink href="/projects" className="btn">View all projects <RightIcon /></GoLink>
       </div>
       <Deck label="Projects" names={[...featured.map((project) => project.company), ...(rest.length ? ['All projects'] : [])]}>
-        {[...featured.map((project) => (
-          <article className="job glass" key={project.id} data-project={project.id}>
-            <div>
-              <small>{project.company}</small>
-              <h3>{project.title}</h3>
-              <p>{project.summary}</p>
-              <div className="stat">
-                {project.stats.map(([value, label]) => <div key={label}><b>{value}</b>{label}</div>)}
-              </div>
-              <button type="button" className="btn open" onClick={() => open(project.id)} aria-label={`Open project: ${project.title}`}>
-                Open and try it <OpenIcon />
-              </button>
-            </div>
-            {'image' in project.try ? (
-              <div className="peek"><Image src={project.try.image} alt="" fill sizes="(max-width: 860px) 100vw, 600px" /></div>
-            ) : (
-              <ul className="flow">
-                {project.flow.map(([name, tech]) => <li key={name}>{name}<span>{tech}</span></li>)}
-              </ul>
-            )}
-          </article>
-        )),
+        {[...featured.map((project) => <JobCard key={project.id} project={project} open={open} />),
         ...(rest.length ? [<article className="job glass more" key="all" data-project="all">
           <div>
             <small>{rest.length} more</small>
