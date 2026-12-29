@@ -10,6 +10,7 @@ The home page is his portfolio. His picture beside his name leads to a room (`/t
 - **Videos:** the newest are on the home page, and `/videos` has all videos and shorts of his YouTube channel, laid out like YouTube. They play on the page. The list comes from the channel's public feed, read again at most every 10 minutes (`apps/web/lib/videos.ts`), so a new video appears by itself. No key is needed. The channel and the list used when YouTube is away are in `packages/profile/src/videos.ts`.
 - **Pages:** `/projects` and `/videos` are split into numbered pages (`Pager.tsx`), with more on each page as the list grows.
 - **Business card:** at the end of the home page. It can be dragged, thrown and turned over, and the code beside it opens his LinkedIn.
+- **Ways to reach him:** email, LinkedIn, X, GitHub, YouTube and Instagram. The addresses are in `packages/profile/src/facts.ts`, and can be changed in the admin.
 - **Hologram:** his photo in points of light, with a clear band across his eyes and his projects drifting past (`Hologram.tsx`, picture `public/channel/me.webp`). It follows the banners, the mouse, a finger and the scrolling.
 - **From page to page:** a dial counts to 100 and the visitor flies through it (`apps/web/lib/travel.ts`). It takes about a second, waits for a slow page, and is left out for people who asked their device for less motion.
 - **Ads and screenshots:** every project has a row of screenshots like an app store, with its ad playing first if it has one. Files are in `apps/web/public/ads` and `apps/web/public/shots`. With the site running, `node scripts/shots.mjs` in `apps/web` takes the screenshots again.
@@ -166,9 +167,9 @@ A portfolio you can talk to. Visitors read about Dinesh's work, or call an AI ve
 | Short or missing answers on access control | The subject was only known by some of its names | `answers.ts` knows RBAC, roles, JWT and permissions; explanations run to 4 to 6 sentences |
 | Slow answers | Too many processor threads for a small server | Two threads for the model and two for the voice |
 
-### Where it stands (26 December 2026)
+### Where it stands (29 December 2026)
 
-- **Working:** the site, projects and demos, voice control, live calls with the free model, his own voice and matching lips.
+- **Working:** the site, projects and demos, voice control, live calls with the free model, his own voice and matching lips, his YouTube videos, the business card, the hologram and the dial between pages.
 - **Known limits:** in Chrome on Android, phones cannot listen while he talks. On your own computer he gives prepared answers unless a model is connected. A small model can still get a detail wrong. Listening in Safari, on iPhones and in Firefox was tested only with a stand-in for those browsers.
 - **Not fixed yet:** on Windows, `scripts/local.mjs` can think port 3000 is free when it isn't. Stop the running copy before starting another.
 - **Still to check by ear:** a call with a real microphone and speakers, and different accents. Automatic tests feed in the words as text.
