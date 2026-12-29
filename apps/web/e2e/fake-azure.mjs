@@ -11,6 +11,12 @@ createServer((req, res) => {
       const today = new Date().setHours(0, 0, 0, 0) / 1000;
       return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ current: { weather_code: 63, cloud_cover: 90, temperature_2m: 11.4 }, daily: { sunrise: [today + 60], sunset: [today + 86_300] } }));
     }
+    // His channel on YouTube, as its public feed: seven long videos and three shorts.
+    if (req.url.startsWith('/feeds/videos.xml')) {
+      const short = req.url.includes('UUSH');
+      const entries = Array.from({ length: short ? 3 : 7 }, (_, i) => `<entry><yt:videoId>${short ? 'short' : 'video'}00000${i + 1}</yt:videoId><title>${short ? 'Short' : 'Video'} ${i + 1} &amp; more</title><published>2026-12-${short ? 11 : 20 - i}T10:0${i}:00+00:00</published><media:group><media:community><media:statistics views="${1200 + i}"/></media:community></media:group></entry>`);
+      return res.writeHead(200, { 'content-type': 'text/xml' }).end(`<feed><title>Videos</title>${entries.join('')}</feed>`);
+    }
     if (req.method !== 'POST') return res.end('ok');
     const valid = req.url.startsWith('/openai/deployments/test-model/chat/completions') && req.headers['api-key'] === 'test-key';
     if (!valid) return res.writeHead(404).end();

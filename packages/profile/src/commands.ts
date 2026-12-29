@@ -4,7 +4,7 @@ import { projectMeant, projectNamed } from './names';
 
 /** Instructions that he carries out himself, by voice or typed. */
 export type Command =
-  | { do: 'back' | 'next' | 'previous' | 'home' | 'top' | 'bottom' | 'talk' | 'resume' | 'continue' | 'stop' | 'projects-all' | 'shots' | 'ad' }
+  | { do: 'back' | 'next' | 'previous' | 'home' | 'top' | 'bottom' | 'talk' | 'resume' | 'continue' | 'stop' | 'projects-all' | 'shots' | 'ad' | 'videos' | 'play-video' | 'channel' }
   | { do: 'call' | 'hang-up' | 'mute' | 'unmute' | 'hold' | 'bigger' | 'smaller' | 'clear' | 'robot' | 'robot-stop' }
   /** To what he has just been talking about. */
   | { do: 'there' }
@@ -26,11 +26,14 @@ export type Command =
 type Name = Exclude<Command['do'], 'volume' | 'press' | 'amount' | 'scroll' | 'open' | 'section'>;
 
 const commands: [RegExp, Name][] = [
+  [/^((open|visit|go to|take me to|bring me to|show|see|view)( me)? )?(the |your |his )?(you ?tube )?channel( on you ?tube)?$|^subscribe( (to )?(you|(the |your |his )?(you ?tube )?channel))?$|^(open|go to|take me to) you ?tube$/, 'channel'],
+  [/^((open|show|see|view|watch|browse|go to|take me to|bring me to|move to|visit)( me)? )?(all )?(of )?(the |your |his |my )?((you ?tube )?(videos|shorts)|you ?tube)( (page|section|tab|window))?$/, 'videos'],
+  [/^(play|start|watch|put on|open|show|see)( me)? (the |your |a |an |one of your |any )?((latest|newest|last|first|new|recent|most recent) (you ?tube )?(videos?|shorts?)|(you ?tube|short) videos?|shorts?)$|^(play|start|watch|put on)( me)? (a |any |some |one of your |your )(you ?tube )?videos?$/, 'play-video'],
   [/^((go|take me|come|move) )?back( (one|a) (step|page))?$|^((go|take me|come|move) )?(back )?to (the |my )?(previous|last|earlier) (page|screen|place)$|^(close|exit|leave)( (it|this|that|(the|this) [\w ]+))?$|^((go|take me|come) )?back to (all )?(the |your )?(projects|list)$|^(go|take me|bring me|get me) back (to )?where (i|we) (was|were)( before)?$|^(undo|undo that|reverse)$/, 'back'],
-  [/^((go|take me|move|jump|skip) (on |ahead )?to |move on to |show me |show |open |see |view )?(the )?(next|skip)( one| project| skill| page| card| step| job| certificate| screen ?shot| picture| photo| image)?( one)?$|^skip (it|this|that)( (one|project))?$|^move on$|^((go|take me|move) (on )?to |show me |show |open |see |view )?(another|a different|the other)( one| project)$|^(show me|show|open|see|view) (another|something else)$/, 'next'],
+  [/^((go|take me|move|jump|skip) (on |ahead )?to |move on to |show me |show |open |see |view )?(the )?(next|skip)( one| project| skill| page| card| step| job| certificate| screen ?shot| picture| photo| image| video| short)?( one)?$|^skip (it|this|that)( (one|project))?$|^move on$|^((go|take me|move) (on )?to |show me |show |open |see |view )?(another|a different|the other)( one| project)$|^(show me|show|open|see|view) (another|something else)$/, 'next'],
   [/^(play|start|open|show|see|view|watch|put on)( me)? (the |its |this |your )?(promo |product |launch |app |project )?(ads?|advert|advertisement|commercial|trailer|promo|promo video|video ad|preview video|video|film)( (of|for|from) (this|it|this project|this app|the app))?$/, 'ad'],
   [/^((open|show|see|view|go to|take me to)( me)? )?(the |its |some |all the )?(screen ?shots?|pictures|photos|images)( (of|from) (this|it|this project|the app))?$/, 'shots'],
-  [/^((go|take me|move) (back )?to |show me |show |open )?(the )?(previous|last|earlier)( one| project| skill| page| card| step| job| screen ?shot| picture| photo| image)$|^((go|take me|move) (back )?to |show me |show |open )?the (one|project) before( (this|that|it)( one)?)?$/, 'previous'],
+  [/^((go|take me|move) (back )?to |show me |show |open )?(the )?(previous|last|earlier)( one| project| skill| page| card| step| job| screen ?shot| picture| photo| image| video| short)$|^((go|take me|move) (back )?to |show me |show |open )?the (one|project) before( (this|that|it)( one)?)?$/, 'previous'],
   [/^((go|scroll|take me|move|jump) )?(all the way )?(down )?(to the )?(very )?(bottom|end)( of (the|this) page)?$|^(go|scroll|take me|move) (all the way|right) down$/, 'bottom'],
   [/^((go|take me|scroll|move|jump) )?(all the way )?(back )?(up )?to the (very )?(start|beginning|top)( of (the|this) page)?$|^(go|scroll|take me|move) (all the way|right|back) up$/, 'top'],
   [/^((go|take me) )?(back )?to the (sofa|room|chat)$|^(open|show|view|see|(go|take me) to)( me)? (the )?(sofa|room|chat)( room| page)?$/, 'talk'],

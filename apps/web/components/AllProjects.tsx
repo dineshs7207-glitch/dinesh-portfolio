@@ -2,9 +2,10 @@
 import { MeLink } from './MeLink';
 import { person, projects, type Project } from '@portfolio/profile';
 import Image from 'next/image';
-import { useState, type PointerEvent } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
 import { AskButton, CallButton, GoLink } from './actions';
 import { LeftIcon, OpenIcon } from './icons';
+import { Pager, usePages } from './Pager';
 import { ProjectSheet } from './ProjectSheet';
 import { useProjects } from './use-projects';
 import { pictureOf } from './Work';
@@ -28,7 +29,9 @@ const rest = (event: PointerEvent<HTMLElement>) => (event.currentTarget.style.re
 export function AllProjects() {
   const { project: shown, open, close, step } = useProjects();
   const [filter, setFilter] = useState(0);
+  const top = useRef<HTMLDivElement>(null);
   const list = projects.filter(FILTERS[filter][1]);
+  const { shown: onPage, reset, ...pages } = usePages(list, top);
   return (
     <>
       <nav className="nav glass" aria-label="Projects">
@@ -42,11 +45,12 @@ export function AllProjects() {
           <h1>Everything I&apos;ve built</h1>
           <p>{projects.length} projects. Open one to see its screenshots and try it, or call me and say which.</p>
           <div className="filters" role="group" aria-label="Filter">
-            {FILTERS.map(([name, fits], i) => <button type="button" key={name} aria-pressed={i === filter} aria-label={name} onClick={() => setFilter(i)}>{name}<i aria-hidden="true">{projects.filter(fits).length}</i></button>)}
+            {FILTERS.map(([name, fits], i) => <button type="button" key={name} aria-pressed={i === filter} aria-label={name} onClick={() => (setFilter(i), reset())}>{name}<i aria-hidden="true">{projects.filter(fits).length}</i></button>)}
           </div>
         </header>
+        <div ref={top} className="page-top" />
         <ul className="wall">
-          {list.map((project, i) => (
+          {onPage.map((project, i) => (
             <li key={project.id} style={{ animationDelay: `${i * 70}ms` }}>
               <article className="tile" data-project={project.id} data-look={project.id} onPointerMove={lean} onPointerLeave={rest}>
                 <div className="screen">{imageOf(project) && <Image src={imageOf(project)!} alt="" fill sizes="(max-width: 700px) 100vw, 560px" priority={i < 2} />}</div>
@@ -63,6 +67,7 @@ export function AllProjects() {
             </li>
           ))}
         </ul>
+        <Pager {...pages} label="Pages of projects" />
       </main>
       <ProjectSheet project={shown} onClose={close} onStep={step} />
     </>

@@ -121,6 +121,7 @@ test('a new project gets a card, a page and an address', async ({ browser }) => 
   await expect(sheet.getByRole('link', { name: 'Open Trail Finder' })).toHaveAttribute('href', 'https://example.com/');
   await expect(sheet.getByRole('button', { name: 'Show me how it works' })).toHaveCount(0);
   await page.goto('/projects');
+  await page.getByRole('button', { name: 'Page 2' }).click();
   await expect(page.locator('[data-project=trail-finder] img')).toHaveJSProperty('complete', true);
   await page.goto('/');
   await expect(page.locator('#work [data-project=trail-finder]')).toBeVisible();
@@ -132,6 +133,9 @@ test('something hidden is gone from the site, also from its source', async ({ br
   await owner.getByRole('button', { name: 'Hide from my site' }).click();
   await save();
   const page = await visitor(browser, '/projects');
+  await expect(page.locator('.tile')).toHaveCount(4);
+  await expect(page.locator('[data-project=betterment]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Page 2' }).click();
   await expect(page.locator('[data-project=trail-finder]')).toBeVisible();
   await expect(page.locator('[data-project=betterment]')).toHaveCount(0);
   await page.context().close();

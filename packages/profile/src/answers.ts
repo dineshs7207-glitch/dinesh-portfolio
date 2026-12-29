@@ -87,6 +87,7 @@ const topics: [RegExp, AnswerId][] = [
   [/new york|state of|\bny\b|downtime|payment|treasury|legacy/i, 'new-york'],
   [/vialto|workflow|proud|favou?rite project|best project/i, 'vialto'],
   [/certif/i, 'certificates'],
+  [/\byou ?tube\b|\b(your|my|any|some|make|making|post|posting|upload) (videos?|shorts)\b|\bvlogs?\b|content creat/i, 'videos'],
   [/\bai\b|openai|machine learning|\bllm|gpt|ocr/i, 'ai-work'],
   [/azure|aws|gcp|google cloud|\bcloud\b/i, 'cloud'],
   [/docker|kubernetes|devops|ci.?cd|pipeline|deploy|terraform|jenkins/i, 'devops'],

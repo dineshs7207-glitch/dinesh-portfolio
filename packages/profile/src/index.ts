@@ -1,4 +1,5 @@
 export * from './facts';
+export * from './videos';
 export * from './content';
 export * from './answers';
 export * from './films';

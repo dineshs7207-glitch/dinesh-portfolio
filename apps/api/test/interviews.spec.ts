@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { NAMED_DOOR, isNoPlace, sectionAsked, projectMeant, notesToSelf, stepsIn, throughDoor, answerIdOf, answerText, commandOf, interruption, wentOnAfter, respect, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows, thinking, thinkingFor, sentencesIn, guidedAnswer, notesFor, projects, stopsNow, walks, lineKey, lineOf, mend, bestHeard, openingsUsed, fitToSay, saidBefore, asksTooMuch, mayAsk, settledAnswer } from '@portfolio/profile';
+import { NAMED_DOOR, isNoPlace, sectionAsked, projectMeant, notesToSelf, stepsIn, throughDoor, answerIdOf, answerText, commandOf, interruption, wentOnAfter, respect, patience, preparedAnswer, quipFor, sayAgain, showIdOf, shows, thinking, thinkingFor, sentencesIn, guidedAnswer, notesFor, projects, stopsNow, walks, lineKey, lineOf, mend, bestHeard, openingsUsed, fitToSay, saidBefore, asksTooMuch, mayAsk, settledAnswer, videosIn } from '@portfolio/profile';
 import request from 'supertest';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -493,5 +493,20 @@ describe('talking with him', () => {
     expect(patience('go to the next project', true)).toBeLessThanOrEqual(1000);
     expect(patience('can you tell me about the', true)).toBeGreaterThanOrEqual(3000);
     expect(patience('which database did you use at Betterment', false)).toBeGreaterThan(patience('which database did you use at Betterment', true));
+  });
+  it('knows his videos, and reads them from his channel', () => {
+    const order = (said: string) => { const command = commandOf(said); return command && ('id' in command ? command.id : command.do); };
+    for (const said of ['show me your videos', 'open the youtube page', 'open youtube videos', 'show me all your shorts', 'can you show me your youtube videos please']) expect([said, order(said)]).toEqual([said, 'videos']);
+    for (const said of ['play the latest video', 'show me your latest short', 'play a youtube video', 'play one of your videos', 'play the newest short']) expect([said, order(said)]).toEqual([said, 'play-video']);
+    for (const said of ['open your youtube channel', 'take me to your channel', 'subscribe to your channel', 'go to youtube']) expect([said, order(said)]).toEqual([said, 'channel']);
+    expect(order('play the video')).toBe('ad'); // the one of the project that is open
+    expect(order('next video')).toBe('next');
+    expect(order('next page')).toBe('next');
+    expect(order('go to the projects page')).toBe('projects-all');
+    expect(answerIdOf(preparedAnswer('do you have a youtube channel?'))).toBe('videos');
+    expect(answerIdOf(preparedAnswer('do you make any videos'))).toBe('videos');
+    const feed = `<feed><title>Videos</title><entry><yt:videoId>zH_9JeMdhuw</yt:videoId><title>AI &amp; you &#39;now&#x27;</title><published>2026-12-28T23:17:41+00:00</published><media:statistics views="185"/></entry><entry><title>No id</title></entry></feed>`;
+    expect(videosIn(feed, true)).toEqual([{ id: 'zH_9JeMdhuw', title: "AI & you 'now'", at: '2026-12-28T23:17:41+00:00', short: true, views: 185, seconds: 39 }]);
+    expect(videosIn('<html>sorry</html>', false)).toEqual([]);
   });
 });

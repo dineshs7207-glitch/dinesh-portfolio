@@ -1,8 +1,10 @@
 import '@fontsource-variable/hanken-grotesk';
+import '@fontsource/bebas-neue/latin-400.css';
 import { Content } from '@/components/Content';
 import { StageProvider } from '@/components/Stage';
 import { Visit } from '@/components/Visit';
 import { loadContent } from '@/lib/content';
+import { currentVideos } from '@/lib/videos';
 import { person } from '@portfolio/profile';
 import type { Metadata } from 'next';
 import { Suspense, type ReactNode } from 'react';
@@ -25,7 +27,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en">
       <body>
-        <Content content={content}>
+        <Content content={content} videos={currentVideos()}>
           <StageProvider>
             {children}
             <Suspense><Visit /></Suspense>

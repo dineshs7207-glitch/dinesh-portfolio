@@ -1,9 +1,10 @@
 'use client';
-import { applyContent, type Content as Edits } from '@portfolio/profile';
+import { applyContent, applyVideos, type Content as Edits, type Video } from '@portfolio/profile';
 import type { ReactNode } from 'react';
 
 /** Gives the browser the same facts as the server, before anything inside is drawn. */
-export function Content({ content, children }: { content: Edits; children: ReactNode }) {
+export function Content({ content, videos, children }: { content: Edits; videos?: Video[]; children: ReactNode }) {
   applyContent(content);
+  if (videos) applyVideos(videos);
   return children;
 }

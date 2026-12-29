@@ -1,6 +1,6 @@
 import { IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
 
-export const KINDS = ['page', 'project', 'see', 'call', 'chat', 'resume', 'email', 'linkedin', 'x', 'github'] as const;
+export const KINDS = ['page', 'project', 'see', 'call', 'chat', 'resume', 'email', 'linkedin', 'x', 'github', 'youtube', 'video'] as const;
 export type Kind = (typeof KINDS)[number];
 
 export class StartDto {

@@ -89,6 +89,7 @@ export const sections: Record<Section, SectionSpec> = {
       line('headline', 'Headline', 160), text('intro', 'Under the headline'), line('name', 'Name', 60), line('role', 'Role', 80), pairs('numbers', 'Big numbers', ['Number', 'What it means']),
       text('greeting', 'First message in the chat', 300), { key: 'email', label: 'Email', kind: 'email', most: 120, needed: true },
       { key: 'linkedin', label: 'LinkedIn', kind: 'link', most: 200, needed: true }, { key: 'x', label: 'X', kind: 'link', most: 200, needed: true }, { key: 'github', label: 'GitHub', kind: 'link', most: 200, needed: true },
+      { key: 'youtube', label: 'YouTube', kind: 'link', most: 200, needed: true },
     ],
   },
 };
@@ -97,7 +98,7 @@ export const sectionIds = Object.keys(sections) as Section[];
 const original: FullContent = structuredClone({ intro: { ...person, numbers: headlineNumbers }, projects, jobs, education, certifications, skills });
 export const originalOf = <S extends Section>(section: S): FullContent[S] => structuredClone(original[section]);
 /** Everything there is to edit, also what is hidden. */
-export const fullContent = (content: Content = {}): FullContent => structuredClone({ ...original, ...content });
+export const fullContent = (content: Content = {}): FullContent => structuredClone({ ...original, ...content, intro: { ...original.intro, ...content.intro } });
 
 let applied = '{}';
 /** Puts what the owner saved in place of the facts in the code. Everything made from them follows. */

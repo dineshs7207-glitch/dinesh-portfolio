@@ -5,6 +5,8 @@ const config: NextConfig = {
   output: process.env.STANDALONE ? 'standalone' : undefined, // set by the Dockerfile
   outputFileTracingRoot: join(__dirname, '../..'),
   poweredByHeader: false,
+  /** The pictures of his videos. */
+  images: { remotePatterns: [{ protocol: 'https', hostname: 'i.ytimg.com', pathname: '/vi/**' }] },
   /** The portfolio used to have its own address. Shared links to it still work. */
   async redirects() {
     return [{ source: '/portfolio', destination: '/', permanent: false }];

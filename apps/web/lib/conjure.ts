@@ -36,7 +36,7 @@ export async function conjure(change: () => void | Promise<unknown>): Promise<vo
   const show = document.startViewTransition(async () => {
     await change();
     await new Promise((resolve) => setTimeout(resolve, 40)); // until the page has drawn it
-    root.style.setProperty('--magic-at-y', `${y - (document.querySelector('.project .panel')?.getBoundingClientRect().top ?? 0)}px`);
+    root.style.setProperty('--magic-at-y', `${y - (document.querySelector(':is(.project,.watch)[data-open=true] .panel')?.getBoundingClientRect().top ?? 0)}px`);
   });
   show.ready.then(() => run === latest && light(canvas, x, y, reach)).catch(() => undefined);
   // Somebody in a hurry taps, and it is all there.

@@ -1,5 +1,5 @@
 'use client';
-import { addressOf, ALL_PROJECTS, answerIdOf, askedBack, feelingOf, inviteFor, moodOf, orderIn, placeFor, projects, sayAgain, sectionAsked, stepsIn, walkFor, walks, wantsToGo, wishIn, type Place } from '@portfolio/profile';
+import { addressOf, ALL_PROJECTS, answerIdOf, askedBack, feelingOf, inviteFor, moodOf, orderIn, placeFor, projects, sayAgain, sectionAsked, stepsIn, VIDEOS, videos, walkFor, walks, wantsToGo, wishIn, type Place } from '@portfolio/profile';
 import { face } from '@/lib/face';
 import { player } from '@/lib/player';
 import { cardInFront, lately, pointedAt } from '@/lib/at-hand';
@@ -59,7 +59,7 @@ function showPart(part: string, tries = 25) {
 }
 
 /** How a visitor would ask for each part of the home page. */
-const PARTS: Record<string, string> = { work: 'show me your work', experience: 'show me your experience', skills: 'show me your skills', education: 'show me your education', contact: 'show me your contact details' };
+const PARTS: Record<string, string> = { work: 'show me your work', experience: 'show me your experience', skills: 'show me your skills', videos: 'show me your videos', education: 'show me your education', contact: 'show me your contact details' };
 
 /** Everything that outlives a page: the conversation, the call, and the popups. */
 export function StageProvider({ children }: { children: ReactNode }) {
@@ -81,7 +81,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
   }, [path]);
 
   useEffect(() => {
-    for (const page of ['/', '/talk', ALL_PROJECTS]) router.prefetch(page); // so that there is nothing to wait for
+    for (const page of ['/', '/talk', ALL_PROJECTS, VIDEOS]) router.prefetch(page); // so that there is nothing to wait for
   }, [router]);
   const go = useCallback(
     async (href: string) => {
@@ -90,7 +90,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
         arrived.current = resolve;
         setTimeout(resolve, 8000); // never leave the visitor waiting on a picture of the last page
       });
-      await (href.includes('project=') ? conjure : softly)(async () => {
+      await (/project=|video=/.test(href) ? conjure : softly)(async () => {
         setHeading(href);
         setPopup({ name: null });
         router.push(href);
@@ -129,8 +129,8 @@ export function StageProvider({ children }: { children: ReactNode }) {
       if (place.tour) startTour(place.project!);
       else endTour();
       if (where !== address) {
-        const change = () => window.history[place.project || place.detail ? 'pushState' : 'replaceState'](null, '', address);
-        if (place.project && place.project !== query.get('project')) await conjure(change);
+        const change = () => window.history[place.project || place.detail || place.video ? 'pushState' : 'replaceState'](null, '', address);
+        if ((place.project && place.project !== query.get('project')) || (place.video && place.video !== query.get('video'))) await conjure(change);
         else change();
       }
       if (place.part) showPart(place.part);
@@ -342,13 +342,38 @@ export function StageProvider({ children }: { children: ReactNode }) {
           if (path === ALL_PROJECTS) window.history.replaceState(null, '', path);
           else show({ label: '', all: true });
           return talkingTo;
+        case 'videos':
+          if (path === VIDEOS) window.history.replaceState(null, '', path);
+          else show({ label: '', videos: true });
+          return live ? 'show me your videos' : true;
+        case 'channel':
+          // A voice may not open a new tab, so he shows the button that does.
+          toldTo('did-channel');
+          void (path === VIDEOS && !query.has('video') ? Promise.resolve() : go(VIDEOS)).then(() => {
+            glideTo(() => 0);
+            const button = document.querySelector<HTMLElement>('main .tube-btn:not(.red)');
+            button?.setAttribute('data-look-here', '');
+            setTimeout(() => button?.removeAttribute('data-look-here'), 9000);
+          });
+          break;
+        case 'play-video': {
+          const kind = videos.filter(({ short }) => !/\bshorts?\b/.test(words.toLowerCase()) || short);
+          const latest = (/\bfirst\b/.test(words.toLowerCase()) ? kind.at(-1) : kind[0]) ?? videos[0];
+          if (!latest) return false;
+          show({ label: '', video: latest.id });
+          toldTo('did-play');
+          break;
+        }
         case 'section': {
           if (path !== '/' || query.has('project')) return false;
           const parts = [...document.querySelectorAll<HTMLElement>('main section[id]')];
           const at = parts.findLastIndex((part) => part.getBoundingClientRect().top < window.innerHeight * 0.45);
           const to = parts[at + command.way];
           if (!to) glideTo(command.way > 0 ? pageEnd : () => 0);
-          else {
+          else if (to.id === 'videos') {
+            show({ label: '', section: 'videos' });
+            toldTo('here-videos');
+          } else {
             const wish = PARTS[to.id];
             show(placeFor(sectionAsked(wish))!);
             return live ? wish : true; // on a call he says where they have arrived
@@ -389,6 +414,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
           return true; // a running demo goes on
         case 'shots':
         case 'ad':
+          if (command.do === 'ad' && !query.has('project') && /\bvideo\b/i.test(words) && (path === VIDEOS || query.has('video'))) return obeyRef.current?.('play the latest video') ?? false;
           if (!query.has('project')) {
             const id = pointedAt('this project') ?? lately.project;
             if (!id || path === '/talk') return false;
@@ -402,6 +428,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
           else if (gallery) turn('Close screenshots');
           else if (query.size) window.history.replaceState(null, '', path);
           else if (path === ALL_PROJECTS) void go('/#work');
+          else if (path === VIDEOS) void go('/#videos');
           else if (path === '/talk') void go('/');
           else return false;
           toldTo('did-back');
@@ -410,7 +437,10 @@ export function StageProvider({ children }: { children: ReactNode }) {
         case 'previous': {
           const forward = command.do === 'next';
           if (gallery) turn(`${forward ? 'Next' : 'Previous'} screenshot`);
+          else if (query.has('video')) document.querySelector<HTMLElement>(`.watch [aria-label="${forward ? 'Next' : 'Previous'} video"]`)?.click();
           else if (query.has('see')) document.querySelector<HTMLElement>(`.detail [aria-label=${forward ? 'Next' : 'Previous'}]`)?.click();
+          else if (!query.has('project') && document.querySelector('.pager') && (/\bpage\b/i.test(words) || path === VIDEOS)) turn(`${forward ? 'Next' : 'Previous'} page`);
+          else if (/\b(video|short)\b/i.test(words)) return obeyRef.current?.('play the latest video') ?? false;
           else {
             const front = query.has('project') || path !== '/' ? undefined : cardInFront();
             if (front === 'all' && forward) return show({ label: '', all: true }), true;

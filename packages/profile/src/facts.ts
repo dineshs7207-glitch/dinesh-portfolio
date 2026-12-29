@@ -102,6 +102,7 @@ export const person = {
   linkedin: 'https://www.linkedin.com/in/rdinesh89',
   x: 'https://x.com/rdinesh89',
   github: 'https://github.com/dineshs7207-glitch',
+  youtube: 'https://www.youtube.com/@rdinesh89',
   headline: 'I build finance platforms and the AI that runs their paperwork.',
   intro:
     'Senior full-stack engineer with 5+ years across fintech, wealth management, public-sector finance and healthcare. React and Angular in front, Node.js and NestJS behind, on Azure, AWS and GCP.',

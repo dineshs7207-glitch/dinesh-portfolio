@@ -41,7 +41,7 @@ export function walkAsked(text: string): AnswerId | 'this' | undefined {
 
 /** Taken there on a call, he says where they are going, and asks what they want once it is open. */
 export const arrivals: Record<AnswerId, AnswerId> = {
-  projects: 'went-work', 'go-experience': 'went-experience', 'go-skills': 'went-skills', 'go-education': 'went-education', certificates: 'went-certificates', 'go-contact': 'went-contact',
+  projects: 'went-work', 'go-experience': 'went-experience', 'go-skills': 'went-skills', 'go-education': 'went-education', certificates: 'went-certificates', 'go-contact': 'went-contact', 'go-videos': 'went-videos',
 };
 
 const NUMBERS = [/\bfirst\b|\bnumber one\b/i, /\bsecond\b|\bnumber two\b/i, /\bthird\b|\bnumber three\b/i, /\bfourth\b|\bnumber four\b/i, /\bfifth\b|\bnumber five\b/i, /\bsixth\b|\bnumber six\b/i, /\bseventh\b|\bnumber seven\b/i];
@@ -61,13 +61,14 @@ export function companyOf(text: string): AnswerId | undefined {
 }
 
 const GO = /^\W*((ok(ay)?|hey|please|now|so|can you|could you|will you|i want to|i('d| would) like to|let'?s|let me|dinesh)\W+)*(go|take me|bring me|move|jump|scroll|navigate|head|show|open|see|view|visit|look at|get)\b/i;
-const ALONE = /^\W*(the |your |my )?(work|projects?|(work )?experience|skills|education|degrees|certificat(es|ions)|contact)( section| page)?( please)?\W*$/i;
+const ALONE = /^\W*(the |your |my )?(work|projects?|(work )?experience|skills|education|degrees|certificat(es|ions)|contact|you ?tube|(you ?tube )?videos|shorts)( section| page)?( please)?\W*$/i;
 /** "Go to work", "show me your skills", or just "experience". */
 export function sectionAsked(text: string): AnswerId | undefined {
   if (/\b(how|where) (can|do|could|should) (i|we) (contact|reach|email|e-mail|write to|message|get in touch)\b|\b(send|write|drop) (you )?an? (e-?mail|message)\b|\b(your|the) (contact|email|linked ?in|github) (details|info|information|address|page|link|profile)?\W*$/i.test(text) && !/what('s| is) (your|the) email/i.test(text)) return 'go-contact';
   if (/\bwhere (did|have) you work(ed)?( before| so far| until now)?\W*$/i.test(text)) return 'go-experience';
   if (!GO.test(text) && !ALONE.test(text)) return;
   if (projectMeant(text) && !EXPERIENCE.test(text)) return; // that is one project, not all of them
+  if (/\b(you ?tube|videos|shorts)\b/i.test(text)) return 'go-videos';
   if (EXPERIENCE.test(text)) return 'go-experience';
   if (/\b(education|degrees)\b/i.test(text)) return 'go-education';
   if (SKILLS.test(text)) return 'go-skills';

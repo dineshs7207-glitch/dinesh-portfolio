@@ -152,6 +152,10 @@ Object.assign(storyLines, {
   'went-education': arriving('my education', "it's open", ['Want to hear about it, or do you have a question?', 'Should I tell you about it?', 'What would you like to know?']),
   'went-certificates': arriving('my certifications', 'my certifications are open', ['Want me to go through them, or do you have a question?', 'Should I tell you about them?', 'What would you like to know?']),
   'went-contact': arriving('my contact details', "they're open", ['Is there anything else you want to know first?', 'Write to me any time.', 'Anything else I can show you?']),
+  'went-videos': arriving('my videos', "they're open", ['Say "play the latest" and I will put it on.', 'Pick one, or say "play the latest".', 'Which one would you like to watch?']),
+  'here-videos': ['And these are my videos. Say "play the latest" if you want to watch one.', "Here are my videos. Want me to play the latest one?"],
+  'did-play': ['Okay, here it is. Tap the speaker on it if you want the sound.', "Sure, putting it on. It's silent while we talk, so tap the speaker to hear it.", 'There you go. The sound is off so I can still hear you.'],
+  'did-channel': ['Here you go. Tap the red button and it opens my channel on YouTube.', "Sure, it's the red button at the top. It opens my YouTube channel in a new tab."],
   'walk-certificates': ['Sure, all three of them.', 'Happy to.', 'Okay, here they are.'],
   'did-back': ['Okay, going back.', 'Sure, back we go.', 'Yep, going back.', 'Alright, one step back.'],
   'did-louder': ['Is this better?', 'Okay, how about now?', 'There, a bit louder.', 'Can you hear me now?'],
@@ -162,4 +166,4 @@ Object.assign(storyLines, {
   'did-shots': ['Okay, here are the pictures. Say next to see more.', "Sure, opening the pictures. Just say next or back."],
 });
 /** Short enough, and said often enough, to have ready before anybody calls. */
-export const oftenSaid = ['went-work', 'went-projects', 'went-experience', 'went-skills', 'went-education', 'went-certificates', 'went-contact', 'did-back', 'did-home', 'did-louder', 'did-quieter', 'did-resume', 'did-shots', 'ask-away', 'look-around'];
+export const oftenSaid = ['went-work', 'went-projects', 'went-experience', 'went-skills', 'went-education', 'went-certificates', 'went-contact', 'went-videos', 'did-play', 'did-channel', 'did-back', 'did-home', 'did-louder', 'did-quieter', 'did-resume', 'did-shots', 'ask-away', 'look-around'];

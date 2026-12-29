@@ -57,6 +57,7 @@ ${jobs.map((job) => `- ${job.company}, ${job.role}, ${job.dates}. ${job.highligh
 Projects:
 ${projects.map((p) => `- ${p.company}: ${p.summary} Results: ${p.stats.map((stat) => stat.join(' ')).join(', ')}. Built with ${p.stack.slice(0, 4).join(', ')}.`).join('\n')}
 ${projects.filter(({ own }) => own).map(({ company }) => company.split(',')[0]).join(', ')} are your own projects.
+You also have a YouTube channel with short videos about AI engineering and full-stack work. They can be watched on this website.
 Tools: ${skills.map((skill) => skill.tools.slice(0, 3).map(([tool]) => tool).join(', ')).join(', ')}.
 Studies: ${education.map((e) => `${e.title}, ${e.where}, ${e.years}`).join('; ')}.
 Certificates: ${certifications.map((c) => `${c.title} (${c.issuer})`).join('; ')}.`));
@@ -219,7 +220,7 @@ export const mayAsk = (said: string[]) => !said.slice(-2).some((text) => text.tr
 /** Where the model may take a visitor, by a word it can remember, and what he says on the way. */
 const DOORS: Record<string, AnswerId> = {
   cafe: 'betwen-us', vialto: 'vialto', betterment: 'betterment', newyork: 'state-of-ny', healthcare: 'healthcare', nexora: 'nexora', fitness: 'balam',
-  work: 'went-work', experience: 'went-experience', skills: 'went-skills', education: 'went-education', certificates: 'went-certificates', contact: 'went-contact',
+  work: 'went-work', experience: 'went-experience', skills: 'went-skills', education: 'went-education', certificates: 'went-certificates', contact: 'went-contact', videos: 'went-videos',
 };
 const SEEKS = /\b(show|see|open|go|goto|take|bring|look|jump|visit|move|navigate|switch|get|section|page|screen|project|app|site|website)\b/i;
 const ASKS = /^\W*((and|so|but|ok(ay)?|well|dinesh)\W+)*(what|why|how|when|who|did|does|do|is|are|was|were|tell|explain|describe)\b/i;
