@@ -601,3 +601,10 @@ svg.tube-mark{width:28px;height:20px;stroke:none}.tube-mark path{fill:var(--tube
 #site #websites>h2{margin-bottom:12px}.lead{font-size:19px;color:var(--mute);max-width:60ch;margin-bottom:22px}
 .deck>ul:has(>li:only-child){padding-bottom:40px;cursor:auto}
 @media(max-width:1080px) and (min-width:861px){.nav a:not(.me){padding:0 9px}}
+
+/* his booking page, over the site */
+.booking{z-index:42}.booking .panel{width:min(1040px,100%);height:min(820px,100%);display:flex;flex-direction:column}
+.booking header{display:flex;align-items:center;gap:8px;padding:12px 14px 12px 24px}.booking h2{margin-right:auto}
+.booking-page{position:relative;flex:1;min-height:0;background:#fff}.booking-page p{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
+.booking-page iframe{position:relative;display:block;width:100%;height:100%;border:0}
+@media(max-width:860px){.booking{padding:0;place-items:end stretch}.booking .panel{height:calc(100dvh - 16px);border-radius:28px 28px 0 0}.booking header{padding:10px 12px 10px 20px}.booking h2{font-size:23px}}
