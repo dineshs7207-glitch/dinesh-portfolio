@@ -4,7 +4,7 @@ import { Billboard } from '@/components/Billboard';
 import { BusinessCard } from '@/components/BusinessCard';
 import { Buddy } from '@/components/Buddy';
 import { Details } from '@/components/Details';
-import { GitHubMark, InstagramMark, GmailMark, LINKEDIN, LinkedInMark, PlusIcon, XMark, YouTubeMark } from '@/components/icons';
+import { CalendarIcon, GitHubMark, InstagramMark, GmailMark, LINKEDIN, LinkedInMark, PlusIcon, XMark, YouTubeMark } from '@/components/icons';
 import { Hologram } from '@/components/Hologram';
 import { Logo } from '@/components/Logo';
 import { LoopReturn } from '@/components/LoopReturn';
@@ -130,7 +130,7 @@ export default async function Portfolio() {
             <div className="end glass">
               <div className="say">
               <h2>Let&apos;s talk about your team.</h2>
-              <p>I&apos;m based in the US and open to relocating worldwide. Email me, or ask the AI version of me first.</p>
+              <p>I&apos;m based in the US and open to relocating worldwide. {person.booking ? 'Email me, pick a time to meet, or ask the AI version of me first.' : 'Email me, or ask the AI version of me first.'}</p>
               <ul className="reach">
                 <li><a data-at="gmail" href={`mailto:${person.email}`}><i><GmailMark /></i><span><b>Email</b>{person.email}</span></a></li>
                 <li><a data-at="linkedin" href={person.linkedin}><i><LinkedInMark /></i><span><b>LinkedIn</b>{person.linkedin.replace(/.*linkedin\.com\//, '')}</span></a></li>
@@ -140,7 +140,8 @@ export default async function Portfolio() {
                 <li><a data-at="instagram" href={person.instagram} target="_blank" rel="noreferrer"><i><InstagramMark /></i><span><b>Instagram</b>{person.instagram.replace(/.*instagram\.com\/([^/]+).*/, '@$1')}</span></a></li>
               </ul>
               <div className="row">
-                <AskButton className="btn dark">Let's talk</AskButton>
+                {person.booking && <a className="btn dark" href={person.booking} target="_blank" rel="noreferrer">Book a meeting <CalendarIcon /></a>}
+                <AskButton className={person.booking ? 'btn' : 'btn dark'}>Let's talk</AskButton>
                 <ResumeButton />
               </div>
               </div>

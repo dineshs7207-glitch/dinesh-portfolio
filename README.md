@@ -11,6 +11,7 @@ The home page is his portfolio. His picture beside his name leads to a room (`/t
 - **Pages:** `/projects` and `/videos` are split into numbered pages (`Pager.tsx`), with more on each page as the list grows.
 - **Business card:** at the end of the home page. It can be dragged, thrown and turned over, and the code beside it opens his LinkedIn.
 - **Ways to reach him:** email, LinkedIn, X, GitHub, YouTube and Instagram. The addresses are in `packages/profile/src/facts.ts`, and can be changed in the admin.
+- **Booking a meeting:** put the address of a booking page, such as a Google Calendar appointment schedule, under Portfolio, Intro, Booking link in the admin. A "Book a meeting" button then appears in the contact section. Without an address there is no button.
 - **Hologram:** his photo in points of light, with a clear band across his eyes and his projects drifting past (`Hologram.tsx`, picture `public/channel/me.webp`). It follows the banners, the mouse, a finger and the scrolling.
 - **From page to page:** a dial counts to 100 and the visitor flies through it (`apps/web/lib/travel.ts`). It takes about a second, waits for a slow page, and is left out for people who asked their device for less motion.
 - **Ads and screenshots:** every project has a row of screenshots like an app store, with its ad playing first if it has one. Files are in `apps/web/public/ads` and `apps/web/public/shots`. With the site running, `node scripts/shots.mjs` in `apps/web` takes the screenshots again.
