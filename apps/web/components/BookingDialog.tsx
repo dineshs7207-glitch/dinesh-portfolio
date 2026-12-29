@@ -16,7 +16,7 @@ export function BookingDialog({ open, from, onClose }: { open: boolean; from?: P
       </header>
       <div className="booking-page">
         <p>Opening the calendar. If nothing shows, use the arrow above to open it in a new tab.</p>
-        <iframe src={bookingFrame(person.booking)} title="Pick a time to meet" />
+        <iframe src={bookingFrame(person.booking)} title="Pick a time to meet" onLoad={({ currentTarget }) => (currentTarget.style.background = '#fff')} />
       </div>
     </Layer>
   );
