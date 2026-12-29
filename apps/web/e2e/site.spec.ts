@@ -561,13 +561,13 @@ test('the projects turn like cards, by arrow, dot, key and drag', async ({ page,
     return Math.abs(box.left + box.width / 2 - document.documentElement.clientWidth / 2);
   })).toBeLessThan(3);
   await expect(card(page)).toContainText('café');
-  await page.getByLabel('Next card').click();
+  await page.locator('#work').getByLabel('Next card').click();
   await expect(card(page)).toContainText('AI workflow');
   await centred();
   await page.getByLabel(/^Card 4 of 4/).click();
   await expect(card(page)).toContainText('There is more');
   await centred();
-  await expect(page.getByLabel('Next card')).toBeDisabled();
+  await expect(page.locator('#work').getByLabel('Next card')).toBeDisabled();
   await page.keyboard.press('ArrowLeft');
   await expect(card(page)).toContainText('Trade validation');
   await centred();

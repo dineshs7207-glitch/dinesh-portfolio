@@ -50,6 +50,30 @@ const push = async (page, name) => {
 };
 const target = (page, name) => page.locator(`[data-tour="${name}"]`).first();
 
+/** A sample website: its opening, a moment of the scene that is tied to the scrolling (0 to 1), and one more part. */
+async function sample(id, moment, part) {
+  const to = async (page, where) => {
+    await page.evaluate((at) => {
+      const element = document.querySelector(typeof at === 'string' ? at : '#stage');
+      scrollTo({ top: element.getBoundingClientRect().top + scrollY + (typeof at === 'string' ? -90 : at * (element.offsetHeight - innerHeight)), behavior: 'instant' });
+    }, where);
+    await wait(3000);
+  };
+  for (const phone of [false, true]) {
+    const page = await open(`${SAMPLES}/${id}/`, phone);
+    await wait(5000); // for its opening
+    await save(page, `${id}-${phone ? 4 : 1}`, phone);
+    if (!phone) {
+      await sharp(`${OUT}${id}-1.webp`).toFile(fileURLToPath(new URL(`../public/projects/${id}.webp`, import.meta.url)));
+      await to(page, moment);
+      await save(page, `${id}-2`);
+    }
+    await to(page, part);
+    await save(page, `${id}-${phone ? 5 : 3}`, phone);
+    await page.close();
+  }
+}
+
 const jobs = {
   async 'betwen-us'() {
     let page = await open(CAFE);
@@ -71,26 +95,8 @@ const jobs = {
     await save(page, 'betwen-us-5', true);
     await page.close();
   },
-  async dentist() {
-    const to = async (page, where) => {
-      await page.evaluate((at) => {
-        const part = document.querySelector(typeof at === 'string' ? at : '#stage');
-        scrollTo({ top: part.getBoundingClientRect().top + scrollY + (typeof at === 'string' ? -90 : at * (part.offsetHeight - innerHeight)), behavior: 'instant' });
-      }, where);
-      await wait(3000);
-    };
-    for (const phone of [false, true]) {
-      const page = await open(`${SAMPLES}/dentist/`, phone);
-      await wait(5000); // the teeth come up one by one
-      await save(page, `dentist-${phone ? 4 : 1}`, phone);
-      if (!phone) await sharp(`${OUT}dentist-1.webp`).toFile(fileURLToPath(new URL('../public/projects/dentist.webp', import.meta.url)));
-      if (!phone) await to(page, 0.55);
-      if (!phone) await save(page, 'dentist-2');
-      await to(page, '#prices');
-      await save(page, `dentist-${phone ? 5 : 3}`, phone);
-      await page.close();
-    }
-  },
+  dentist: () => sample('dentist', 0.55, '#prices'),
+  'law-firm': () => sample('law-firm', 0.7, '#fees'),
   vialto: () => model('vialto', 'Mobility cases', [
     async (page) => push(page, 'case-0'),
     async (page) => { await push(page, 'run'); await wait(500); },

@@ -599,5 +599,6 @@ svg.tube-mark{width:28px;height:20px;stroke:none}.tube-mark path{fill:var(--tube
 
 /* sample websites, by type of business: cards like the projects */
 #site #websites>h2{margin-bottom:12px}.lead{font-size:19px;color:var(--mute);max-width:60ch;margin-bottom:22px}
+#websites .peek{aspect-ratio:16/10;min-height:0;align-self:center}
 .deck>ul:has(>li:only-child){padding-bottom:40px;cursor:auto}
 @media(max-width:1080px) and (min-width:861px){.nav a:not(.me){padding:0 9px}}

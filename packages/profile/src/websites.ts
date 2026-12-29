@@ -40,4 +40,38 @@ export const websites: Project[] = [
     ],
     try: { kind: 'site', url: 'https://samples.dineshrevanths.tech/dentist/', image: '/projects/dentist.webp' },
   },
+  {
+    id: 'law-firm',
+    own: true,
+    company: 'Pennyweight Law, a sample website for a law firm',
+    title: 'A law firm website where your case tips the scales',
+    summary: 'Brass 3D scales tip toward the client as loose papers become one clear case file. Fees and a free call are easy to find.',
+    stats: [['3D', 'scales that weigh your case'], ['5 areas', 'of law, each with its price']],
+    flow: [
+      ['Papers become a case file as you scroll', 'Three.js'],
+      ['Weigh up your own case', 'JavaScript'],
+      ['See fees, lawyers and answers', 'HTML, CSS'],
+      ['Book a free call', 'JavaScript'],
+    ],
+    question: 'I want a website like Pennyweight Law.',
+    about: [
+      'Pennyweight Law is a made-up firm. This is a sample, to show what a website for a law firm can look like.',
+      'It is plain-spoken instead of stiff: bottle green, brass and the pink tape that ties up legal papers. The name, colors, words and pictures all change to fit your business.',
+    ],
+    did: [
+      'Modelled brass 3D scales that tip while the visitor scrolls.',
+      'Built a part where visitors tap what they already have, and see how ready their case is.',
+      'Put fees, lawyers, questions and booking a call on one page.',
+      'Made it fit phones, tablets and computers.',
+    ],
+    stack: ['HTML', 'CSS', 'JavaScript', 'Three.js'],
+    shots: [
+      { src: '/shots/law-firm-1.webp', title: 'The first look', text: 'The other side weighs more, for now.' },
+      { src: '/shots/law-firm-2.webp', title: 'The case tips the scales', text: 'Loose papers become one clear file.' },
+      { src: '/shots/law-firm-3.webp', title: 'Fees up front', text: 'A price for every kind of case.' },
+      { src: '/shots/law-firm-4.webp', title: 'Made for the phone too', text: 'The same 3D scales, one thumb.', phone: true },
+      { src: '/shots/law-firm-5.webp', title: 'Fees in your hand', text: 'Easy to read on a small screen.', phone: true },
+    ],
+    try: { kind: 'site', url: 'https://samples.dineshrevanths.tech/law-firm/', image: '/projects/law-firm.webp' },
+  },
 ];
