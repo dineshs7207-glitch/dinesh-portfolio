@@ -4,7 +4,7 @@ import { projectMeant, projectNamed } from './names';
 
 /** Instructions that he carries out himself, by voice or typed. */
 export type Command =
-  | { do: 'back' | 'next' | 'previous' | 'home' | 'top' | 'bottom' | 'talk' | 'resume' | 'continue' | 'stop' | 'projects-all' | 'shots' | 'ad' | 'videos' | 'play-video' | 'channel' }
+  | { do: 'back' | 'next' | 'previous' | 'home' | 'top' | 'bottom' | 'talk' | 'resume' | 'continue' | 'stop' | 'projects-all' | 'shots' | 'ad' | 'videos' | 'play-video' | 'channel' | 'city' }
   | { do: 'call' | 'hang-up' | 'mute' | 'unmute' | 'hold' | 'bigger' | 'smaller' | 'clear' | 'robot' | 'robot-stop' }
   /** To what he has just been talking about. */
   | { do: 'there' }
@@ -26,6 +26,7 @@ export type Command =
 type Name = Exclude<Command['do'], 'volume' | 'press' | 'amount' | 'scroll' | 'open' | 'section'>;
 
 const commands: [RegExp, Name][] = [
+  [/^((open|show|see|view|visit|go to|take me to|bring me to|let me see|fly to|back to)( me)? )?(the |your |a )?(whole )?(3d )?(city|town|map|city map|map view|city view|portfolio city)( view| page)?$/, 'city'],
   [/^((open|visit|go to|take me to|bring me to|show|see|view)( me)? )?(the |your |his )?(you ?tube )?channel( on you ?tube)?$|^subscribe( (to )?(you|(the |your |his )?(you ?tube )?channel))?$|^(open|go to|take me to) you ?tube$/, 'channel'],
   [/^((open|show|see|view|watch|browse|go to|take me to|bring me to|move to|visit)( me)? )?(all )?(of )?(the |your |his |my )?((you ?tube )?(videos|shorts)|you ?tube)( (page|section|tab|window))?$/, 'videos'],
   [/^(play|start|watch|put on|open|show|see)( me)? (the |your |a |an |one of your |any )?((latest|newest|last|first|new|recent|most recent) (you ?tube )?(videos?|shorts?)|(you ?tube|short) videos?|shorts?)$|^(play|start|watch|put on)( me)? (a |any |some |one of your |your )(you ?tube )?videos?$/, 'play-video'],

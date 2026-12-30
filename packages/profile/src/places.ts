@@ -97,14 +97,17 @@ export function placeFor(id?: AnswerId, question = ''): Place | undefined {
 
 /** A project opens over the page the visitor is on, if that page has projects. */
 export function addressOf({ project, section, detail, all, videos, video }: Place, path = '/') {
-  if (project) return `${path === ALL_PROJECTS ? path : '/'}?project=${project}`;
+  if (project) return `${path === ALL_PROJECTS || path === CITY ? path : '/'}?project=${project}`;
   if (all) return ALL_PROJECTS;
   if (video) return `${path === '/' ? path : VIDEOS}?video=${video}`;
   if (videos) return VIDEOS;
+  if (detail && path === CITY) return `${CITY}?see=${detail}`;
   return `/${detail ? `?see=${detail}` : ''}#${section}`;
 }
 export const ALL_PROJECTS = '/projects';
 export const VIDEOS = '/videos';
+/** The whole portfolio as a small city. */
+export const CITY = '/city';
 
 /** Everything that can be open on the visitor's screen. */
 export const viewable: string[] = [];

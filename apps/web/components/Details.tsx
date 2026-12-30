@@ -1,6 +1,6 @@
 'use client';
 import { certifications, education, jobs, projects, skills, type Certificate, type Job, type SkillArea } from '@portfolio/profile';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Badge } from './Badge';
 import { Graduation } from './Graduation';
@@ -40,6 +40,7 @@ function CertificateCard({ item }: { item: Certificate }) {
 
 /** One company: what it does, what he did there and what it was built with. */
 function Place({ job }: { job: Job }) {
+  const path = usePathname();
   return (
     <>
       <div className="place">
@@ -52,13 +53,14 @@ function Place({ job }: { job: Job }) {
       <ul className="did">{job.highlights.map((text) => <li key={text}>{text}</li>)}</ul>
       {job.stack.length > 0 && <h3>Worked with</h3>}
       <ul className="tags">{job.stack.map((name) => <li key={name}>{name}</li>)}</ul>
-      {projects.some(({ id }) => id === job.project) && <button type="button" className="btn dark" onClick={() => window.history.replaceState(null, '', `/?project=${job.project}`)}>See the project <OpenIcon /></button>}
+      {projects.some(({ id }) => id === job.project) && <button type="button" className="btn dark" onClick={() => window.history.replaceState(null, '', `${path}?project=${job.project}`)}>See the project <OpenIcon /></button>}
     </>
   );
 }
 
 /** One skill area, degree or certificate, grown out of its card. The arrows go to the next one of its kind. */
 export function Details() {
+  const path = usePathname();
   const id = useSearchParams().get('see');
   const groups = [jobs.map(({ logo }) => `at-${logo}`), ...[skills, education, certifications].map((group) => group.map((item) => item.id))];
   const group = groups.find((ids) => id && ids.includes(id));
@@ -67,10 +69,10 @@ export function Details() {
 
   const close = () => {
     if (origin.pushed) window.history.back();
-    else window.history.replaceState(null, '', '/');
+    else window.history.replaceState(null, '', path);
     origin.pushed = false;
   };
-  const step = (by: number) => group && window.history.replaceState(null, '', `/?see=${group[(group.indexOf(id!) + by + group.length) % group.length]}`);
+  const step = (by: number) => group && window.history.replaceState(null, '', `${path}?see=${group[(group.indexOf(id!) + by + group.length) % group.length]}`);
 
   const job = jobs.find(({ logo }) => shown === `at-${logo}`);
   const area = skills.find((item) => item.id === shown);

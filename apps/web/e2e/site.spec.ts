@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import script from '../../../packages/profile/src/answers.json';
-import { projects, websites } from '@portfolio/profile';
+import { person, projects, websites } from '@portfolio/profile';
 
 /** Stand-ins for the browser's speech features, which need a real microphone and speaker. `hear` is what the visitor says next, `interrupt` what they say over him. */
 async function fakeSpeech(page: Page) {
@@ -1331,6 +1331,98 @@ test('on a call he shows his videos, plays one without its sound, and finds the 
   await expect(page.locator('.watch')).toHaveCount(0);
   await say('open your youtube channel');
   await expect(page.locator('main .tube-btn:not(.red)')).toHaveAttribute('data-look-here', '', { timeout: 10_000 });
+  await say('go back to the portfolio');
+  await expect(page).toHaveURL(/:3000\/(#.*)?$/, { timeout: 15_000 });
+  await expect(call).toBeVisible();
+});
+
+test('the portfolio is also a city, where every building opens its own page', async ({ page, isMobile }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'See my portfolio as a city' }).click();
+  await expect(page).toHaveURL('/city');
+  const town = page.locator('.town');
+  await expect(town).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
+  const guide = page.getByRole('complementary', { name: 'Map of the city' });
+  const whole = async () => guide.getByRole('button', { name: isMobile ? /^All places/ : 'See the whole city' }).click();
+
+  await guide.getByRole('button', { name: /^Projects/ }).click();
+  await expect(guide.getByRole('heading', { name: 'Projects' })).toBeVisible();
+  await expect(guide.locator('.stops li:not(.all)')).toHaveCount(projects.length);
+  const { id, company } = projects[0];
+  await guide.getByRole('button', { name: new RegExp(`^${company.split(/[,(]/)[0].trim()}`) }).click();
+  await expect(page).toHaveURL(`/city?project=${id}`);
+  await page.getByLabel('Close project').click();
+  await expect(page).toHaveURL('/city#projects'); // back in the block it came from
+  await expect(town).toHaveAttribute('data-state', 'ready');
+
+  await whole();
+  await guide.getByRole('button', { name: /^Experience/ }).click();
+  await guide.getByRole('button', { name: /^Vialto Partners/ }).click();
+  await expect(page).toHaveURL('/city?see=at-vialto');
+  await expect(page.getByRole('dialog')).toContainText('Vialto Partners');
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL('/city#experience');
+
+  await whole();
+  await guide.getByRole('button', { name: /^Links and social/ }).click();
+  for (const [name, href] of [[/^LinkedIn/, person.linkedin], [/^GitHub/, person.github], [/^Instagram/, person.instagram], [/^YouTube/, person.youtube]] as const) {
+    await expect(guide.getByRole('link', { name })).toHaveAttribute('href', href);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('link', { name: 'Back to portfolio' }).click();
+  await expect(page).toHaveURL(/:3000\/$/);
+});
+
+test('tapping a building in the city goes into it', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // no flights, so nothing moves under the finger
+  await page.goto('/city#projects');
+  await expect(page.locator('.town')).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
+  const label = page.locator('.signs [data-pin="nexora"]');
+  await expect(label).toHaveAttribute('data-shown', 'true');
+  await expect(label).toBeVisible();
+  const box = (await label.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height + 45);
+  await expect(page).toHaveURL('/city?project=nexora');
+});
+
+test('without 3D the list of the city still leads everywhere', async ({ page }) => {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return /webgl/.test(kind) ? null : (get as (...all: unknown[]) => unknown).call(this, kind, ...rest);
+    } as typeof get;
+  });
+  await page.goto('/city');
+  await expect(page.locator('.town')).toHaveAttribute('data-state', 'none');
+  const guide = page.getByRole('complementary', { name: 'Map of the city' });
+  await guide.getByRole('button', { name: /^Skills/ }).click();
+  await guide.getByRole('button', { name: /^Frontend/ }).click();
+  await expect(page).toHaveURL('/city?see=frontend');
+  await expect(page.getByRole('dialog')).toContainText('Frontend');
+});
+
+test('on a call he shows the city, flies to a part of it and finds the way back', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'said the same way on both');
+  test.setTimeout(120_000);
+  await fakeSpeech(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Call me now' }).click();
+  const call = page.locator('#call');
+  const say = async (words: string) => {
+    await expect(async () => {
+      const jump = call.getByRole('button', { name: 'Jump in' });
+      if (await jump.isVisible()) await jump.click({ timeout: 1000 });
+      await expect(call.locator('.state')).toContainText('Listening', { timeout: 1000 });
+    }).toPass({ timeout: 20_000 });
+    await willHear(page, words);
+  };
+  await say('show me the city');
+  await expect(page).toHaveURL('/city', { timeout: 15_000 });
+  await expect(page.locator('.town')).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
+  await say('show me your experience');
+  await expect(page).toHaveURL('/city#experience', { timeout: 15_000 });
   await say('go back to the portfolio');
   await expect(page).toHaveURL(/:3000\/(#.*)?$/, { timeout: 15_000 });
   await expect(call).toBeVisible();

@@ -6,7 +6,7 @@ const WORDS = `scroll down project projects portfolio website screenshots screen
 certificates certification certifications explain question questions fitness workout exercise balam betterment vialto nexora healthcare cafe coffee between
 conserve government payments treasury trading investment medical insurance immigration workflow continue previous another
 navigate bottom faster slower everything entire through section github angular react typescript javascript kubernetes docker
-postgres redis kafka azure mongodb microservices architecture database youtube video videos shorts channel subscribe`.split(/\s+/);
+postgres redis kafka azure mongodb microservices architecture database youtube video videos shorts channel subscribe city town map`.split(/\s+/);
 
 /** What it is often heard as, when that is more than one word or another real word. */
 const HEARD: [RegExp, string][] = [

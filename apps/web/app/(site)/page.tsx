@@ -1,10 +1,10 @@
-import { AskButton, BookButton, CallButton, ResumeButton } from '@/components/actions';
+import { AskButton, BookButton, CallButton, GoLink, ResumeButton } from '@/components/actions';
 import { Badge } from '@/components/Badge';
 import { Billboard } from '@/components/Billboard';
 import { BusinessCard } from '@/components/BusinessCard';
 import { Buddy } from '@/components/Buddy';
 import { Details } from '@/components/Details';
-import { GitHubMark, InstagramMark, GmailMark, LINKEDIN, LinkedInMark, PlusIcon, XMark, YouTubeMark } from '@/components/icons';
+import { GitHubMark, InstagramMark, GmailMark, LINKEDIN, LinkedInMark, MapIcon, PlusIcon, XMark, YouTubeMark } from '@/components/icons';
 import { Hologram } from '@/components/Hologram';
 import { Logo } from '@/components/Logo';
 import { LoopReturn } from '@/components/LoopReturn';
@@ -34,6 +34,7 @@ export default async function Portfolio() {
       <div className="wrap">
         <nav className="nav glass" aria-label="Sections">
           <MeLink hint />
+          <GoLink className="to-city" href="/city" label="See my portfolio as a city"><MapIcon /><span>City</span></GoLink>
           <a href="#work">Work</a>
           {websites.length > 0 && <a href="#websites">Websites</a>}
           <a href="#videos">Videos</a>

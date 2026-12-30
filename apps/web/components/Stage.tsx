@@ -1,5 +1,5 @@
 'use client';
-import { addressOf, ALL_PROJECTS, answerIdOf, askedBack, feelingOf, inviteFor, moodOf, orderIn, placeFor, projects, sayAgain, sectionAsked, stepsIn, VIDEOS, videos, walkFor, walks, wantsToGo, wishIn, type Place } from '@portfolio/profile';
+import { addressOf, ALL_PROJECTS, CITY, answerIdOf, askedBack, feelingOf, inviteFor, moodOf, orderIn, placeFor, projects, sayAgain, sectionAsked, stepsIn, VIDEOS, videos, walkFor, walks, wantsToGo, wishIn, type Place } from '@portfolio/profile';
 import { face } from '@/lib/face';
 import { player } from '@/lib/player';
 import { cardInFront, lately, pointedAt } from '@/lib/at-hand';
@@ -83,7 +83,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
   }, [path]);
 
   useEffect(() => {
-    for (const page of ['/', '/talk', ALL_PROJECTS, VIDEOS]) router.prefetch(page); // so that there is nothing to wait for
+    for (const page of ['/', '/talk', ALL_PROJECTS, VIDEOS, CITY]) router.prefetch(page); // so that there is nothing to wait for
   }, [router]);
   const go = useCallback(
     async (href: string) => {
@@ -100,7 +100,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
         arrived.current = null;
         setHeading(null);
       };
-      await (/project=|website=|video=/.test(href) ? conjure(change) : travel(href.startsWith('/talk') ? "Let's talk" : href.startsWith(ALL_PROJECTS) ? 'Projects' : href.startsWith(VIDEOS) ? 'Videos' : 'Portfolio', change));
+      await (/project=|website=|video=/.test(href) ? conjure(change) : travel(href.startsWith('/talk') ? "Let's talk" : href.startsWith(ALL_PROJECTS) ? 'Projects' : href.startsWith(VIDEOS) ? 'Videos' : href.startsWith(CITY) ? 'City' : 'Portfolio', change));
     },
     [router],
   );
@@ -124,6 +124,11 @@ export function StageProvider({ children }: { children: ReactNode }) {
       const where = window.location.pathname + window.location.search;
       const query = new URLSearchParams(window.location.search);
       if (place.project) lately.opening = place.project;
+      // In the city every part has a block of its own, so he flies there instead of leaving.
+      if (here.current === CITY && place.section && !place.detail) {
+        if (window.location.search) window.history.replaceState(null, '', CITY);
+        return void window.dispatchEvent(new CustomEvent('town', { detail: place.section === 'work' ? 'projects' : place.section }));
+      }
       if (address.split(/[?#]/)[0] !== here.current) {
         await go(address);
         if (place.tour) startTour(place.project!);
@@ -352,6 +357,11 @@ export function StageProvider({ children }: { children: ReactNode }) {
           if (path === VIDEOS) window.history.replaceState(null, '', path);
           else show({ label: '', videos: true });
           return live ? 'show me your videos' : true;
+        case 'city':
+          toldTo('did-city');
+          if (path === CITY) window.dispatchEvent(new CustomEvent('town', { detail: null }));
+          else void go(CITY);
+          break;
         case 'channel':
           // A voice may not open a new tab, so he shows the button that does.
           toldTo('did-channel');
@@ -441,7 +451,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
           else if (query.size) window.history.replaceState(null, '', path);
           else if (path === ALL_PROJECTS) void go('/#work');
           else if (path === VIDEOS) void go('/#videos');
-          else if (path === '/talk') void go('/');
+          else if (path === '/talk' || path === CITY) void go('/');
           else return false;
           toldTo('did-back');
           break;

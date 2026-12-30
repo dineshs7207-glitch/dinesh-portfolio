@@ -27,7 +27,7 @@ export function MeLink({ hint = false }: { hint?: boolean }) {
     <span className="me-link" data-telling={telling}>
       <GoLink className="me" href="/talk" label={`Talk to ${person.name}`}>
         <span className="face"><Image src="/face.jpg" alt="" width={40} height={40} /></span>
-        {person.name}
+        <span className="name">{person.name.split(' ')[0]}<span> {person.name.split(' ').slice(1).join(' ')}</span></span>
       </GoLink>
       {telling && <span className="hello" role="status">Tap my picture and talk to me</span>}
     </span>
