@@ -88,6 +88,8 @@ input[hidden]{display:none}
 /* The meeting has her buttons and her words itself, unless a browser lies over it. */
 .shell:has(.meeting):not(:has(.window)) .ziva{visibility:hidden}
 .orb-tools{position:absolute;bottom:0;display:grid;gap:4px}[data-below=true]>.orb-tools{bottom:auto;top:0}[data-side=left]>.orb-tools{right:calc(100% + 4px)}[data-side=right]>.orb-tools{left:calc(100% + 4px)}.orb-tools button{width:44px;min-height:44px;padding:0;border-radius:50%}
+/* Booking on the site */
+.meet>*{width:100%}.meet .check{width:auto}.meet .row{gap:6px 18px}.meet .four{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
 /* Out of the way of the bar with "Put it live" */
 .shell:has(.savebar[data-on=true]) .ziva:not([data-guiding=true]){translate:0 -86px}
 .room{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:stretch}
