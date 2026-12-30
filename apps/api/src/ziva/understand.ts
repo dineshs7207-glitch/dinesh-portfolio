@@ -1,10 +1,10 @@
 export const languages = ['en', 'te', 'hi', 'es'] as const;
 export type Language = (typeof languages)[number];
-export const pages = ['overview', 'portfolio', 'visitors', 'security', 'office', 'vault', 'computers', 'ziva', 'site'] as const;
+export const pages = ['city', 'overview', 'portfolio', 'visitors', 'security', 'office', 'vault', 'computers', 'ziva', 'site'] as const;
 export type Page = (typeof pages)[number];
 
 export type Order =
-  | { do: 'open'; page: Page }
+  | { do: 'open'; page: Page; place?: string }
   | { do: 'visits' }
   | { do: 'explain' }
   | { do: 'joke' }
@@ -26,13 +26,25 @@ const rooms: [Page, string][] = [
   ['visitors', 'visitors?|visits|visitor page|traffic|globe|visitantes|visitas|విజిటర్స్|సందర్శకులు|विज़िटर|विजिटर|विज़िटर्स|विजिटर्स|मेहमान'],
   ['security', 'security|passcode|passkeys?|seguridad|సెక్యూరిటీ|सिक्योरिटी|सुरक्षा'],
   ['portfolio', 'portfolio|editor|my projects|my experience|portafolio|పోర్ట్‌ఫోలియో|పోర్ట్ఫోలియో|पोर्टफोलियो'],
-  ['overview', 'overview|home|home page|dashboard|start page|inicio|హోమ్|होम|डैशबोर्ड'],
+  ['overview', 'overview|home page|dashboard|start page|today|inicio|హోమ్|होम|डैशबोर्ड'],
   ['site', 'my site|my website|the website|live site|mi sitio|mi página|నా సైట్|మై సైట్|मेरी साइट|मेरी वेबसाइट'],
   ['vault', 'vault|passwords?|contraseñas?|bóveda|పాస్‌వర్డ్|పాస్వర్డ్|వాల్ట్|पासवर्ड|वॉल्ट|तिजोरी'],
   ['office', 'office|the bots|bots|oficina|los bots|ఆఫీస్|ఆఫీసు|ऑफिस|ऑफ़िस|दफ़्तर'],
   ['computers', 'computers?( page)?|my laptop|laptop|the laptop|ordenador|port[aá]til|computadora|కంప్యూటర్|ల్యాప్‌టాప్|ల్యాప్టాప్|कंप्यूटर|लैपटॉप'],
+  ['city', '(the |my |our )?(whole )?city|la ciudad|నగరం|సిటీ|शहर|सिटी'],
   ['ziva', 'your room|your page|your place|tu cuarto|tu página'],
 ];
+/** Where one can go in the city, and what one can do there. */
+const spots: [string, string][] = [
+  ['planet', '(the |our |my )?(whole )?(planet|world)|el planeta|el mundo|ప్రపంచం|दुनिया|ग्रह'], ['helicopter', 'helicopter|chopper|helic[oó]ptero|హెలికాప్టర్|हेलीकॉप्टर|हेलिकॉप्टर'], ['airport', 'airport|hangar|my planes|aeropuerto|ఎయిర్‌పోర్ట్|విమానాశ్రయం|एयरपोर्ट|हवाई अड्डा'], ['plane', '(a |the |my )?(plane|jet|private jet|airplane)|avi[oó]n|విమానం|जहाज़|हवाई जहाज़|विमान'],
+  ['garage', '(my |the )?garage|garaje|గ్యారేజ్|गैराज'], ['drive', '(a |the |my |for a )?(car|drive|sports car|suv|motorbike|bike)|coche|carro|కారు|गाड़ी|कार'], ['walk', '(for )?a walk|the street|street view|pasear|paseo|వాకింగ్|सैर|टहलने'], ['home', '(my )?(home|mansion|house)|casa|mansi[oó]n|నా ఇల్లు|ఇంటికి|मेरा घर|घर'],
+  ['hq', '(the |my )?headquarters?|oficina central'], ['tokyo', 'tokyo|tokio|టోక్యో|टोक्यो'], ['hyderabad', 'hyderabad|charminar|హైదరాబాద్|చార్మినార్|हैदराबाद|चारमीनार'], ['india', 'india|taj mahal|ఇండియా|భారత్|इंडिया|भारत|ताज महल'], ['london', 'london|londres|లండన్|लंदन'], ['dubai', 'dubai|dub[aá]i|దుబాయ్|दुबई'],
+  ['newyork', 'new york|nueva york|న్యూయార్క్|न्यूयॉर्क|न्यू यॉर्क'], ['singapore', 'singapore|singapur|సింగపూర్|सिंगापुर'], ['hongkong', 'hong kong|హాంకాంగ్|हांगकांग'], ['shanghai', 'shanghai|sh[aá]ngh[aá]i|షాంఘై|शंघाई'], ['seoul', 'seoul|se[uú]l|సియోల్|सियोल'], ['sanfrancisco', 'san francisco|golden gate|శాన్ ఫ్రాన్సిస్కో|सैन फ्रांसिस्को'],
+  ['amsterdam', 'amsterdam|ఆమ్‌స్టర్‌డామ్|एम्स्टर्डम'], ['toronto', 'toronto|టొరంటో|टोरंटो'], ['sydney', 'sydney|s[ií]dney|సిడ్నీ|सिडनी'], ['berlin', 'berlin|berl[ií]n|బెర్లిన్|बर्लिन'], ['shenzhen', 'shenzhen|షెన్‌జెన్|शेनझेन'], ['barcelona', 'barcelona|బార్సిలోనా|बार्सिलोना'], ['wonders', '(the )?(world )?wonders( of the world)?|las maravillas|ప్రపంచ వింతలు|दुनिया के अजूबे|अजूबे'],
+  ['dam', 'the dam|the lake|the hills|the mountains|la presa'], ['red-desert-canyon-with-river', 'grand canyon|gran ca[nñ][oó]n'], ['red-desert-mesa', 'monument valley|arizona'], ['desert-sand-dunes-landscape', 'death valley|valle de la muerte'],
+];
+/** These also go by a word of moving: "fly the helicopter", "take a walk". */
+const MOVE = 'fly|drive|take|ride|walk|go for|get in|vuela|volar|conduce|conducir|vamos a|velli|chalo|le chalo|ले चलो|चलो|उड़ाओ|चलाओ|తీసుకెళ్ళు|వెళ్దాం|నడుపు';
 const OPEN = 'open|show|show me|go|go to|take me|take me to|bring me|bring up|navigate|switch to|abre|abrir|abreme|ábreme|muestra|muéstrame|muestrame|llévame|llevame|ve a|open chey|open cheyyi|chupinchu|choopinchu|తెరువు|తెరవు|ఓపెన్|చూపించు|kholo|khol do|dikhao|dikha do|खोलो|खोल|दिखाओ|दिखा';
 const NOT = "don't|dont|do not|never|no|not|why|how|mat|vaddu|వద్దు|मत|nahi|नहीं";
 
@@ -80,6 +92,10 @@ export function understand(said: string): Order | undefined {
   const tongue = tongues.find(([, words]) => has(text, words))?.[0];
   if (tongue && (has(text, 'speak|talk|switch|change|reply|answer|habla|háblame|hablame|responde|matladu|maatlaadu|మాట్లాడు|bolo|baat karo|बोलो|बात करो|बात') || text.split(' ').length <= 2)) return { do: 'speak', language: tongue };
 
+  // A whole order about the city, and nothing else in it: "open Tokyo weather" is for the browser.
+  const way = text.replace(/^(?:(?:please|can you|could you|let's|lets|let us|i want to|i wanna|ziva) )+/u, '');
+  const spot = spots.find(([, words]) => new RegExp(`^(?:(?:${OPEN}|${MOVE})(?: to| on| for| a)?(?: the| my| a| el| la)? )(?:${words})(?: please| now| ziva| view| city)*$|^(?:${words})(?: ko| కి| కు| को)? (?:${OPEN}|${MOVE})$`, 'u').test(way))?.[0];
+  if (spot) return { do: 'open', page: 'city', place: spot };
   const room = rooms.find(([, words]) => has(text, words))?.[0];
   if (room && (has(text, OPEN) || text.split(' ').length === 1)) return { do: 'open', page: room };
 }

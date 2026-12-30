@@ -4,6 +4,7 @@ import { ask, plural, problem, when } from '@/lib/admin';
 import { Office as Building, people, rooms, type BotState, type Note } from '@/lib/office/scene';
 import type { Weather } from '@/lib/office/sky';
 import { BLOCKED, createRecognition, NO_SPEECH, settled, transcript, type Recognition } from '@/lib/recognition';
+import { spot, WEATHER } from '@/lib/spot';
 import { nameOf, ziva } from '@/lib/ziva';
 import { Dress, loadWear } from './Dress';
 import { Team } from './Team';
@@ -17,13 +18,6 @@ const zone = () => `zone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOpti
 const NAMES: Record<string, string> = Object.fromEntries(people.map(({ name }) => [name.toLowerCase(), name]));
 const RESULT: Record<string, string> = { yes: 'Done', no: 'You said no', failed: 'It did not work' };
 const FRESH = 30_000;
-const WEATHER = 15 * 60_000;
-
-/** Where this device is, if its owner lets the browser tell. It goes to our own server, and is not kept. */
-const spot = () => new Promise<string>((resolve) => {
-  if (!navigator.geolocation) return resolve('');
-  navigator.geolocation.getCurrentPosition(({ coords }) => resolve(`?lat=${coords.latitude.toFixed(1)}&lon=${coords.longitude.toFixed(1)}`), () => resolve(''), { timeout: 20_000, maximumAge: WEATHER });
-});
 
 export function Office() {
   const now = useZiva();

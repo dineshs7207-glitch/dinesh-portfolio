@@ -4,9 +4,9 @@ import { ask, problem } from './admin';
 import { BLOCKED, closeMic, createRecognition, hearingWent, NO_SPEECH, openMic, prepareToListen, settled, startHearing, transcript, type Recognition } from './recognition';
 
 export type Language = 'en' | 'te' | 'hi' | 'es';
-export type Page = 'overview' | 'portfolio' | 'visitors' | 'security' | 'office' | 'vault' | 'computers' | 'ziva' | 'site';
+export type Page = 'city' | 'overview' | 'portfolio' | 'visitors' | 'security' | 'office' | 'vault' | 'computers' | 'ziva' | 'site';
 export const languages: [Language, string, string][] = [['en', 'English', 'en'], ['te', 'తెలుగు', 'te-IN'], ['hi', 'हिन्दी', 'hi-IN'], ['es', 'Español', 'es']];
-export const addresses: Record<Page, string> = { overview: '/admin', portfolio: '/admin/portfolio', visitors: '/admin/visitors', security: '/admin/security', office: '/admin/office', vault: '/admin/vault', computers: '/admin/computers', ziva: '/admin/ziva', site: '/' };
+export const addresses: Record<Page, string> = { city: '/admin', overview: '/admin/today', portfolio: '/admin/portfolio', visitors: '/admin/visitors', security: '/admin/security', office: '/admin/office', vault: '/admin/vault', computers: '/admin/computers', ziva: '/admin/ziva', site: '/' };
 /** What she turns into while she shows a page. */
 const shapes: Partial<Record<Page, Shape>> = { portfolio: '</>', visitors: 'globe', security: 'padlock', vault: 'padlock', overview: 'Hi' };
 
@@ -23,7 +23,7 @@ export interface Job { id: string; bot: Bot; task: string; state: 'waiting' | 'r
 interface Work { running: boolean; ready: boolean; jobs: Job[] }
 export interface Note { id: string; note: string }
 interface Self { name: string; language: Language; awakeBefore: boolean; voice: boolean; messages: Line[]; notes: Note[] }
-type Step = { mood?: Mood; say?: string; language?: Language; open?: Page; marks?: Mark[]; browse?: Who | null; show?: Shape; by?: Bot; to?: Bot | null; meeting?: boolean; working?: true; sleep?: true; failed?: true };
+type Step = { mood?: Mood; say?: string; language?: Language; open?: Page; place?: string; marks?: Mark[]; browse?: Who | null; show?: Shape; by?: Bot; to?: Bot | null; meeting?: boolean; working?: true; sleep?: true; failed?: true };
 type Doing = 'asleep' | 'quiet' | 'listening' | 'thinking' | 'talking';
 
 export interface Ziva {
@@ -47,6 +47,8 @@ export interface Ziva {
   /** She may be called by name. `near`: the microphone is open for that right now. */
   byName: boolean; near: boolean;
   jobs: Job[];
+  /** Where in the city she takes the owner. */
+  going?: { place?: string; at: number };
 }
 
 /** After this many silences in a row she stops listening, so that a forgotten page doesn't keep the microphone. */
@@ -355,7 +357,7 @@ class Assistant {
         if (!mine()) return;
         if (step.failed) throw new Error('Something went wrong. Please say it again.');
         if (step.sleep) sleep = true;
-        if (step.open) this.open(step.open);
+        if (step.open) this.open(step.open, step.place);
         if (step.browse !== undefined) this.browse(step.browse ?? undefined);
         if (step.show) this.set({ shape: step.show });
         if (step.marks) this.set({ marks: step.marks });
@@ -397,14 +399,15 @@ class Assistant {
     if (this.spoken) void this.listen();
   }
 
-  private open(page: Page) {
+  private open(page: Page, place?: string) {
     if (page === 'site') {
       // Without a tap a browser may refuse a new window, so then it becomes a button.
       if (!window.open('/', '_blank', 'noopener')) this.set({ link: '/' });
       return;
     }
     // In the middle she would stand in front of the laptop's screen, or of her own team.
-    this.set({ guiding: this.now.meeting === undefined && page !== 'ziva' && page !== 'computers', shape: shapes[page] });
+    this.set({ guiding: this.now.meeting === undefined && page !== 'city' && page !== 'ziva' && page !== 'computers', shape: shapes[page] });
+    if (page === 'city') this.set({ going: { place, at: Date.now() } });
     this.go(page);
   }
 

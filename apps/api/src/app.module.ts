@@ -12,6 +12,8 @@ import { BookingService } from './booking/booking.service';
 import { BrowserService } from './computers/browser.service';
 import { ComputersController, LaptopController } from './computers/computers.controller';
 import { LaptopService } from './computers/laptop.service';
+import { CityController } from './city/city.controller';
+import { CityService } from './city/city.service';
 import { AppConfig } from './config';
 import { ContentController } from './content/content.controller';
 import { ContentService } from './content/content.service';
@@ -34,7 +36,7 @@ import { ZivaController } from './ziva/ziva.controller';
 import { ZivaService } from './ziva/ziva.service';
 
 @Module({
-  controllers: [InterviewsController, HealthController, ContentController, VisitsController, SignInController, AdminController, ZivaController, OfficeController, VaultController, ComputersController, LaptopController, BookingController, BookingSettingsController],
+  controllers: [InterviewsController, HealthController, ContentController, VisitsController, SignInController, AdminController, ZivaController, OfficeController, VaultController, ComputersController, LaptopController, BookingController, BookingSettingsController, CityController],
   providers: [
     AppConfig,
     DatabaseService,
@@ -55,6 +57,7 @@ import { ZivaService } from './ziva/ziva.service';
     TeamService,
     WeatherService,
     BookingService,
+    CityService,
     HearingService,
     AzureOpenAiProvider,
     OllamaProvider,

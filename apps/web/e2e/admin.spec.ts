@@ -25,7 +25,9 @@ const save = async () => {
 };
 
 test.beforeAll(async ({ browser }) => {
-  owner = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  // The 3D city only runs in its own test: without a graphics card it would slow the others down.
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState: { cookies: [], origins: [{ origin: 'http://localhost:3000', localStorage: [{ name: 'city-rests', value: 'yes' }] }] } });
+  owner = await context.newPage();
   owner.on('pageerror', (error) => faults.push(error.message));
   owner.on('console', (message) => message.type() === 'error' && !/Failed to load resource/.test(message.text()) && faults.push(message.text()));
 });
@@ -250,7 +252,7 @@ test('visitors are counted with what they opened, and the owner is not', async (
 const crowded = () => {
   const faults: string[] = [];
   if (document.documentElement.scrollWidth > innerWidth) faults.push(`page is ${document.documentElement.scrollWidth} wide`);
-  const seen = [...document.querySelectorAll<HTMLElement>('main :is(button,a.btn,input,textarea,select,h1,h2,p,b)')].filter((item) => item.checkVisibility() && !item.closest('.savebar,.pick-list') && getComputedStyle(item).opacity !== '0');
+  const seen = [...document.querySelectorAll<HTMLElement>('main :is(button,a.btn,input,textarea,select,h1,h2,p,b)')].filter((item) => item.checkVisibility() && !item.closest('.savebar,.pick-list,.signs') && getComputedStyle(item).opacity !== '0');
   const boxes = seen.map((item) => ({ item, box: item.getBoundingClientRect() })).filter(({ box }) => box.width > 1 && box.height > 1);
   for (const [i, { item, box }] of boxes.entries()) {
     const name = `${item.tagName} "${item.textContent?.slice(0, 30)}"`;
@@ -267,7 +269,7 @@ const crowded = () => {
 for (const width of [360, 390, 768, 1440]) {
   test(`nothing overlaps or sticks out at ${width} wide`, async () => {
     await owner.setViewportSize({ width, height: width < 700 ? 844 : 900 });
-    for (const path of ['/admin', '/admin/portfolio', '/admin/visitors', '/admin/office', '/admin/vault', '/admin/computers', '/admin/security']) {
+    for (const path of ['/admin', '/admin/today', '/admin/portfolio', '/admin/visitors', '/admin/office', '/admin/vault', '/admin/computers', '/admin/security']) {
       await owner.goto(path);
       await expect(owner.getByRole('heading', { level: 1 })).toBeVisible();
       await owner.waitForLoadState('networkidle');
@@ -277,6 +279,51 @@ for (const width of [360, 390, 768, 1440]) {
     }
   });
 }
+
+test('the city: it wakes, flies, goes inside, opens an office and shows an ad', async () => {
+  test.setTimeout(150_000);
+  await owner.setViewportSize({ width: 800, height: 600 });
+  await owner.goto('/admin');
+  await owner.getByRole('button', { name: 'Wake the city' }).click();
+  await expect(owner.locator('.metro[data-ready=true]')).toBeVisible({ timeout: 60_000 });
+  const tools = (name: string) => owner.getByRole('button', { name, exact: true }).click();
+  await tools('Places');
+  await owner.getByLabel('Find a place').fill('tokyo');
+  await owner.locator('.sheet .choices button').first().click();
+  await expect(owner.locator('.place h2')).toHaveText('Tokyo');
+  await tools('Places');
+  await owner.getByLabel('Find a place').fill('headq');
+  await owner.locator('.sheet .choices button').first().click();
+  await owner.getByRole('button', { name: 'Go inside' }).click();
+  await expect(owner.locator('.metro[data-mode=inside]')).toBeVisible({ timeout: 40_000 });
+  await owner.getByRole('button', { name: 'Go outside' }).click();
+  await expect(owner.locator('.metro[data-mode=inside]')).toHaveCount(0);
+  await tools('Garage');
+  await owner.locator('.sheet .choices button').first().click();
+  await expect(owner.getByRole('button', { name: 'Get out' })).toBeVisible();
+  await tools('Back above');
+
+  await tools('Offices');
+  await owner.locator('.sheet').getByLabel('Name').fill('My Tokyo channel');
+  await owner.getByLabel('In which city').selectOption('tokyo');
+  await owner.getByRole('button', { name: 'Build it' }).click();
+  await expect(owner.locator('.glass').getByText('My Tokyo channel').first()).toBeVisible();
+  await tools('Screens');
+  await owner.getByLabel('Large line').fill('Summer sale');
+  await owner.getByLabel('Small line').fill('Everything new');
+  await owner.getByRole('button', { name: 'Show it' }).click();
+  await expect(owner.locator('.sheet').getByText('Summer sale')).toBeVisible();
+  const kept = await (await owner.request.get('/api/admin/city')).json();
+  expect(kept.offices[0]).toMatchObject({ name: 'My Tokyo channel', quarter: 'tokyo' });
+  expect(kept.ads[0]).toMatchObject({ title: 'Summer sale' });
+  for (const width of [360, 768, 1440]) {
+    await owner.setViewportSize({ width, height: 844 });
+    expect(await owner.evaluate(crowded), `panel at ${width}`).toEqual([]);
+  }
+  await owner.locator('.sheet .shut').click();
+  await tools('Rest');
+  await expect(owner.getByRole('heading', { name: 'The city is resting.' })).toBeVisible();
+});
 
 test('the vault: encrypted here, opened by passcode or Face ID, and locked again', async () => {
   await owner.setViewportSize({ width: 1440, height: 1000 });
@@ -478,7 +525,7 @@ test('the big Ziva on the overview answers too, and her face only shows while sh
   const context = await browser.newContext({ storageState: await owner.context().storageState(), viewport: { width: 390, height: 844 }, permissions: ['microphone'] });
   await context.addInitScript(hears);
   const page = await context.newPage();
-  await page.goto('/admin');
+  await page.goto('/admin/today');
   const big = page.getByRole('region', { name: 'Ziva' });
   const light = big.locator('canvas');
   const corner = page.getByRole('complementary', { name: 'Ziva' });

@@ -54,6 +54,16 @@ describe('what she understands', () => {
     ['is my life a joke', undefined],
     ['how many people visited and from where', { do: 'visits' }],
     ['who came from Google', undefined],
+    ['take me to Tokyo', { do: 'open', page: 'city', place: 'tokyo' }],
+    ['fly the helicopter', { do: 'open', page: 'city', place: 'helicopter' }],
+    ['open the garage', { do: 'open', page: 'city', place: 'garage' }],
+    ['show me the whole planet', { do: 'open', page: 'city', place: 'planet' }],
+    ['take me home', { do: 'open', page: 'city', place: 'home' }],
+    ['llévame a Londres', { do: 'open', page: 'city', place: 'london' }],
+    ['హైదరాబాద్ చూపించు', { do: 'open', page: 'city', place: 'hyderabad' }],
+    ['चारमीनार दिखाओ', { do: 'open', page: 'city', place: 'hyderabad' }],
+    ['I was in Tokyo last year', undefined],
+    ["don't drive the car", undefined],
   ])('%s', (said, order) => expect(understand(said)).toEqual(order));
 });
 

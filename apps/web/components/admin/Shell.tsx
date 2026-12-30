@@ -8,7 +8,7 @@ import { LOGO } from '@/lib/logo';
 import { Browser } from './Browser';
 import { ZivaCorner } from './ZivaCorner';
 
-const PAGES = [['/admin', 'Overview'], ['/admin/ziva', 'Ziva'], ['/admin/office', 'Office'], ['/admin/portfolio', 'Portfolio'], ['/admin/visitors', 'Visitors'], ['/admin/computers', 'Computers'], ['/admin/vault', 'Vault'], ['/admin/security', 'Security']] as const;
+const PAGES = [['/admin', 'City'], ['/admin/today', 'Today'], ['/admin/ziva', 'Ziva'], ['/admin/office', 'Office'], ['/admin/portfolio', 'Portfolio'], ['/admin/visitors', 'Visitors'], ['/admin/computers', 'Computers'], ['/admin/vault', 'Vault'], ['/admin/security', 'Security']] as const;
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -26,7 +26,7 @@ export function Shell({ children }: { children: ReactNode }) {
     </>
   );
   return (
-    <div className="shell">
+    <div className="shell" data-city={path === '/admin'}>
       <a className="skip" href="#main">Skip to the page</a>
       <header className="top">
         <b className="brand"><svg viewBox="-4 -4 298 328" aria-hidden="true">{LOGO.map((path) => <path key={path} d={path} />)}</svg>{person.name}</b>

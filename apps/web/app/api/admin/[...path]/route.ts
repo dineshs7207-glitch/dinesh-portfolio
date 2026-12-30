@@ -4,10 +4,10 @@ import type { NextRequest } from 'next/server';
 const MOST = 6 * 1024 * 1024;
 const ID = '[\\w-]{1,1400}';
 const ALLOWED: Record<string, RegExp> = {
-  GET: new RegExp(`^(state|content|security|booking|ziva|ziva/jobs|office|office/weather|vault|computers|computers/screen|computers/browser/screen|visits(/[0-9a-f-]{36})?)$`),
-  POST: /^(setup|sign-in|sign-out|sign-out-others|passcode|passkey|passkey\/options|passkeys|passkeys\/options|content\/restore|media|ziva\/(wake|say|speak|report)|office\/ask|office\/needs\/\d{1,18}|computers\/(code|open|open\/passkey|close|do|browser\/(do|close|wipe))|vault(\/(open|close|start-over|faces?|faces?\/options))?)$/,
+  GET: new RegExp(`^(state|content|security|booking|ziva|ziva/jobs|city|office|office/weather|vault|computers|computers/screen|computers/browser/screen|visits(/[0-9a-f-]{36})?)$`),
+  POST: /^(setup|sign-in|sign-out|sign-out-others|passcode|passkey|passkey\/options|passkeys|passkeys\/options|content\/restore|media|ziva\/(wake|say|speak|report)|office\/ask|city\/(offices|ads)|office\/needs\/\d{1,18}|computers\/(code|open|open\/passkey|close|do|browser\/(do|close|wipe))|vault(\/(open|close|start-over|faces?|faces?\/options))?)$/,
   PUT: /^(content\/[a-z]+|ziva|mailer|booking|vault\/(items|passcode))$/,
-  DELETE: new RegExp(`^(content/[a-z]+|mailer|booking|(vault/items|computers/laptops)/[0-9a-f-]{36}|passkeys/${ID}|ziva/messages|ziva/notes/\\d{1,18})$`),
+  DELETE: new RegExp(`^(content/[a-z]+|mailer|booking|(vault/items|computers/laptops|city/offices|city/ads)/[0-9a-f-]{36}|passkeys/${ID}|ziva/messages|ziva/notes/\\d{1,18})$`),
 };
 
 /** Besides JSON: her voice, her answers as she gives them, and the screen of a computer. */

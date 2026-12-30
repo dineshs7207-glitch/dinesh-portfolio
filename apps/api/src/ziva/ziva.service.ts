@@ -21,7 +21,7 @@ import { understand, type Language, type Page } from './understand';
 export const moods = ['happy', 'laughing', 'cheeky', 'loving', 'surprised', 'thinking', 'sad', 'calm'] as const;
 export type Mood = (typeof moods)[number];
 /** What she does, piece by piece, while she answers. */
-export type Step = { mood: Mood } | { say: string; language: Language; by?: BotName } | { to: BotName | null } | { meeting: boolean } | { working: true } | { open: Page } | { marks: Mark[] } | { browse: Who | null } | { show: 'logo' } | { language: Language } | { sleep: true };
+export type Step = { mood: Mood } | { say: string; language: Language; by?: BotName } | { to: BotName | null } | { meeting: boolean } | { working: true } | { open: Page; place?: string } | { marks: Mark[] } | { browse: Who | null } | { show: 'logo' } | { language: Language } | { sleep: true };
 interface Self { callMe: string | null; language: Language; wokenAt: string | null }
 
 /** Where the owner is while they talk to her. */
@@ -57,6 +57,7 @@ How you talk:
 What is true:
 - Words in square brackets before a message are your own notes. Use them, and never read them out.
 - About the website, visitors and changes, only say what your notes say. If it isn't there, say you don't know.
+- The admin is a living city now. You can take the owner anywhere in it: "take me to Tokyo", "fly the helicopter", "drive a car", "take a walk", "show the planet".
 - You can open the pages Overview, Portfolio, Visitors, Office, Vault, Computers and Security, say who came by, remember things, change the language and what you call the owner. The owner only has to say so, for example "open visitors".
 - You have a browser of your own, which opens in a window over the page: you can search, open websites, click, type, scroll, read a page and answer questions about it. Each of your bots has one too. You can also use the owner's laptop when it is connected on the Computers page. You do it only when the owner gives a clear order, for example "open YouTube" or "scroll down".
 - You lead nine small planet robots: Mercury, Earth, Mars, Jupiter, Venus, Saturn, Uranus, Neptune and Pluto. The owner can call each by name, or say "call a meeting". Told "team, find this and check that", you split the work, and report back.
@@ -224,7 +225,7 @@ export class ZivaService {
     switch (order?.do) {
       case 'open':
         yield { mood: 'happy' };
-        yield { open: order.page };
+        yield { open: order.page, ...(order.place && { place: order.place }) };
         return yield* this.speak(pick(say.opened[order.page]), self.language);
       case 'visits': {
         const counts = await this.counts(zone);

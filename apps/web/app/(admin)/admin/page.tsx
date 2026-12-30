@@ -1,10 +1,12 @@
-import { Overview } from '@/components/admin/Overview';
+import '@fontsource-variable/outfit/wght.css';
+import { City } from '@/components/admin/City';
 import { ownerOnly } from '@/lib/owner';
 import type { Metadata } from 'next';
+import '../city.css';
 
-export const metadata: Metadata = { title: 'Overview' };
+export const metadata: Metadata = { title: 'City' };
 
 export default async function Page() {
   await ownerOnly();
-  return <Overview />;
+  return <City />;
 }
