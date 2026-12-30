@@ -41,7 +41,7 @@ export function AllProjects() {
   const everything = [...projects, ...websites];
   const top = useRef<HTMLDivElement>(null);
   const list = everything.filter(FILTERS[filter][1]);
-  const { shown: onPage, reset, ...pages } = usePages(list, top);
+  const { shown: onPage, reset, ...pages } = usePages(list, top, 4);
   return (
     <>
       <nav className="nav glass" aria-label="Projects">
