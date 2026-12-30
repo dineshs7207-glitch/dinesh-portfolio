@@ -115,6 +115,8 @@ export function StageProvider({ children }: { children: ReactNode }) {
   const startTour = useCallback((project: string) => setTour({ project, run: ++runs.current }), []);
   const endTour = useCallback(() => setTour(null), []);
 
+  /** Where he is on his way to: the address changes a moment later, once the magic has begun. Asked again meanwhile, it opens only once. */
+  const under = useRef('');
   const visit = useCallback(
     async (place: Place) => {
       halt();
@@ -131,10 +133,11 @@ export function StageProvider({ children }: { children: ReactNode }) {
       setPopup((now) => ({ ...now, name: null }));
       if (place.tour) startTour(place.project!);
       else endTour();
-      if (where !== address) {
+      if (where !== address && under.current !== address) {
+        under.current = address;
         const change = () => window.history[place.project || place.detail || place.video ? 'pushState' : 'replaceState'](null, '', address);
-        if ((place.project && place.project !== query.get('project')) || (place.video && place.video !== query.get('video'))) await conjure(change);
-        else change();
+        if ((place.project && place.project !== query.get('project')) || (place.video && place.video !== query.get('video'))) await conjure(change).finally(() => (under.current = ''));
+        else (change(), (under.current = ''));
       }
       if (place.part) showPart(place.part);
       // Once an open project has closed, the page can scroll again.

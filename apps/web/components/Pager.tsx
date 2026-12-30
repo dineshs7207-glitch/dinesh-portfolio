@@ -6,9 +6,9 @@ import { LeftIcon, RightIcon } from './icons';
 /** A few on a page while there are few, more once there are many. */
 const sizeFor = (count: number) => (count > 24 ? 12 : count > 12 ? 6 : count > 4 ? 4 : 2);
 
-/** One page of a list. `turn` goes to another one and brings its first card into view. */
-export function usePages<T>(list: T[], top: RefObject<HTMLElement | null>) {
-  const size = sizeFor(list.length);
+/** One page of a list, with `least` or more on it. `turn` goes to another one and brings its first card into view. */
+export function usePages<T>(list: T[], top: RefObject<HTMLElement | null>, least = 2) {
+  const size = Math.max(least, sizeFor(list.length));
   const pages = Math.max(1, Math.ceil(list.length / size));
   const [wanted, setPage] = useState(1);
   const page = Math.min(wanted, pages);
