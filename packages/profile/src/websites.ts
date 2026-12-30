@@ -2,7 +2,7 @@ import type { Project } from './facts';
 
 /**
  * Sample websites, one for each type of business, so that a client can point at one and say "in this format". The
- * businesses are made up, and the name says that it is a sample. Shown like a project, but never told as one: they are
+ * businesses are made up (the penthouse is real, from the owner's own film), and the name says that it is a sample. Shown like a project, but never told as one: they are
  * not in `projects`. More can be added in the admin, or here, with pictures from `node scripts/shots.mjs <id>` in apps/web.
  */
 export const websites: Project[] = [
@@ -73,5 +73,39 @@ export const websites: Project[] = [
       { src: '/shots/law-firm-5.webp', title: 'Fees in your hand', text: 'Easy to read on a small screen.', phone: true },
     ],
     try: { kind: 'site', url: 'https://samples.dineshrevanths.tech/law-firm/', image: '/projects/law-firm.webp' },
+  },
+  {
+    id: 'real-estate',
+    own: true,
+    company: 'Palm Beach Penthouse, a sample website for real estate',
+    title: 'A property website where scrolling walks you through the home',
+    summary: 'My own film of a penthouse, turned into a website. Each scroll moves you to the next room, by day and by night.',
+    stats: [['22 shots', 'joined into one move'], ['Day to night', 'on the balcony, under your finger']],
+    flow: [
+      ['Walk through the rooms as you scroll', 'WebGL, WebCodecs'],
+      ['Jump straight to a room', 'JavaScript'],
+      ['Turn day into night on the balcony', 'Canvas'],
+      ['Ask for a viewing', 'HTML, CSS'],
+    ],
+    question: 'I want a website like Palm Beach Penthouse.',
+    about: [
+      'The film is real: I shot and edited it in a penthouse in West Palm Beach. The website around it is a sample, to show what a page for one property can look like.',
+      'It plays like a film instead of a photo gallery. Send a film of your property, and its rooms, words and colors take the place of these.',
+    ],
+    did: [
+      'Filmed and edited the penthouse, then picked the best shots and joined them into one smooth walk.',
+      'Made scrolling play the film forward and back, with a play button and quiet music.',
+      'Built a room picker, a slider that turns the balcony from day to night, and a viewing form.',
+      'Framed every shot again for phones, then for tablets and computers.',
+    ],
+    stack: ['HTML', 'CSS', 'JavaScript', 'WebGL', 'WebCodecs', 'FFmpeg'],
+    shots: [
+      { src: '/shots/real-estate-1.webp', title: 'The first look', text: 'The film opens by itself and waits for your scroll.' },
+      { src: '/shots/real-estate-2.webp', title: 'Into the next room', text: 'Scroll, and the camera keeps walking.' },
+      { src: '/shots/real-estate-3.webp', title: 'Day into night', text: 'One slider changes the hour on the balcony.' },
+      { src: '/shots/real-estate-4.webp', title: 'Made for the phone first', text: 'Every room framed again for a tall screen.', phone: true },
+      { src: '/shots/real-estate-5.webp', title: 'The balcony in your hand', text: 'Evening falls under one thumb.', phone: true },
+    ],
+    try: { kind: 'site', url: 'https://samples.dineshrevanths.tech/real-estate/', image: '/projects/real-estate.webp' },
   },
 ];
