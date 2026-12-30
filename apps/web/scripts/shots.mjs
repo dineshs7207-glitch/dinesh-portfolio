@@ -51,12 +51,12 @@ const push = async (page, name) => {
 const target = (page, name) => page.locator(`[data-tour="${name}"]`).first();
 
 /** A sample website: its opening, a moment of the scene that is tied to the scrolling (0 to 1), and one more part. */
-async function sample(id, moment, part) {
+async function sample(id, moment, part, above = 90) {
   const to = async (page, where) => {
-    await page.evaluate((at) => {
-      const element = document.querySelector(typeof at === 'string' ? at : '#stage');
-      scrollTo({ top: element.getBoundingClientRect().top + scrollY + (typeof at === 'string' ? -90 : at * (element.offsetHeight - innerHeight)), behavior: 'instant' });
-    }, where);
+    await page.evaluate(([at, above]) => {
+      const element = document.querySelector(typeof at === 'string' ? at : '#stage, #track');
+      scrollTo({ top: element.getBoundingClientRect().top + scrollY + (typeof at === 'string' ? -above : at * (element.offsetHeight - innerHeight)), behavior: 'instant' });
+    }, [where, above]);
     await wait(3000);
   };
   for (const phone of [false, true]) {
@@ -97,6 +97,7 @@ const jobs = {
   },
   dentist: () => sample('dentist', 0.55, '#prices'),
   'law-firm': () => sample('law-firm', 0.7, '#fees'),
+  'real-estate': () => sample('real-estate', 0.37, '#hours', 0),
   vialto: () => model('vialto', 'Mobility cases', [
     async (page) => push(page, 'case-0'),
     async (page) => { await push(page, 'run'); await wait(500); },
