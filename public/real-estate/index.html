@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Palm Beach Penthouse</title>
+<meta name="claude:search" content="Sample real estate website built from a real property film. Scrolling plays the film frame by frame: address, city, living room, kitchen, dining, waterfront, balcony turning from day to night, bedroom, view from above, ocean and sunset. Then a room picker, a day to night slider and a viewing request form.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A penthouse film you walk through by scrolling: 22 shots, one smooth move, from day to night.">
+<meta name="theme-color" content="#0d1c20">
+<meta property="og:title" content="Palm Beach Penthouse">
+<meta property="og:description" content="A film you walk through. Scroll to step inside.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://samples.dineshrevanths.tech/real-estate/">
+<meta property="og:image" content="https://samples.dineshrevanths.tech/real-estate/i/og.jpg">
+<link rel="canonical" href="https://samples.dineshrevanths.tech/real-estate/">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="view" role="img" aria-label="The penthouse film that follows your scrolling"></canvas>
+<div id="shade"></div>
+<header><button class="brand" data-go="arrive">The Penthouse</button>
+<div class="tools"><button id="sound" aria-pressed="false" aria-label="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wave" d="M15 9.2q2.2 2.8 0 5.6M17.6 6.8q4.2 5.2 0 10.4"/><path class="off" d="M15.5 9.5l5 5m0-5l-5 5"/></svg></button><a class="book" href="#visit">Book a viewing</a></div></header>
+<main id="track">
+<section class="where" data-a="4" data-b="50"><p class="addr">525 S Flagler Dr <b>West Palm Beach, FL</b></p></section>
+<section class="hero" data-a="-40" data-b="52"><h1>Palm Beach Penthouse</h1><p class="sub">A film you walk through. Scroll to step inside.</p></section>
+<section class="" data-a="56" data-b="94"><h2>White, glass and quiet light</h2></section>
+<section class="" data-a="98" data-b="178"><h2>Above West Palm Beach</h2></section>
+<section class="" data-a="192" data-b="282"><h2>The living room</h2></section>
+<section class="" data-a="326" data-b="424"><h2>One long white island</h2><p class="sub">Stone tops and flush doors, facing the sitting area.</p></section>
+<section class="" data-a="432" data-b="470"><h2>A corner to sit</h2></section>
+<section class="" data-a="476" data-b="520"><h2>The city below</h2></section>
+<section class="" data-a="526" data-b="564"><h2>A table by the window</h2></section>
+<section class="" data-a="570" data-b="608"><h2>Two towers on the water</h2></section>
+<section class="" data-a="614" data-b="678"><h2>Stay out until dark</h2></section>
+<section class="" data-a="692" data-b="774"><h2>The main bedroom</h2></section>
+<section class="" data-a="784" data-b="898"><h2>Dress, then a long bath</h2></section>
+<section class="" data-a="910" data-b="954"><h2>Right in the middle of it</h2></section>
+<section class="" data-a="962" data-b="1004"><h2>Toward the ocean</h2></section>
+<section class="" data-a="1016" data-b="1069"><h2>Last light</h2><p class="sub">Keep scrolling for the rooms and a visit.</p></section>
+</main>
+<div id="page">
+<div class="facts" id="home"><h2>A home in the sky, beside the water</h2>
+<p>White floors, long lines of light and dark stone. The film follows one day here, from the first clouds to the last sun.</p>
+<p class="ask">Price and floor plan on request <a class="book" href="#visit">Ask for them</a></p></div>
+<div class="rooms" id="roomlist"><h2>Go straight to a room</h2><p>Tap one and the film takes you there.</p><ul>
+<li><button data-go="living"><picture><source media="(min-width:1000px)" srcset="i/w-living.jpg"><img src="i/r-living.jpg" alt="" loading="lazy"></picture><b>Living room</b><span>Low white sofas, art on every wall and the water behind.</span></button></li>
+<li><button data-go="kitchen"><picture><source media="(min-width:1000px)" srcset="i/w-kitchen.jpg"><img src="i/r-kitchen.jpg" alt="" loading="lazy"></picture><b>Kitchen</b><span>A long white island facing the sitting area.</span></button></li>
+<li><button data-go="sitting"><picture><source media="(min-width:1000px)" srcset="i/w-sitting.jpg"><img src="i/r-sitting.jpg" alt="" loading="lazy"></picture><b>Sitting room</b><span>White sofa, black tables and three blue paintings.</span></button></li>
+<li><button data-go="balcony"><picture><source media="(min-width:1000px)" srcset="i/w-balcony.jpg"><img src="i/r-balcony.jpg" alt="" loading="lazy"></picture><b>Balcony</b><span>The marina on one side, the city ahead.</span></button></li>
+<li><button data-go="bedroom"><picture><source media="(min-width:1000px)" srcset="i/w-bedroom.jpg"><img src="i/r-bedroom.jpg" alt="" loading="lazy"></picture><b>Main bedroom</b><span>Soft light in the ceiling and doors to the outside.</span></button></li>
+<li><button data-go="dressing"><picture><source media="(min-width:1000px)" srcset="i/w-dressing.jpg"><img src="i/r-dressing.jpg" alt="" loading="lazy"></picture><b>Dressing room</b><span>Open shelves and an island, with a window.</span></button></li>
+<li><button data-go="dining"><picture><source media="(min-width:1000px)" srcset="i/w-dining.jpg"><img src="i/r-dining.jpg" alt="" loading="lazy"></picture><b>Dining</b><span>A glass table between the kitchen and the view.</span></button></li>
+<li><button data-go="bath"><picture><source media="(min-width:1000px)" srcset="i/w-bath.jpg"><img src="i/r-bath.jpg" alt="" loading="lazy"></picture><b>Main bath</b><span>Pale stone, a wide basin and shelves of glass.</span></button></li>
+</ul></div>
+<div class="hours" id="hours"><canvas id="dusk" role="img" aria-label="The balcony, from day to night"></canvas>
+<div class="hourbox"><h2>Turn day into night</h2><label for="hour" class="vh">Time of day</label><input id="hour" type="range" min="0" max="1000" value="0"><p class="ends"><span>Afternoon</span><span>Night</span></p></div></div>
+<div class="visit" id="visit"><picture><source media="(min-width:900px)" srcset="i/sun-d.jpg"><img src="i/sun-m.jpg" alt="Sunset over the lagoon" loading="lazy"></picture>
+ <form id="form" novalidate>
+  <h2>See it in person</h2>
+  <fieldset><legend>Pick a day</legend><div class="days" id="days"></div></fieldset>
+  <fieldset><legend>Pick a light</legend><div class="times"><label><input type="radio" name="time" value="Morning" checked><span>Morning</span></label><label><input type="radio" name="time" value="Afternoon"><span>Afternoon</span></label><label><input type="radio" name="time" value="Evening"><span>Evening</span></label></div></fieldset>
+  <label class="f">Your name<input name="name" autocomplete="name" required></label>
+  <label class="f">Email or phone<input name="reach" autocomplete="email" required></label>
+  <button class="send">Request a viewing</button>
+  <p id="note" role="status"></p>
+ </form></div>
+<footer id="foot"><p class="big">The Penthouse</p>
+<p>Film and website by Dinesh Sarikonda. Want your property shown like this? <a href="mailto:sarikondadinesh4@gmail.com">sarikondadinesh4@gmail.com</a></p>
+<p class="cred">This is a sample website. The viewing form does not send anything.</p></footer>
+</div>
+<div id="dawn" aria-hidden="true"></div>
+<nav id="rooms" aria-label="Rooms"><button id="play" aria-pressed="false" aria-label="Play the film"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5l11 7-11 7z"/><path class="hold" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button><i id="fill"></i></nav>
+<div id="load"><b>Palm Beach Penthouse</b><span class="bar"><i id="bar"></i></span></div>
+<audio id="music" src="music.mp3" loop preload="none"></audio>
+<script src="walk.js"></script><script src="page.js"></script>
+</body></html>
